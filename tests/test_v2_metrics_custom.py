@@ -1042,14 +1042,15 @@ def _popt_curve_area(y: np.ndarray, effort: np.ndarray) -> float:
     return area
 
 
-def _group_popt_reference(y_true, y_pred, group, effort, min_rows=1, min_positives=1) -> float:
+def _group_popt_reference(y_true, y_pred, group, effort, min_rows=1, min_positives=1, rank_by="score") -> float:
     values = []
     frame = pd.DataFrame({"y": y_true, "p": y_pred, "g": group, "e": effort})
     for _, d in frame.groupby("g"):
         y, p, e = d["y"].to_numpy(float), d["p"].to_numpy(float), d["e"].to_numpy(float)
         if y.min() == y.max() or len(y) < min_rows or y.sum() < min_positives:
             continue
-        model = _popt_curve_area(y[np.argsort(-p, kind="stable")], e[np.argsort(-p, kind="stable")])
+        key = p if rank_by == "score" else p / np.maximum(e, 1e-12)
+        model = _popt_curve_area(y[np.argsort(-key, kind="stable")], e[np.argsort(-key, kind="stable")])
         best_order = np.lexsort((e, -y))  # positives first, the smallest first
         worst_order = np.lexsort((-e, y))  # negatives first, then the largest positives
         best = _popt_curve_area(y[best_order], e[best_order])
@@ -1065,7 +1066,8 @@ def _popt_spec(**params):
 
 
 @pytest.mark.parametrize("seed", [0, 1, 2])
-def test_mean_group_popt_equals_a_direct_loop(seed: int) -> None:
+@pytest.mark.parametrize("rank_by", ["score", "score_per_effort"])
+def test_mean_group_popt_equals_a_direct_loop(seed: int, rank_by: str) -> None:
     rng = np.random.default_rng(seed)
     n = 6_000
     group = rng.integers(0, 40, n)
@@ -1073,12 +1075,12 @@ def test_mean_group_popt_equals_a_direct_loop(seed: int) -> None:
     rate = rng.uniform(0.0, 0.2, 40)[group]
     y = (rng.uniform(size=n) < rate * np.sqrt(effort / 50)).clip(0, 1).astype(int)
     y_pred = rng.normal(size=n) + y  # continuous, no ties: one order
-    assert score(_popt_spec(), y, y_pred, group=group, effort=effort) == pytest.approx(
-        _group_popt_reference(y, y_pred, group, effort), rel=1e-9
+    assert score(_popt_spec(rank_by=rank_by), y, y_pred, group=group, effort=effort) == pytest.approx(
+        _group_popt_reference(y, y_pred, group, effort, rank_by=rank_by), rel=1e-9
     )
-    filtered = _popt_spec(min_group_rows=150, min_group_positives=5)
+    filtered = _popt_spec(min_group_rows=150, min_group_positives=5, rank_by=rank_by)
     assert score(filtered, y, y_pred, group=group, effort=effort) == pytest.approx(
-        _group_popt_reference(y, y_pred, group, effort, min_rows=150, min_positives=5), rel=1e-9
+        _group_popt_reference(y, y_pred, group, effort, min_rows=150, min_positives=5, rank_by=rank_by), rel=1e-9
     )
 
 
@@ -1111,6 +1113,27 @@ def test_mean_group_popt_by_hand() -> None:
     for bad in (0, 2.5, True, "5"):
         with pytest.raises(ValueError, match="positive integer"):
             Metric.source("mean_group_popt", params={"min_group_rows": bad})
+    with pytest.raises(ValueError, match="rank_by"):
+        Metric.source("mean_group_popt", params={"rank_by": "per_line"})
+
+
+def test_mean_group_popt_rank_by_score_per_effort() -> None:
+    spec = _popt_spec(rank_by="score_per_effort")
+    # the same four files as above, read by the score per line: A 0.080, C 0.030, B 0.015, D 0.0025, which is the
+    # optimal order (the defective files first, the smaller first), so Popt is 1 where the score alone gives 6/7.
+    y, effort, g = [1, 0, 1, 0], [10, 20, 30, 40], list("aaaa")
+    p = [0.8, 0.3, 0.9, 0.1]
+    assert score(_popt_spec(), y, p, group=g, effort=effort) == pytest.approx(6 / 7, rel=1e-12)
+    assert score(spec, y, p, group=g, effort=effort) == pytest.approx(1.0, rel=1e-12)
+    # a key that is the effort alone orders every file the same way whatever its size: exactly the diagonal, 0.5
+    assert score(spec, y, effort, group=g, effort=effort) == pytest.approx(0.35 / 0.7, rel=1e-12)
+    # scores proportional to the effort give every file the same key: one tied block, which is the diagonal, 0.5,
+    # where the score alone would read the files largest first and score 1/7
+    tied = score(spec, y, [0.1, 0.2, 0.3, 0.4], group=g, effort=effort)
+    assert tied == pytest.approx(0.35 / 0.7, rel=1e-12)
+    assert score(_popt_spec(), y, [0.1, 0.2, 0.3, 0.4], group=g, effort=effort) == pytest.approx(1 / 7, rel=1e-12)
+    # a row of no effort is read first, before the highest score of a row that costs something
+    assert score(spec, [0, 1], [0.9, 0.1], group=["a", "a"], effort=[10, 0]) == pytest.approx(1.0, rel=1e-12)
 
 
 def test_mean_group_popt_tied_scores_equal_the_mean_over_their_orderings() -> None:
@@ -1129,7 +1152,8 @@ def test_mean_group_popt_tied_scores_equal_the_mean_over_their_orderings() -> No
     assert score(_popt_spec(), y, p, group=["r"] * 7, effort=effort) == pytest.approx(expected, rel=1e-12)
 
 
-def test_mean_group_popt_is_fast_on_one_million_rows() -> None:
+@pytest.mark.parametrize("rank_by", ["score", "score_per_effort"])
+def test_mean_group_popt_is_fast_on_one_million_rows(rank_by: str) -> None:
     import time
 
     rng = np.random.default_rng(0)
@@ -1137,9 +1161,15 @@ def test_mean_group_popt_is_fast_on_one_million_rows() -> None:
     y = (rng.uniform(size=n) < 0.04).astype(int)
     effort = rng.integers(1, 2000, n).astype(float)
     start = time.perf_counter()
-    score(_popt_spec(), y, np.round(0.3 * y + rng.uniform(size=n), 3), group=rng.integers(0, 1000, n), effort=effort)
+    score(
+        _popt_spec(rank_by=rank_by),
+        y,
+        np.round(0.3 * y + rng.uniform(size=n), 3),
+        group=rng.integers(0, 1000, n),
+        effort=effort,
+    )
     elapsed = time.perf_counter() - start
-    print(f"mean_group_popt on 1M rows, 1000 groups: {elapsed:.3f} s")
+    print(f"mean_group_popt ({rank_by}) on 1M rows, 1000 groups: {elapsed:.3f} s")
     assert elapsed < 5
 
 

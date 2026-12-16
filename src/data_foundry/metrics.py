@@ -1525,12 +1525,21 @@ def _mean_group_roc_auc(y_true, y_pred, *, labels=None, group, **_):
 # mean_group_popt (effort-aware ranking)
 
 
+#: The ranking keys ``mean_group_popt`` reads a submission by.
+POPT_RANK_BY = ("score", "score_per_effort")
+#: The effort a row of no effort is read as, so that ``score / effort`` orders it first and ties among such rows keep
+#: their order by the score.
+POPT_EFFORT_FLOOR = 1e-12
+
+
 def _check_group_popt(params: Mapping[str, Any]) -> None:
     for name in ("min_group_rows", "min_group_positives"):
         if name in params:
             value = params[name]
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} is a positive integer, not {value!r}.")
+    if "rank_by" in params and params["rank_by"] not in POPT_RANK_BY:
+        raise ValueError(f"rank_by is one of {POPT_RANK_BY}, not {params['rank_by']!r}.")
 
 
 def _effort_curve_area(
@@ -1561,10 +1570,12 @@ def _mean_group_popt(y_true, y_pred, *, labels=None, params, group, effort, **_)
     predicted score from the highest, and the area under the curve of the share of the group's positives found against
     the share of its effort spent is normalised between the worst and the optimal order,
     ``(A_model - A_worst) / (A_optimal - A_worst)``. The optimal order reads the rows by positives per unit of effort
-    from the highest (the positives from the smallest effort), the worst from the lowest. Tied scores count by the
-    mean over their orderings. A group is left out when its rows hold one class, its effort sums to 0, or it holds
-    fewer than ``min_group_rows`` rows or ``min_group_positives`` positives (a scoring filter, such as the source's
-    release filter); NaN when no group is left. Effort must be finite and not negative.
+    from the highest (the positives from the smallest effort), the worst from the lowest. ``rank_by`` says what the
+    model's order is: ``"score"`` reads the rows by the submitted score, ``"score_per_effort"`` by the score divided
+    by the row's effort, the order a budget in effort implies and the one the optimal curve is built on. Tied keys
+    count by the mean over their orderings. A group is left out when its rows hold one class, its effort sums to 0,
+    or it holds fewer than ``min_group_rows`` rows or ``min_group_positives`` positives (a scoring filter, such as
+    the source's release filter); NaN when no group is left. Effort must be finite and not negative.
     """
     positive = _binary_truth(np.asarray(y_true), labels).astype(float)
     scores = _positive_proba(y_pred)
@@ -1590,7 +1601,11 @@ def _mean_group_popt(y_true, y_pred, *, labels=None, params, group, effort, **_)
         density = np.where(positive > 0, np.divide(positive, work), 0.0)  # a positive of no effort: +inf, read first
     effort_share = np.nan_to_num(effort_share)
     hit_share = np.nan_to_num(hit_share)
-    model = _effort_curve_area(scores, codes, effort_share, hit_share, n_groups)
+    rank_by = params.get("rank_by", "score")
+    if rank_by not in POPT_RANK_BY:
+        raise ValueError(f"rank_by is one of {POPT_RANK_BY}, not {rank_by!r}.")
+    key = scores if rank_by == "score" else scores / np.maximum(work, POPT_EFFORT_FLOOR)
+    model = _effort_curve_area(key, codes, effort_share, hit_share, n_groups)
     best = _effort_curve_area(density, codes, effort_share, hit_share, n_groups)
     worst = _effort_curve_area(-density, codes, effort_share, hit_share, n_groups)
     span = best - worst
@@ -2000,8 +2015,9 @@ _CUSTOM_METRICS = (
         _HIGHER,
         _mean_group_popt,
         "mean over groups of Popt = (A_model - A_worst) / (A_optimal - A_worst), A the area under the share of the "
-        "group's positives found against the share of its effort spent, rows read by the score (ties by the mean "
-        "over their orderings), by positives per effort (optimal) or by its reverse (worst); groups with one class, "
+        "group's positives found against the share of its effort spent, rows read by the submitted score or by that "
+        "score per unit of effort (rank_by; ties by the mean over their orderings), by positives per effort "
+        "(optimal) or by its reverse (worst); groups with one class, "
         "no effort, or fewer than min_group_rows rows or min_group_positives positives are left out",
         "Mende and Koschke 2010, Effort-aware defect prediction models, doi:10.1109/CSMR.2010.18; Kamei et al. 2013, "
         "A large-scale empirical study of just-in-time quality assurance, doi:10.1109/TSE.2012.70 (Popt = 1 - "
@@ -2011,6 +2027,8 @@ _CUSTOM_METRICS = (
         params={
             "min_group_rows": "the fewest rows a group must hold to be scored (default 1)",
             "min_group_positives": "the fewest positives a group must hold to be scored (default 1)",
+            "rank_by": "the model's reading order: the submitted score, or score_per_effort, the score divided by "
+            "the row's effort (default score)",
         },
         check_params=_check_group_popt,
         rank_only=True,
