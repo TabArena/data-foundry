@@ -111,6 +111,34 @@ CC (2026-10-26, Lennart): create a record for the better LGD source.
 [^h15]: **SPLIT-15** (Must for the newest window, Should for the others): the newest window is always tested; walking back needs a reason (here the half floor).
 [^h20]: **SPLIT-20** (Should): the history a refit would train on, with breaks checked; **SPLIT-21**: the history is not chosen on window scores.
 
+**Andrej (2026-12-16, discuss):** measure the training starts from 2005 and 2008.
+
+**Answer (AI, 2026-12-16):** the training start does not change the model's score: starting the history in 2005 or 2008 instead of 1999 moves the mean RMSE by less than the seed noise; only a constant (mean-only) model gets worse.
+
+- Setup: the same nine test windows and test rows; each start keeps only the training rows whose default month is at or after it, after the loss-disclosure filter; LightGBM with row subsampling, 300 trees, 5 seeds; the training share is counted over all rows of the frame, as the floor check counts it.
+
+| Training history | Mean RMSE (seed SD) | Δ RMSE vs 1999 (range over windows) | Windows better | Mean R² | Mean dummy RMSE | Training share, 2014 window |
+|---|---|---|---|---|---|---|
+| From 1999 (implemented) | 0.3594 (0.0014) | | | 0.230 | 0.4381 | 61.7% |
+| From 2005 | 0.3597 (0.0005) | +0.0003 (-0.003 to +0.003) | 4 of 9 | 0.229 | 0.4427 | 56.8% |
+| From 2008 | 0.3602 (0.0008) | +0.0008 (-0.007 to +0.007) | 3 of 9 | 0.226 | 0.4454 | 51.8% |
+
+- The seed SD of a paired difference is about 0.002, and the per-window seed SD reaches 0.007 in the 2021 and 2022 windows (97-109 test rows); every difference above lies within it.
+- What each start removes:
+
+| Default years | Rows | Mean LGD |
+|---|---|---|
+| 1999-2004 (removed from 2005) | 939 | 0.225 |
+| 2005-2007 (also removed from 2008) | 970 | 0.381 |
+| 2008-2013 (kept by every start) | 13,546 | 0.536 |
+| 2014-2022 (the test years) | 3,686 | 0.408 |
+
+- The dummy's RMSE rises in all nine windows under both later starts (+0.005 and +0.007), because dropping the low-loss early defaults raises the training mean (0.47-0.50 to 0.49-0.52) further above the test years (0.24-0.48); the model's errors do not show it.
+- Every window stays above half its rows for training under all three starts; from 2008 the 2014 window sits 1.8 points above the floor.
+- So the scores give no reason to cut the history, and they may not decide it on their own[^hs1]; the window options above and their recommendation are unchanged.
+
+[^hs1]: **SPLIT-21**: the history is not chosen on window scores; **SPLIT-20** (Should): a refit trains on the history it would have, with breaks checked; **SPLIT-14** (Must): each window trains on at least half of the data.
+
 **Issues for Andrej:**
 
 1. **Download the Freddie Mac sample files?**
