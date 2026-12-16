@@ -1,5 +1,45 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-16, third-round decisions applied to eight datasets (no container built)
+
+The curator's answers to the third review round of the wide and many-class batch, applied to the definitions, the
+records and, for one metric, to the shared metric library. Two datasets need a rebuild before they ship
+(`fpa_fod_wildfire_cause_1m` and `sorel_malicious_pe_1m`); nothing else changes a row, a fold or a value.
+
+- `fpa_fod_wildfire_cause_1m`: the use case leads with the discovery-time use, the one the split tests, and names
+  the retrospective attribution of the fires whose record carries no cause as the same model applied later (issue
+  12, b). The record carries `Class-dependent Recording` with the one note the rule asks for: the hour's
+  missingness per window (0.0% to 30.6% in 2022, 0.0% to 27.9% in 2024, against the 2.8% to 21.5% pooled), the
+  county code missing only in training, the land owner, and what the recording alone gives away once the reporting
+  unit is in the model (unit-conditioned Cramer's V 0.057 to 0.090; a format-and-missingness model 1.85973 against
+  the class shares' 1.83804) (issue 13, b). `source_reporting_unit`, `nwcg_reporting_unit_id` and `state` are
+  stripped and upper-cased in cleaning: 22 levels collapse, 4,718 rows (0.43%) change value, 189 of them in a test
+  window, and no collapsed group carries more than one unit name (issue 14, b).
+- `sorel_malicious_pe_1m`: the three windows keep the reason that does not depend on our sample size, the
+  release's own test set, with the note that the training floor bounds nothing at this size (issue 10, A); the ten
+  hashed bins that hold one flag name each ship as named yes/no categories, under the sibling's names, with the
+  hashed-block note rewritten and its cancelling bins corrected against LIEF 0.9.0's lists (issue 12, B). The
+  metric reason now states a resolution measured on the windows that ship instead of the earlier sample's: a
+  bootstrap SE of 0.0012 to 0.0022 per tree family and 0.0061 to 0.0079 for a linear model, and the same figures
+  when the near-copy groups of our own five-column key are resampled in place of single files, the release
+  labelling no family (issue 11, C).
+- `smartshark_release_defect_prediction`: the declared Popt reads a submission by the score per logical line.
+  `mean_group_popt` takes a `rank_by` parameter (`score`, the default, or `score_per_effort`) with its tests, and
+  the definition declares the new key (issue 12, A).
+- `tcga_pancancer_tumor_type`: the keep of the non-poly-A rows covers all seven, six of which no field marks
+  (issue 16, a); the splits comment states what the 34-tumour bile-duct class carries of a fold's loss, with the
+  random-patient control beside it (issue 17, b).
+- `cns_tumor_methylation_classification` and `sarcoma_methylation_classification`: the short-class keep stays a
+  recorded exception, restated on the shipped sets (4.4% of the scored tumours carrying 16.3% of the best family's
+  loss; 3.8% carrying 11.1%), filed in the rule's Cases table for both (sarcoma issue 13, b, which decides the
+  pair). The CNS merge criterion is corrected to the one that was applied, so the WHO 2016 variants that reach the
+  floor as their own diagnosis stay (cns issue 18, a); `material` stays dropped on the cohort tie and the chordoma
+  class keeps the source's value (sarcoma issues 14 and 15, a).
+- `cesnet_quic22_service_classification_1m`: no `Selection Bias` marker, with the distinguishing fact written into
+  the rows bullet (issue 13, A).
+- `ember2024_malware_detection_1m`: the question drops "alone", so the text no longer contradicts a feature set
+  that holds the arrival time (issue 8, B).
+
 ## 2026-12-15, `cesnet_quic22_service_classification_1m`: third review round (no container built)
 
 A full panel on the definition as it stands, eleven documents. No defect, no leak, and nothing in the rows, the
