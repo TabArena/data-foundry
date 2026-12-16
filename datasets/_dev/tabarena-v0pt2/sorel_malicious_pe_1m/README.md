@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: sorel_malicious_pe_1m
 container_format: 2
 checksum: v2:c980c786b1346a190920a992b6f3da2244e3c4f2300cba6400eefc3ad3732a07
-build: null
+build:
+  uuid: 01a27e6d-04ab-7a95-8284-ae72c4854931
+  checksum: v2:c980c786b1346a190920a992b6f3da2244e3c4f2300cba6400eefc3ad3732a07
+  built_at: '2026-12-16T10:46:03+00:00'
+  path: sorel_malicious_pe_1m/01a27e6d-04ab-7a95-8284-ae72c4854931
+  data_foundry_version: 0.0.5
+  git_sha: b646d5b9bf018570046122e6ffba031be29608fa
+  libraries:
+    python: 3.13.15
+    pandas: 2.3.3
+    numpy: 2.5.5
+    pyarrow: 24.0.0
+    scikit-learn: 1.7.2
+    polars: 2.2.0
 build_stale: false
 data:
   n_rows: 4465222
@@ -142,7 +155,7 @@ decisions:
 
 Binary classification of `is_malicious`, scored with `partial_roc_auc` on temporal splits by `first_seen`. 4,465,222 rows and 2,322 features. Source: Other (2020).
 
-Not built yet. The current definition gives checksum `v2:c980c786b1346a190920a992b6f3da2244e3c4f2300cba6400eefc3ad3732a07`.
+Built as `01a27e6d-04ab-7a95-8284-ae72c4854931` on 2026-12-16. See [Build](#build).
 
 ## In brief
 
@@ -586,4 +599,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a27e6d-04ab-7a95-8284-ae72c4854931 |
+| checksum | v2:c980c786b1346a190920a992b6f3da2244e3c4f2300cba6400eefc3ad3732a07 |
+| built_at | 2026-12-16T10:46:03+00:00 |
+| path | sorel_malicious_pe_1m/01a27e6d-04ab-7a95-8284-ae72c4854931 |
+| data_foundry_version | 0.0.5 |
+| git_sha | b646d5b9bf018570046122e6ffba031be29608fa |
+| libraries | {'python': '3.13.15', 'pandas': '2.3.3', 'numpy': '2.5.5', 'pyarrow': '24.0.0', 'scikit-learn': '1.7.2', 'polars': '2.2.0'} |

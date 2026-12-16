@@ -1,10 +1,15 @@
 # Changelog: TabArena v0.2 working copy
 
-## 2026-12-16, third-round decisions applied to eight datasets (no container built)
+## 2026-12-16, third-round decisions applied to eight datasets, two containers built
 
 The curator's answers to the third review round of the wide and many-class batch, applied to the definitions, the
-records and, for one metric, to the shared metric library. Two datasets need a rebuild before they ship
-(`fpa_fod_wildfire_cause_1m` and `sorel_malicious_pe_1m`); nothing else changes a row, a fold or a value.
+records and, for one metric, to the shared metric library. Two decisions change what a method gets, so the
+curator asked for those two containers: `fpa_fod_wildfire_cause_1m` is built as
+`01a27e55-4c32-73a5-8382-0742b43d22ef` (checksum `v2:8ce2f2da8ea8`, 0 errors, 0 warnings, 4.6 GB peak) and
+`sorel_malicious_pe_1m` as `01a27e6d-04ab-7a95-8284-ae72c4854931` (checksum `v2:c980c786b134`, 0 errors, 0
+warnings, 334 GB peak, 42 minutes); both reload with the stored checksum, and both were built from a clean tree at
+`b646d5b9`. The six other datasets change no row, fold or value, so no container of theirs is rebuilt. Neither
+build changes a row or a split, so the task-probe sweep was not re-run.
 
 - `fpa_fod_wildfire_cause_1m`: the use case leads with the discovery-time use, the one the split tests, and names
   the retrospective attribution of the fires whose record carries no cause as the same model applied later (issue

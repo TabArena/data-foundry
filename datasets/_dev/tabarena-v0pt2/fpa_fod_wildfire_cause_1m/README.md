@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: fpa_fod_wildfire_cause_1m
 container_format: 2
 checksum: v2:8ce2f2da8ea884ed3561c5158672ed88a972f0f3dd886decd3a52872b81b86af
-build: null
+build:
+  uuid: 01a27e55-4c32-73a5-8382-0742b43d22ef
+  checksum: v2:8ce2f2da8ea884ed3561c5158672ed88a972f0f3dd886decd3a52872b81b86af
+  built_at: '2026-12-16T10:11:03+00:00'
+  path: fpa_fod_wildfire_cause_1m/01a27e55-4c32-73a5-8382-0742b43d22ef
+  data_foundry_version: 0.0.5
+  git_sha: b646d5b9bf018570046122e6ffba031be29608fa
+  libraries:
+    python: 3.13.15
+    pandas: 2.3.3
+    numpy: 2.5.5
+    pyarrow: 24.0.0
+    scikit-learn: 1.7.2
+    polars: 2.2.0
 build_stale: false
 data:
   n_rows: 1094292
@@ -134,7 +147,7 @@ decisions:
 
 Multiclass classification of `nwcg_general_cause`, scored with `log_loss` on temporal splits by `discovery_date`. 1,094,292 rows and 12 features. Source: GOV Website (2026).
 
-Not built yet. The current definition gives checksum `v2:8ce2f2da8ea884ed3561c5158672ed88a972f0f3dd886decd3a52872b81b86af`.
+Built as `01a27e55-4c32-73a5-8382-0742b43d22ef` on 2026-12-16. See [Build](#build).
 
 ## In brief
 
@@ -479,4 +492,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a27e55-4c32-73a5-8382-0742b43d22ef |
+| checksum | v2:8ce2f2da8ea884ed3561c5158672ed88a972f0f3dd886decd3a52872b81b86af |
+| built_at | 2026-12-16T10:11:03+00:00 |
+| path | fpa_fod_wildfire_cause_1m/01a27e55-4c32-73a5-8382-0742b43d22ef |
+| data_foundry_version | 0.0.5 |
+| git_sha | b646d5b9bf018570046122e6ffba031be29608fa |
+| libraries | {'python': '3.13.15', 'pandas': '2.3.3', 'numpy': '2.5.5', 'pyarrow': '24.0.0', 'scikit-learn': '1.7.2', 'polars': '2.2.0'} |
