@@ -1,5 +1,24 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-16, prosper_loan_data trains as deployed; freddie_mac_single_family_lgd built on the sample files (no container built)
+
+- `prosper_loan_data`, Andrej's horizon decision (review H, row F, the second answer's option c): the history runs
+  from November 2005; each test month April-December 2012 trains only on loans whose 12-cycle label was known at its
+  start (origination plus 12 months, `label_known_on`); the five rate fields set by the auction before 2011 are
+  missing, and the warning that follows is accepted with the decision (an exception to the regime-break rule, also a
+  row in its Cases table). A focused re-check followed: 471 default labels whose recorded first-default cycle (under
+  5) contradicts the loan's close now take the close-date fallback (review issue 4, for the curator); the `MemberKey`
+  borrower filter is dropped, since the known-date filter keeps every unknown label out; earlier-loan fields are
+  missing before Prosper recorded them (2007-08-16) and `ListingCategory` "Not Available" is missing. 67,783 loans,
+  9.2% default, training sides 56.6-68.6%, untuned LightGBM ROC AUC 0.713. `dataset check`: 0 errors.
+- `freddie_mac_single_family_lgd`: the definition now runs on the release-48 sample files (28 zips, 1,375,000
+  loans): 19,141 credit events with a disclosed loss, 41 features, yearly windows 2014-2022 on the default month,
+  each training loss disclosed before its window. A full review panel followed; applied without a decision: fit
+  `approximate`, the disaster and assistance flags missing before 2014 (not recorded), the source year 2026 (the
+  pinned release), text corrections. Ten review issues are open for the curator (population, denominator, target
+  scale, default month, date-limited fields, ELTV, metric weight, sample or full data). `dataset check`: 0 errors.
+- `bondora_p2p_loan_default`: review issues 4 and 5, the split and the metric signed off; verdict ship.
+
 ## 2026-12-12, cobranded_credit_card_default drops its four post-default columns (no container built)
 
 - Andrej's call on review issue 4 (C): `dues_collected_after_default` and the three `default_severity_*` columns are
