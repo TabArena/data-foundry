@@ -151,14 +151,16 @@ def _show(repo: Path, commit: str, path: str) -> str | None:
 
 
 BULLET_LEAD = re.compile(r"^[*-] \*\*([^*:]+):?\*\*")
-SHOWN_LEADS = {"Problem": 0, "Verdict": 0, "Options": 2, "Recommendation": 2}
-"""The bullets of an issue in view: the problem above the Details box, the options and the recommendation below it.
-Every other bullet (effect, experiments, consistency, panel, ...) goes into the closed Details box."""
+SHOWN_LEADS = {"Problem": 0, "Verdict": 0, "Options": 2, "Recommendation": 2, "Why": 3}
+"""The bullets of an issue in view: the problem above the Details box, the options and the recommendation below it,
+the reasoning behind the recommendation in a closed box of its own after it. Every other bullet (effect,
+experiments, consistency, panel, ...) goes into the closed Details box."""
 
 
 def _fold(body: str) -> str:
-    """An issue's original text as HTML: the problem, a closed Details box with the other bullets, then the options
-    and the recommendation. A text without a ``**Problem:**`` bullet renders as it is.
+    """An issue's original text as HTML: the problem, a closed Details box with the other bullets, the options and
+    the recommendation, then a closed box with the ``**Why:**`` bullet. A text without a ``**Problem:**`` bullet
+    renders as it is.
     """
     parts: list[tuple[int, str, list[str]]] = [(0, "", [])]
     for line in body.splitlines():
@@ -171,13 +173,19 @@ def _fold(body: str) -> str:
             parts[-1][2].append(line)
     if not any(lead in ("Problem", "Verdict") for _, lead, _ in parts):
         return MD.render(body.strip()) if body.strip() else ""
-    groups = ["\n".join(ln for g, _, lines in parts if g == k for ln in lines).strip() for k in range(3)]
+    groups = ["\n".join(ln for g, _, lines in parts if g == k for ln in lines).strip() for k in range(4)]
     leads = [lead.lower() for g, lead, _ in parts if g == 1 and lead]
     out = MD.render(groups[0]) if groups[0] else ""
     if groups[1]:
         summary = "Details" + (": " + ", ".join(leads) if leads else "")
         out += f'<details class="idetails"><summary>{html.escape(summary)}</summary>{MD.render(groups[1])}</details>'
-    return out + (MD.render(groups[2]) if groups[2] else "")
+    out += MD.render(groups[2]) if groups[2] else ""
+    if groups[3]:
+        rec = RECOMMENDED.search(body)
+        summary = f"Why is {rec.group(1)} recommended?" if rec else "Why this recommendation?"
+        why = BULLET_LEAD.sub("- ", groups[3], count=1)
+        out += f'<details class="iwhy"><summary>{html.escape(summary)}</summary>{MD.render(why)}</details>'
+    return out
 
 
 TABLE_HTML = re.compile(r"<table>(.*?)</table>", re.DOTALL)

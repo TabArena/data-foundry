@@ -256,7 +256,8 @@ and the editor) for a re-check after a small change. Say which tier ran.
    that disagree with the definition, the issues in rank order (validity first, Must first), each in the issue shape of
    [writing.md](../knowledge-curation/references/writing.md): bullets for the problem, the effect, the experiments and
    the consistency with other datasets, a table of the options with pros and cons, the recommendation and the decision,
-   the rules in footnotes and what Claude needs to apply it in `**Notes for the AI:**`; and the `**Review panel:**`
+   the reasoning behind the recommendation (`**Why:**`), the rules in footnotes and what Claude needs to apply it in
+   `**Notes for the AI:**`; and the `**Review panel:**`
    block with each agent's full report. A temporal dataset always gets the `**Horizon:**` block, in the issue shape of
    the format: the split auditor's argument for the window length and the gap (how far ahead the actor predicts, the
    refit cadence, the label delay, from the source) and for the period the windows cover, with the alternatives as an

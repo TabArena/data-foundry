@@ -802,6 +802,20 @@ def test_issue_text_folds_the_details_between_problem_and_options(rp):
     assert "idetails" not in rp._thread("* **Asked:** x.\n* **Found:** y.")["html"]  # no problem bullet: no fold
 
 
+def test_issue_text_shows_the_why_in_its_own_box_after_the_recommendation(rp):
+    """The `**Why:**` bullet goes into a closed box named after the recommended option, after the recommendation."""
+    text = (
+        "* **Problem:** short.\n"
+        "* **Options:**\n\n  | | Option |\n  |---|---|\n  | A | keep (implemented) |\n  | B | drop |\n\n"
+        "* **Recommendation:** B. **Decision:** A or B?\n"
+        "* **Why:** dropping costs 3 rows, and A's case rests on nothing measured.\n"
+    )
+    out = rp._thread(text)["html"]
+    assert '<details class="iwhy"><summary>Why is B recommended?</summary>' in out
+    assert out.index("Recommendation") < out.index("iwhy") < out.index("dropping costs 3 rows")
+    assert "idetails" not in out
+
+
 def test_options_table_shows_points_as_bullets_and_tags_rows(rp):
     """An options table gets its own class, a cell's points separated by `;` become bullets (not inside code, not in
     the option's name), and the implemented and the recommended rows get a tag each; other tables stay as they are.
