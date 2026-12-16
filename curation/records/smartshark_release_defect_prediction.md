@@ -933,6 +933,21 @@ case 0, source +, shape +, risk - (fit approximate, size dominates).
 
    * **Recommendation:** B', the restatement alone: nothing in the larger number sets this case apart from the two channels kept with a line, and C's cost was already weighed and declined. **Decision:** B' or C?
 
+   **Added (AI, 2026-12-15), the source's own evaluation read from the preprint and the replication notebook:** the
+   source scores no ranking at all. Its Sec. 5.2 eq. 3 bounds the cost ratio C between quality assurance and defects,
+   `sum of size(s) over the files predicted defective / |D_PRED| < C < sum of size(s) over the files predicted clean /
+   |D_MISS|`, with size in logical lines, a defect defined as the set of files it affects, and `D_PRED` the defects
+   every one of whose files is predicted defective. The notebook computes it on hard labels from a Gaussian naive
+   Bayes, with `efforts = data['SM_file_lloc']` - the column this definition already uses as the effort - and reports
+   per model the median and the mean absolute deviation of the two bounds over the releases, with infinities replaced
+   by a constant, ranked by a Friedman test with a Nemenyi post-hoc. There is no scalar per model, by construction.
+   Two things follow for this issue. First, the per-issue matrix the bound needs is in the raw release CSVs, as one
+   0/1 column per issue named `<issueid>_<severity>_<fixdate>` (33 of the 4,225 columns of `commons-compress-1.7`),
+   so a metric faithful to the source is not blocked by missing data, only by its need for a threshold, which the
+   shipped prediction format (probabilities) does not give. Second, the quantity the source's lower bound minimises
+   is lines reviewed per defect caught, so the order that minimises it is defects per line - which is this issue's
+   option A, now on the source's own ground rather than on a comparison with discrimination.
+
    **Notes for the AI:**
    - B': nothing further in the definition; the protocol bullet carries the measured size since 2026-12-14. A CC line.
    - C: in `_make_splits`, keep in each test side only each held-out project's latest release; recount the releases tested, the rows never tested and the scored releases in `splits_comment`, `accepted_check_warnings` and `task_summary`; re-measure the twin channel and the size note's figures on the new splits; re-run `dataset check` and the group and task probes; a CC line.
