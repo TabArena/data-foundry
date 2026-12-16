@@ -8,8 +8,17 @@ curator asked for those two containers: `fpa_fod_wildfire_cause_1m` is built as
 `01a27e55-4c32-73a5-8382-0742b43d22ef` (checksum `v2:8ce2f2da8ea8`, 0 errors, 0 warnings, 4.6 GB peak) and
 `sorel_malicious_pe_1m` as `01a27e6d-04ab-7a95-8284-ae72c4854931` (checksum `v2:c980c786b134`, 0 errors, 0
 warnings, 334 GB peak, 42 minutes); both reload with the stored checksum, and both were built from a clean tree at
-`b646d5b9`. The six other datasets change no row, fold or value, so no container of theirs is rebuilt. Neither
-build changes a row or a split, so the task-probe sweep was not re-run.
+`b646d5b9`. The six other datasets change no row, fold or value, so no container of theirs is rebuilt.
+
+The task probe was re-run on both containers. `sorel_malicious_pe_1m` flags `solved` again, on the plain ROC AUC
+(LightGBM 0.996), which is the flag the declared metric already answers: up to a 0.1% false positive rate the
+families spread 0.924, 0.892, 0.565 and 0.549 for the best single feature. `fpa_fod_wildfire_cause_1m` flags
+`one_feature` for the first time (`nwcg_reporting_unit_id` on all three splits, skill +0.187 against +0.183 for
+untuned LightGBM), and the flag is the probe's 200,000-row cap: on the whole training sides the unit's shrunk
+class rates give log loss 1.5022 / 1.5275 / 1.4796 against 1.4051 / 1.4415 / 1.3747 for LightGBM tuned on an inner
+time-ordered validation, the model ahead on 3 of 3 splits by 0.0960 (sd 0.0095), 22% of its margin over the class
+shares. Both are kept with no change to the definition, and both answers are in the records and in the task-probe
+reference's cases.
 
 - `fpa_fod_wildfire_cause_1m`: the use case leads with the discovery-time use, the one the split tests, and names
   the retrospective attribution of the fires whose record carries no cause as the same model applied later (issue
