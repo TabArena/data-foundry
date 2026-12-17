@@ -1,6 +1,6 @@
 ---
 unique_name: freddie_mac_single_family_lgd
-name: 'Freddie Mac Single-Family Loan-Level Dataset: loss given default'
+name: 'Freddie Mac Single-Family Loan-Level Dataset: loss severity given a credit event'
 checked_by:
 - AI (UNVERIFIED)
 - Andrej
@@ -65,9 +65,15 @@ CC (2026-10-26, Lennart): create a record for the better LGD source.
 
 **Assessment (AI, 2026-12-16):** review panel (full): ship after changes; disputed: USE-8 and USE-9 with selection.md's "no marker when" clause (the rename to loss severity given a credit event, direct and without `Selection Bias`, issue 2), SPLIT-10 (a gap on top of the per-row loss-disclosure filter, settled by the rule as Andrej rewrote it on 2026-12-04), USE-5 and MET-15 (the denominator and its floor, settled by the mediator's experiment: the balance at default with a $1,000 floor on it, issue 7), MET-1 and MET-10 (the dollar weight, issue 8); for the curator: issues 2-10 and H. Priority 2: gap 0, use case 0, source +, shape +, risk - (gap: finance, regression and the temporal regime are not thin among the 144 accepted definitions; use case: the holder's reserve, capital and risk-transfer pricing are named, but the fit is approximate until issue 2 renames the task; source: Freddie Mac's General User Guide documents every field and the Actual Loss formula, which rebuilds to the cent; shape: 19,141 loans, 41 mixed inputs, nine yearly windows; risk: the population and the denominator are open (issues 2 and 7), and `fannie_mae_single_family_loan_performance` is better data for the same task, screened as its own record).
 
+CC (2026-12-17, Andrej): apply the review's recommendations (issues 2-8, 10, 11 and the windows) and add the HPI-updated LTV.
+- Issue 2 A: loss severity given a credit event, fit direct, no `Selection Bias`; issue 3 C: winsorised to [-1, 2]; issue 4 B: the 600 REO-acquisition rows dropped (587,200 rows); issues 5 A and 6 A: the missing-in-test warning accepted; 7 A, 8 A, 11 A: no change; 10 B: the ELTV note; H: yearly windows 2014-2022 signed off.
+- `mtm_ltv_at_default` added from FHFA's ZIP and state indexes (a new `part` source); its revision is issue 12.
+
 CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (review issue 9, B), not the sample files: the newest windows need more than the sample's 97-220 losses. The definition moves to the quarterly files once they are downloaded.
 
 **Assessment (AI, 2026-12-17):** rebuilt on the full Standard Dataset of release 48 (issue 9 B, implemented): 587,800 loans instead of 19,141, the same 41 inputs and nine yearly windows, now 3,213-29,876 test rows each; `dataset check` 0 errors and the one warning of issues 5 and 6; the open issues' numbers are measured again on the full data. Priority 2 unchanged: shape + (the windows are now large), risk - (the population and the target's tail stay open: 1,205 rows outside [-2, 2] carry 70% of the squared error in the 2022 window, issue 3).
+
+**Assessment (AI, 2026-12-17):** Andrej's decisions applied (issues 2-8, 10, 11, H) and the HPI-updated LTV added: 587,200 rows, 42 inputs, LightGBM RMSE 0.333 against 0.413 (R² 0.25) on the winsorised target; `dataset check` 0 errors. Priority 2 unchanged; the one open item is the FHFA revision of issue 12.
 
 **Note (AI, 2026-12-17):** how published loss-severity work on this release defines the task, read in full: An & Cordell 2017, "Regime Shift and the Post-Crisis World of Mortgage Loss Severities" (Federal Reserve Bank of Philadelphia WP 17-08, https://www.philadelphiafed.org/-/media/frbp/assets/working-papers/2017/wp17-08.pdf); An & Cordell 2019/2020, "Mortgage Loss Severities: What Keeps Them So High?" (WP 19-19 and 20-37, https://www.philadelphiafed.org/-/media/frbp/assets/working-papers/2020/wp20-37.pdf); Tang 2026, "Essays on LGD Models for Residential Mortgage Loan" (PhD thesis, Massey University, https://mro.massey.ac.nz/server/api/core/bitstreams/a4c7b025-815e-4e0a-9d98-7c41ce6c27b4/content). Not readable: the Urban Institute brief "Loss Severity on Residential Mortgages: Evidence from Freddie Mac's Newest Data" (the site refuses automated access). Starosta 2021 (EJOR 292(3), "Loss given default decomposition using mixture distributions of in-default events") uses two datasets of a European bank, not this release.
 - Population: liquidated loans with repurchases excluded (An & Cordell: 339,217 Freddie Mac loans; 898,220 Freddie Mac and Fannie Mae loans, with a Heckman correction for which defaults reach liquidation); Tang: uncured defaults including note and reperforming sales (essay 1), every resolution with cures at LGD 0 (essay 2).
@@ -78,11 +84,11 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
 ## Review
 
-**Outcome:** added. 587,800 mortgages of Freddie Mac's release-48 Standard Dataset (every fixed-rate loan it acquired from 1999) that went 90 days past due in 1999-2022 and were disposed of in a credit event; 41 inputs at the default month; target Actual Loss over the balance removed at disposition, raw; yearly windows 2014-2022 with 29,876 down to 3,213 test rows; rmse. Rebuilt on the full data on 2026-12-17 (issue 9 B); every number in the issues below is measured on it, unless it says the sample files. The AI recommends shipping after changes (the mediator's verdict on the sample build, which the advocate and the critic share). Validity: no leak found by five agents (41 inputs, each as of the default month; timing tests on 1.46 million monthly records of the sample files); the rows are chosen by an outcome after the prediction point, so the fit is `approximate` (issue 2); the disaster and assistance-plan flags are missing before January 2014, when they were not recorded; the release-end cut at 2022 leaves 12.5% of that year open in the sample files. Value: LightGBM RMSE 0.428 against 0.501 for the training mean over the nine windows (R² 0.22; five seeds, seed SD 0.0003); 1,205 rows outside [-2, 2] carry a third of the training mean's squared error over the windows and 70% in 2022 (issue 3). Quality: the year is 2026 (the pinned release), Actual Loss rebuilds from its components to the cent on all 19,681 disclosed losses of the sample files, four refuted sentences are corrected. Weighed: the agency's own loss field (source +), the severity leg of every mortgage loss model (use case +), windows of thousands of rows (size +), a heavy tail that sets the newest windows' scores (issue 3). Left for Andrej: the population and its name (issue 2), the target's scale (3), the default month (4), the date-limited flags (5), ELTV (6) and its possible revision (10), the denominator (7), the metric weight (8), the numerator (11) and the windows (H). Not built.
+**Outcome:** added. 587,200 mortgages of Freddie Mac's release-48 Standard Dataset (every fixed-rate loan it acquired from 1999) that went 90 days past due in 1999-2022 and were disposed of in a credit event; the task is loss severity given a credit event (issue 2 A), 42 inputs at the default month including an LTV updated with FHFA's house price index (issue 12); target Actual Loss over the balance removed at disposition, winsorised to [-1, 2] (issues 3 C, 7 A, 11 A); yearly windows 2014-2022 with 29,821 down to 3,207 test rows (H signed off); unweighted rmse (issue 8 A). Andrej's decisions of 2026-12-17 are applied (issues 2-8, 10, 11 and H as recommended); `dataset check` 0 errors. Validity: no leak found by five agents; the HPI-updated LTV reads today's FHFA release, about 1 LTV point off the release the holder had (issue 12); the release-end cut at 2022 leaves 12.5% of that year open in the sample files. Value: LightGBM RMSE 0.333 against 0.413 for the training mean over the nine windows (R² 0.25; three seeds, seed SD 0.0002); the HPI-updated LTV adds 0.0007. Quality: the year is 2026 (the pinned release), Actual Loss rebuilds from its components to the cent on all 19,681 disclosed losses of the sample files. Left for Andrej: issue 12 and the verdict. Not built as a container.
 
-**Main points:** Divide the loss by the balance at default instead of the balance removed at disposition (issue 7)? Rename the task to loss severity given a credit event (with or without `Selection Bias`) or keep loss given default with an approximate fit (issue 2)? Keep the target raw, or winsorise it at [-1, 2] (issue 3)? Drop the 600 rows whose default month is the REO acquisition (issue 4)? Keep the two flags missing before 2014, accepting the warning that follows (issue 5)? Keep ELTV, accepting its warning (issue 6), and mark its possible revision as a kept potential leak (issue 10)? Score unweighted `rmse` or weight it by the balance at default (issue 8)? Keep the accrued interest in the loss (issue 11)? Sign off yearly windows 2014-2022 with no gap beyond the per-row loss-disclosure filter (H)?
+**Main points:** Keep the HPI-updated LTV on today's FHFA release, which revises past quarters by about 1 LTV point (issue 12)? Ship?
 
-**Record judgment:** valid, a real US mortgage loss task built from the agency's loan-level release and its documented Actual Loss. Filled where the record was empty: `required_split` `Temporal (NON-IID)` and the tag `Non-IID (Temporal)`, the definition's regime; added the collection tag `Target: Revised Later` (the user guide: trailing expenses and recoveries "will be updated in subsequent data refreshes", and 40,004 credit events lose their loss to a defect found later). `year` (2026, the pinned release), `original_source` (`Company`, the schema's `Other`), `problem_type`, `domain` and `collection_period` agree with the definition. The record's name says "loss given default"; issue 2 A would rename the task, and the name with it. `Selection Bias` follows issue 2: the marker applies under B (implemented), and not under A by selection.md's clause for a label that exists only for the selected rows.
+**Record judgment:** valid, a real US mortgage loss task built from the agency's loan-level release and its documented Actual Loss. Filled where the record was empty: `required_split` `Temporal (NON-IID)` and the tag `Non-IID (Temporal)`, the definition's regime; added the collection tag `Target: Revised Later` (the user guide: trailing expenses and recoveries "will be updated in subsequent data refreshes", and 40,004 credit events lose their loss to a defect found later). `year` (2026, the pinned release), `original_source` (`Company`, the schema's `Other`), `problem_type`, `domain` and `collection_period` agree with the definition. The record's name says "loss severity given a credit event" since issue 2 A (2026-12-17); no `Selection Bias`, by selection.md's clause for a label that exists only for the selected rows.
 
 **Horizon:**
 
@@ -112,6 +118,8 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
   | E | A with a three-month snapshot gap | train only on losses known at the train side's end (`label_known_by="train_end"`) | 9; as A; trains on 58.6-96.6% | the position of a user of the public files | the holder needs none; the 2014 window falls to 58.6% |
 
 * **Recommendation:** A: the newest mostly resolved year, one window per year at the annual cadence, the target count, and every window above the floor; B buys one recent year at a larger truncation tilt, C has fewer windows and the oldest under half, D loses 2014-2017 (on the full data every half-year holds over 1,400 rows), E fits another actor. **Decision:** sign off A, or change to B, C, D or E?
+
+**Resolved (2026-12-17, Andrej):** A signed off, as recommended: yearly windows 2014-2022 on the default month, each trained on the losses disclosed before it starts, no further gap; after issues 3 and 4 the windows hold 29,821 down to 3,207 and 3,237 test rows and train on 61.1-96.8%.
 
 **Notes for the AI:** A is `Temporal(on="default_month", splits=TemporalSplits(window=1, unit="years", n_windows=9), label_known_on="loss_known_month")` with `LAST_DEFAULT_MONTH = 2022-12-01`. On A, as sf_permit_time: save the ids of the 14 defaults of 2022 still open at the June 2026 cutoff in the notes and re-read their losses in the next release. B: `LAST_DEFAULT_MONTH = 2023-12-01`. C: `window=2, n_windows=5` and the SPLIT-14 exception for 2013-2014 recorded as a CC line. D: `window=6, unit="months", n_windows=10`. E: add `label_known_by="train_end"` with a three-month gap. On any change rewrite `splits_comment` and `task_summary.split`, and re-run `dataset check`, `dataset windows` and the task probe.
 
@@ -215,14 +223,16 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Rename to loss severity given a credit event, fit direct | question, use case, row and predicted say severity; rows unchanged; no marker | the quantity rating agencies, CRT pricing and the agencies' loss reports model; Freddie Mac's loss field exists only for these loans | a use case renamed to fit the data, the factor the rule weighs against |
-     | B | Keep loss given default, fit approximate (implemented) | text as now; the record gets `Selection Bias` | no reframing | a known gap shipped |
+     | A | Rename to loss severity given a credit event, fit direct (implemented) | question, use case, row and predicted say severity; rows unchanged; no marker | the quantity rating agencies, CRT pricing and the agencies' loss reports model; Freddie Mac's loss field exists only for these loans | a use case renamed to fit the data, the factor the rule weighs against |
+     | B | Keep loss given default, fit approximate (implemented until 2026-12-17) | text as now; the record gets `Selection Bias` | no reframing | a known gap shipped |
      | C | Every 90-day default, cures and prepayments at 0 | adds about 1.5 million loans at LGD 0 | the reserve and capital quantity | 0 is false for the 177,887 reperforming sales (losses not disclosed) and for modification costs; 2020 becomes a cure classifier; a two-regime target; a cure definition needed |
      | D | Rename as A, with `Selection Bias` | as A; the record gets the marker | the panel's position; selection.md "the marker stays either way" | the label exists only for the selected rows, the granted-loans clause |
 
    * **Recommendation:** A, without `Selection Bias` under the clause for a label that exists only for the selected rows; B with the marker if A is rejected; not C. **Decision:** A, B, C or D?
 
    **Notes for the AI:** on A or D, rewrite `task_summary` (question, use_case, row, predicted, fit_reason) as loss severity given a credit event, set `fit="direct"`, and the record's `name` to "loss severity given a credit event"; on B, add `Selection Bias` to the record's markers (on D too); on C, build the target from `default_outcomes.parquet` with cures, prepayments and reperforming sales at 0, add the Basel cure rule (a new spell within three months of a cure is the same default) and check the `Two-Regime Zeros` tag. Re-run `dataset check` and the task probe on any change.
+
+   **Resolved (2026-12-17, Andrej):** A, as recommended: the task is loss severity given a credit event, `fit="direct"`, no `Selection Bias` (the label exists only for liquidated loans); the question, use case, predicted and fit reason say so, the record's name with them, and the population bullet of the notes names the published studies' same population.
 
    [^i2use8]: **USE-8** (Must): write how closely the data mirrors the use case; direct when the rows, features, label timing and split mirror it, approximate for a stand-in with a known gap. **LEAK-22** (Must): dropping rows by an event after the prediction point selects the cohort on the future.
    [^i2use9]: **USE-9** (Should; narrows USE-8): before settling on approximate, ask whether the data mirrors another well-defined use case practitioners have; if it does, that is the use case and the fit is direct; weighed against a use case rephrased only to excuse a gap. **USE-5** (Must): predict what the actor would act on.
@@ -249,13 +259,15 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Raw (implemented) | the ratio as computed | the loss as published; the mean a reserve needs | 1.5% of the rows set 70% of the newest window's error |
+     | A | Raw (implemented until 2026-12-17) | the ratio as computed | the loss as published; the mean a reserve needs | 1.5% of the rows set 70% of the newest window's error |
      | B | Clip to [0, 1] | bounded at 0 and 1 | the bounds most LGD models use | hides real gains and losses above the balance |
-     | C | Winsorise at [-1, 2] | values below -1 set to -1, above 2 to 2 (1,324 rows changed: 149 below -1, 1,175 above 2) | keeps gains and losses above the balance up to a doubling; no row sets a window's score | the bounds are our choice |
+     | C | Winsorise at [-1, 2] (implemented) | values below -1 set to -1, above 2 to 2 (1,324 rows changed: 149 below -1, 1,175 above 2) | keeps gains and losses above the balance up to a doubling; no row sets a window's score | the bounds are our choice |
 
    * **Recommendation:** C (changed from A on the full data): with the full data the tail decides the newest windows (48 loans give 70% of the 2022 error), while [-1, 2] changes 0.2% of the rows and keeps every gain and every loss up to twice the balance; A if the published ratio should stay untouched; on B, the paper's R² on a [0, 1] target becomes the consistent metric. **Decision:** A, B or C?
 
    **Notes for the AI:** on B, clip in `_clean` and switch to `Metric.source("r2")` with Baesens et al. 2026 as the source; on C, clip at the chosen bounds and state them in the notes; re-run `dataset check` and the task probe.
+
+   **Resolved (2026-12-17, Andrej):** C, as recommended: `LGD_BOUNDS = (-1, 2)`; on the 587,200 rows after issue 4, 148 rows are set to -1 and 1,175 to 2; mean 0.479, median 0.449; the metric stays `rmse` on the winsorised target.
 
    [^i3leak26]: **LEAK-26** (Must): a target capped at a maximum in the source is dropped at the cap or the cap is documented (not engaged: the source applies none). **MET-1** (Must): the metric scores the decision of the use case. **MET-3** (Must): the score is on the scale the task means.
 
@@ -271,13 +283,15 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Last spell; REO-acquisition rows kept; no-spell events dropped (implemented) | 587,800 rows | no row lost | 999 inside a 3-99 scale; a default month the holder never saw |
-     | B | As A, drop the 600 REO-acquisition rows | 587,200 rows | the same rule as the 7,353 dropped events; no out-of-scale code | 600 rows fewer |
+     | A | Last spell; REO-acquisition rows kept; no-spell events dropped (implemented until 2026-12-17) | 587,800 rows | no row lost | 999 inside a 3-99 scale; a default month the holder never saw |
+     | B | As A, drop the 600 REO-acquisition rows (implemented) | 587,200 rows | the same rule as the 7,353 dropped events; no out-of-scale code | 600 rows fewer |
      | E | Keep the no-spell events | adds about 7,350 rows dated at their last record before disposition | no quick sales lost | a date the holder would not mark as a default |
 
    * **Recommendation:** B: the 600 rows have no 90-day state the holder saw before REO, the reason the 7,353 are dropped. **Decision:** A, B or E?
 
    **Notes for the AI:** on B, drop the rows whose delinquency status at default is RA in `_clean` (after `default_state`), state the count in the notes, and remove `REO_ACQUISITION` from the numeric column; re-run `dataset check` and `dataset windows`.
+
+   **Resolved (2026-12-17, Andrej):** B, as recommended: the rows with delinquency status RA in the default month are dropped in `_clean`; 587,200 rows; the delinquency status at default now runs 3-99.
 
    [^i4use7]: **USE-7** (Must): a row that lacks the input the prediction acts on is no task row: drop it rather than keep it as missing. **CLEAN-11** and **CLEAN-12** (Should): no value outside the column's scale; codes become their meaning.
 
@@ -302,6 +316,8 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
    **Notes for the AI:** on A, accept `splits_feature_missing_in_test` for `disaster_delinquency_at_default` and `borrower_assistance_plan_at_default` in the definition with the reason "not recorded before January 2014 (user guide); missing there; Andrej, <date>, review issue 5"; ELTV's acceptance follows issue 6. On B, drop both in `_clean`; on C, remove `NOT_RECORDED_BEFORE`.
 
+   **Resolved (2026-12-17, Andrej):** A, as recommended: the flags stay missing before January 2014 (470,097 rows after issue 4), and `splits_feature_missing_in_test` is accepted in the definition with this reason.
+
    [^i5leak25]: **LEAK-25** (Must): "no event" mixed with "not recorded" is a censoring bias, unless the recording process is recovered, which includes unrecorded rows located by a rule that does not read the label.
    [^i5def]: definitions.md: a definition accepts `splits_feature_missing_in_test` only with the curator's decision.
 
@@ -322,6 +338,8 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
    * **Recommendation:** A. **Decision:** A or B?
 
    **Notes for the AI:** on A, accept `splits_feature_missing_in_test` for `eltv_at_default` with the reason "filled only from April 2017; later windows learn it from earlier rows (as fremtpl2); Andrej, <date>, review issue 6". On B drop the column.
+
+   **Resolved (2026-12-17, Andrej):** A, as recommended: ELTV stays and the warning is accepted together with issue 5's. The house-price-indexed LTV the domain practitioner asked for is now added as its own column, `mtm_ltv_at_default`, filled on every default year (issue 12).
 
    [^i6prec]: lending_club, review issue 3, B (Andrej, 2026-11-11): fields first reported in December 2015 dropped, "no window can learn from them"; fremtpl2 (Andrej, 2026-11-20): "a pricing model meets a factor once it starts being recorded, and block 6's window learns it from block 5".
 
@@ -352,6 +370,8 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
    * **Recommendation:** A or B, without a preference (changed from B on 2026-12-17): A is the denominator of the most-cited work on this release and Freddie Mac's own ratio, B the exposure the holder knows at default without a filter on an outcome field; on the full data the choice changes the score little (0.429 to 0.426) and leaves the tail to issue 3; not C. **Decision:** A, B or C?
 
    **Notes for the AI:** on B, set `lgd = actual_loss / current_upb_at_default`, replace `MIN_REMOVAL_UPB` by a $1,000 floor on `current_upb_at_default` (rename the constant, fix its docstring and the "Rows" bullet), keep `zero_balance_removal_upb` out of the features, update `task_summary.predicted` and `changes`, and re-run `dataset check`, `dataset windows` and the task probe.
+
+   **Resolved (2026-12-17, Andrej):** A, as recommended in the reply to Andrej's question of 2026-12-17 (A as the published studies' denominator and Freddie Mac's own ratio): the balance removed at disposition with its $1,000 floor stays; no change.
 
    [^i7use5]: **USE-5** (Must): predict what the actor would act on; check how the label was built before accepting it. **MET-15** (Must): a realized denominator is part of the label.
 
@@ -388,6 +408,8 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
    * **Recommendation:** A if issue 7 is B; if issue 7 stays A, A still holds for a per-loan estimate, B for a dollar reserve. **Decision:** A or B?
 
    **Notes for the AI:** on B, declare `current_upb_at_default` as a scoring column with `weight` input to the metric (it stays a feature), state the reason in the metric, and re-run `dataset check`; with issue 7 A kept, B also needs `fit=True`.
+
+   **Resolved (2026-12-17, Andrej):** A, as recommended: unweighted `rmse`, each liquidated loan counted once; the metric reason says so.
 
    [^i8met1]: **MET-1** (Must): the declared metric scores the real task, at the unit the actor acts on. **MET-10** (Weigh): factors on a borderline metric call.
    [^i8met15]: **MET-15** (Must): when a rate target's denominator is realized and the decision is a sum over it, the denominator is the metric's row weight; a decision per loan is scored unweighted.
@@ -427,14 +449,16 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Plain sentence as now (implemented) | "a possible `Features: Revised Later`" in the notes | no claim beyond the source | the risk is not flagged as kept on purpose |
-     | B | `Potential leak, kept on purpose:` note | the note below in `curation_comments` | the mechanism, why it stays and how to settle it stated | none found |
+     | A | Plain sentence as now (implemented until 2026-12-17) | "a possible `Features: Revised Later`" in the notes | no claim beyond the source | the risk is not flagged as kept on purpose |
+     | B | `Potential leak, kept on purpose:` note (implemented) | the note below in `curation_comments` | the mechanism, why it stays and how to settle it stated | none found |
      | C | B plus the tag `Features: Revised Later` | the record states it as a fact | the risk on the record | the revision is possible, not shown |
      | D | Drop ELTV | the column leaves | no possible revision | loses the strongest 2017-2022 input; overlaps issue 6 B |
 
    * **Recommendation:** B. **Decision:** A, B, C or D?
 
    **Notes for the AI:** on B or C, add to `curation_comments`: "Potential leak, kept on purpose: ELTV comes from Freddie Mac's AVM, whose enhancements 'may also impact the estimated value of a property over time'; past months may be later estimates; one release cannot test it; compare the same loan-months in an older release to settle it." On C also add the tag to the record; on D drop the column.
+
+   **Resolved (2026-12-17, Andrej):** B, as recommended: the `Potential leak, kept on purpose:` note is in `curation_comments`; no tag.
 
    [^i10split32]: **SPLIT-32** (Should): `Features: Revised Later` marks rows rewritten after their date and asks for an as-of check whatever the split. **LEAK-10** (Must): attributes looked up after the outcome are out unless the data shows they did not change.
 
@@ -465,7 +489,37 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
    **Notes for the AI:** on B or C, compute the loss in `_clean` from the named field (both are in `OUTCOME_FIELDS`, so neither becomes a feature), state the formula in `task_summary.predicted` and the notes, and re-run `dataset check` and the task probe.
 
+   **Resolved (2026-12-17, Andrej):** A, as recommended: Actual Loss as published; the notes name the accrued interest and MI recoveries it includes.
+
    [^i11use5]: **USE-5** (Must): predict what the actor would act on; check how the label was built before accepting it.
+
+12. **HPI-updated LTV: keep today's FHFA release (FHFA revises past quarters), rebuild it from archived releases, or drop it?**
+
+   * **Background:** `mtm_ltv_at_default`, added on Andrej's ask of 2026-12-17, is the current balance in the default month over the property's value at origination moved by FHFA's quarterly all-transactions index of the loan's three-digit ZIP area (its state where FHFA gives none), from the origination quarter to the newest quarter released when the default month began (about two months after the quarter's end); every published severity model on this release uses such an LTV. It is missing on 1,370 rows (0.2%), median 81.7, above 100 on 22.3%, and correlates at 0.83 with ELTV where both exist (34,434 rows).
+   * **Problem:**
+     - FHFA revises the earlier quarters of its index with every release, and the definition reads today's (2026Q3) release, so a past default month gets a later estimate of the house-price change than the holder had[^i12leak10].
+     - FHFA keeps no older releases; the Internet Archive holds 19 releases of the state file (2014Q1-2021Q4) and none of the ZIP file, so only the state index can size the revision, and an as-of rebuild would depend on archived copies.
+   * **Experiments:** the revision, on the 56,544 test rows whose released quarter has an archived first release (state index): the ratio moves by a median 1.5% (99th percentile 3.2%) and the LTV by a median 1.0 point (90th percentile 1.8, 99th 2.9), today's release about 1 point higher on average (1.2-1.5 points for 2014-2019 defaults, 0.1-0.5 for 2020-2021), against a spread of the feature of about 26 points. The feature's value, mean over the nine windows, LightGBM, three seeds:
+
+     | Inputs | LightGBM RMSE (seed SD) | R² | Windows better |
+     |---|---|---|---|
+     | With `mtm_ltv_at_default` (implemented) | 0.3325 (0.0002) | 0.255 | 6 of 9 |
+     | Without it | 0.3332 (0.0001) | 0.253 | |
+
+     The gain is small (0.0007, about three seed SDs) because the model already holds the original LTV, the ZIP area, the state and both dates; it is largest in 2016-2017 (0.006-0.007) and negative in 2014 and 2022 (+0.006 each).
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Today's release, `Potential leak, kept on purpose:` note (implemented) | the note in `curation_comments` | one pinned file; the revision is measured and small | a later estimate than the holder had, about 1 LTV point |
+     | B | Rebuild from archived releases | per default quarter, the first release that holds its released quarter (state index; ZIP index not archived) | the values the holder had | state index only; depends on Internet Archive copies; gaps before 2014 and in 2019-2020 |
+     | C | Drop the column | the outside join leaves | no revised input, one source fewer | loses the input every published severity model uses; 0.0007 RMSE |
+
+   * **Recommendation:** A: the revision moves the feature by about a point against a spread of 26, the source is pinned by sha256, and the note says how it was sized. **Decision:** A, B or C?
+
+   **Notes for the AI:** on B, add the archived state releases as files of the FHFA source with their Internet Archive timestamps, pick per row the first release whose newest quarter is the released quarter, and fall back to today's release before 2014; on C drop `mtm_ltv_at_default`, `HPI_FILES` and the FHFA source. Re-run `dataset check` and the task probe on any change.
+
+   [^i12leak10]: **LEAK-10** (Must): attributes looked up after the outcome are out unless the data shows they did not change. **SPLIT-32** (Should): `Features: Revised Later` marks rows rewritten after their date.
 
 **Review panel:** ship after changes (mediator). Claim audit: 38 claims, 31 hold, 4 refuted (the HARP sentence, the null-loss months, the `MIN_REMOVAL_UPB` range, the metric reason; all corrected), 3 untested (ELTV revision, the size of later loss updates, an investor's release lag: each needs a second release). Column audit: no value from after the default month in 41 features; the disaster and assistance flags read "no" for "not recorded" before 2014 (fixed); REO acquisition coded 999 (issue 4). Split audit: right, with notes; yearly windows 2014-2022 with the per-row disclosure filter (H). Domain practitioner: fit direct only as loss severity given a credit event; divide by the balance at default; weight by it. Blind review: include with changes; main concerns a gap for the label delay (answered by the disclosure filter it did not see) and the heavy tail. Task gamer: no exploit above 0.011 RMSE, at the noise floor; heavy tails and small newest windows. Precedent check: four departures without a stated fact (fit and marker, the gap, the 2014 flags, the source year), the last two fixed. Debate: agreed on the rename, the denominator, the flag fix, dropping the 22 REO-acquisition rows and ELTV kept; disputed: a gap on top of the filter (settled by the rewritten SPLIT-10), dropping the floor (refuted by the mediator's experiment), `Selection Bias` under the rename (issue 2) and the metric weight (issue 8).
 

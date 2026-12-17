@@ -1,5 +1,18 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-17, freddie_mac_single_family_lgd: review decisions applied, HPI-updated LTV added (no container built)
+
+- Andrej's calls on the review (issues 2-8, 10, 11 and the windows, as recommended): the task is loss severity given a
+  credit event (`fit="direct"`, no `Selection Bias`); the target is winsorised to [-1, 2] (148 rows set to -1, 1,175
+  to 2); the 600 loans whose default month is the REO acquisition are dropped (587,200 rows); the missing-in-test
+  warning of the 2014 flags and ELTV is accepted; ELTV's possible AVM revision is a kept potential leak; the
+  denominator, numerator, metric and yearly windows 2014-2022 stay.
+- New input `mtm_ltv_at_default` on Andrej's ask: the current balance over the origination value moved by FHFA's
+  quarterly all-transactions index of the loan's three-digit ZIP area (state as fallback), up to the quarter released
+  by the default month; FHFA's `hpi_at_3zip.xlsx` and `hpi_at_state.csv` (2026Q3 release) are a new `part` source.
+  LightGBM over the nine windows: RMSE 0.333 against 0.413 for the training mean (R² 0.25); the new input adds 0.0007.
+  FHFA's revisions of past quarters are review issue 12. `dataset check`: 0 errors.
+
 ## 2026-12-17, freddie_mac_single_family_lgd rebuilt on the full Standard Dataset (no container built)
 
 - Andrej's call on review issue 9 (B): the definition reads the 28 yearly zips of release 48

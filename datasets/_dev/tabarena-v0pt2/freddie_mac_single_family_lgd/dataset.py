@@ -145,7 +145,9 @@ DEFAULT_MONTHS_PAST_DUE = 3
 """The delinquency status from which a loan is in default: 03 = 90-119 days past due."""
 
 REO_ACQUISITION = 999
-"""The delinquency status `RA` (REO acquisition) as a number above every count of months past due."""
+"""The delinquency status `RA` (REO acquisition) as a number above every count of months past due, so that it counts
+as in default when the spells are found; the rows whose default month is the REO acquisition are then dropped (review
+issue 4 B)."""
 
 LOSS_DISCLOSURE_LAG_MONTHS = 3
 """Months from the zero-balance date until the loss is disclosed (FAQ: "Loss information is populated after a 90-day
@@ -158,6 +160,22 @@ month (LEAK-24, SPLIT-9). Measured on the sample files of the same release (the 
 at the cutoff): of the defaults whose last 90-day spell began in 2022, 14 were still 90 or more days past due at the
 June 2026 cutoff against 98 with a disclosed loss (12.5% open); 2023: 39 against 139 (22%); 2024: 152 against 130
 (54%); 2025: 745 against 29 (96%)."""
+
+LGD_BOUNDS = (-1.0, 2.0)
+"""The target is winsorised to these bounds (review issue 3 C, Andrej 2026-12-17): 149 rows below -1 and 1,175 above 2
+(0.2%) are set to the bound; every gain on sale and every loss up to twice the balance stays as published, and no
+single small-balance loan sets a window's score (before, 48 of the 2022 window's 3,238 test rows gave 70% of the
+training mean's squared error)."""
+
+HPI_FILES = {"zip3": "hpi_at_3zip.xlsx", "state": "hpi_at_state.csv"}
+"""FHFA's quarterly all-transactions house price indexes (not seasonally adjusted): three-digit ZIP codes (from 1995,
+a developmental index; FHFA reports the MSA or the state's non-metro index where a ZIP area has too few sales) and
+states (from 1975)."""
+
+HPI_RELEASE_LAG_MONTHS = 2
+"""Months from a quarter's end until FHFA releases its index (late in the second month: 2026Q3 came out in November
+2026). In the default month the holder has the index of the last quarter that ended at least this long before the
+month began."""
 
 MIN_REMOVAL_UPB = 1_000
 """The smallest balance removed at disposition kept as a denominator: below it the loss is mostly expenses on a
@@ -311,6 +329,32 @@ def default_state(history: pd.DataFrame) -> pd.DataFrame:
     return state.sort_values("loan_id", kind="stable")
 
 
+def last_released_quarter(month: pd.Series) -> pd.Series:
+    """The newest quarter whose FHFA index was out when the month began (HPI_RELEASE_LAG_MONTHS after its end)."""
+    return (month - pd.DateOffset(months=HPI_RELEASE_LAG_MONTHS)).dt.to_period("Q") - 1
+
+
+def mark_to_market_ltv(df: pd.DataFrame, hpi: dict[str, pd.DataFrame]) -> pd.Series:
+    """The current LTV in the default month: the balance then over the property's value at origination moved by the
+    house price index of its three-digit ZIP area (its state where FHFA gives none) from the origination quarter to
+    the last quarter released by the default month.
+    """
+    origination = pd.PeriodIndex(
+        pd.to_datetime(df["loan_id"].str[1:3], format="%y").dt.year.astype(str) + "Q" + df["loan_id"].str[4],
+        freq="Q",
+    )
+    released = pd.PeriodIndex(last_released_quarter(df["default_month"]), freq="Q")
+    origination = origination.where(origination <= released, released)  # an index not yet out: no change
+    ratio = pd.Series(np.nan, index=df.index)
+    for area, key in (("zip3", df["postal_code"]), ("state", df["property_state"])):
+        table = hpi[area].set_index(["area", "quarter"])["index"]
+        start = table.reindex(pd.MultiIndex.from_arrays([key, origination])).to_numpy()
+        end = table.reindex(pd.MultiIndex.from_arrays([key, released])).to_numpy()
+        ratio = ratio.fillna(pd.Series(end / start, index=df.index))
+    value_at_origination = df["original_upb"] / (df["original_ltv"] / 100)
+    return (100 * df["current_upb_at_default"] / (value_at_origination * ratio)).round(1)
+
+
 def prepare_quarter(outer: Path, inner: str, parts: Path) -> None:
     """One origination quarter (historical_data_YYYYQn.zip inside historical_data_YYYY.zip): unpack it into a
     temporary folder next to the parts, write its credit-event loans and default outcomes, delete the unpacked
@@ -373,13 +417,14 @@ def prepare_quarter(outer: Path, inner: str, parts: Path) -> None:
 class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question=(
-            "When a US mortgage held by Freddie Mac goes 90 days past due, what share of its balance will be lost "
-            "once the loan is disposed of?"
+            "When a US mortgage held by Freddie Mac goes 90 days past due, what share of its balance will be lost if "
+            "the loan ends in a foreclosure or distressed sale?"
         ),
         use_case=(
-            "When a loan defaults, the holder of its credit risk (Freddie Mac, or an investor in its credit risk "
-            "transfer deals) estimates the loss given default for its loss reserve, its capital (the LGD of the Basel "
-            "IRB approach) and the pricing of risk-sharing deals, before the foreclosure or sale settles it."
+            "When a loan defaults, the holder of its credit risk (Freddie Mac, or an investor in its risk-transfer "
+            "deals) estimates the loss severity, the share of the balance lost if the loan is liquidated, for its "
+            "reserve, capital and deal pricing; the chance of liquidation is a separate model (expected loss = "
+            "probability of liquidation times severity)."
         ),
         row=(
             "One fixed-rate single-family mortgage of Freddie Mac's Standard loan-level dataset (every loan it "
@@ -387,13 +432,15 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
             "third-party sale, short sale or charge-off, REO sale or whole-loan sale."
         ),
         predicted=(
-            "Loss given default: Freddie Mac's Actual Loss (balance plus delinquent interest and expenses, minus sale "
-            "proceeds and recoveries) over the balance removed at disposition, months to years after the default."
+            "Loss severity: Freddie Mac's Actual Loss (balance plus delinquent interest and expenses, minus sale "
+            "proceeds and recoveries) over the balance removed at disposition, winsorised to [-1, 2], months to years "
+            "after the default."
         ),
         known=(
             "The loan's terms and borrower at origination (credit score, LTV, debt-to-income, rate, purpose, property, "
             "state and area, seller) and its state in the default month: balance, age, rate, modification, deferral "
-            "and assistance flags, servicer, and from April 2017 Freddie Mac's estimated current LTV."
+            "and assistance flags, servicer, from April 2017 Freddie Mac's estimated current LTV, and a current LTV "
+            "updated with FHFA's house price index of the loan's ZIP area."
         ),
         known_at_scoring="",
         split=(
@@ -402,14 +449,15 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         ),
         changes=(
             "We build the task from the monthly records: the default month and the loan's state then, the target as "
-            "Actual Loss over the removal balance; loans repurchased for defects and defaults too recent to be "
-            "resolved are left out."
+            "Actual Loss over the removal balance, winsorised to [-1, 2]; we add a current LTV from FHFA's house price "
+            "index; loans repurchased for defects, loans whose default month is the REO acquisition and defaults too "
+            "recent to be resolved are left out."
         ),
-        fit="approximate",
+        fit="direct",
         fit_reason=(
-            "The inputs are what the holder knows in the default month and the target is the agency's own loss, but "
-            "only defaults that ended in a credit event are in (a third of the loans that reached 90 days), which "
-            "the holder cannot know at default."
+            "The rows are the liquidated defaults a severity model is fitted on, the inputs are what the holder knows "
+            "in the default month, the target is the agency's own loss and the split runs by default year; which "
+            "defaults are liquidated is the separate liquidation model, not this task."
         ),
     )
 
@@ -440,6 +488,18 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
                   note = {First released March 2013; loan-level Actual Loss from the July 2016 refresh; General User Guide, release 48}
                 }
             """,
+        ),
+        Source(
+            role="part",
+            platform="Other",
+            url="https://www.fhfa.gov/data/hpi/datasets",
+            license=(
+                "None stated; FHFA's House Price Index is a work of a US federal agency (no copyright in the US, "
+                "17 U.S.C. 105)."
+            ),
+            year="2026",
+            name="FHFA's quarterly all-transactions house price indexes (2026Q3 release), joined by area and quarter",
+            files=tuple(HPI_FILES.values()),
         ),
     )
     data_tags = ("Spatial",)
@@ -488,6 +548,16 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         historical_data_2025.zip 1385e390d17114837d905202d42050ceb26c8670f12b70cbd0810f309af4c103
         historical_data_2026.zip 507ea11df9186e991ea555bfd7174a374f32c5a24604e025e242a312a13fb03a
 
+        FHFA's quarterly all-transactions house price indexes, from https://www.fhfa.gov/data/hpi/datasets (no
+        registration), into the same folder: the three-digit ZIP index
+        https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_3zip.xlsx and the state index
+        https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_state.csv. The files used (downloaded 2026-12-17)
+        run to 2026Q3; FHFA revises earlier quarters with each release, so a later download gives slightly different
+        values. sha256:
+
+        hpi_at_3zip.xlsx 1d9921e4d44f34d3e18c3ac43405d01ccc63b87fe20f174c07cfe4f0cb01ffc5 (3,217,809 bytes)
+        hpi_at_state.csv 1df21673c8bf7d9607711e7d05ff265daae4c8993f3c4ded5adfbd1a466501dd (188,900 bytes)
+
         `_prepare_raw_files` unpacks one quarter at a time into `_parts/` (deleted after each quarter), writes
         credit_event_loans.parquet and default_outcomes.parquet into the same folder once (about an hour on 48 CPUs),
         and leaves the zips as they are.
@@ -496,15 +566,18 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         We start with the full Standard Dataset of Freddie Mac's Single-Family Loan-Level Dataset (release 48, performance cutoff June 2026): orig_YYYYQn.txt and perf_YYYYQn.txt for every origination quarter from 1999Q1 to 2026Q2, every fixed-rate loan Freddie Mac acquired (49,483,298 loans; the release's "approximately 56 million" counts the Non-Standard Dataset too), with every monthly record up to the loan's termination or the cutoff. 2,187,233 of them reached 90 days past due at least once.
 
         - Prediction point: the default month, the month a loan's last spell of 90 or more days past due begins before its disposition (delinquency status 03 or more). The holder of the credit risk then estimates the loss for reserves, capital and the pricing of risk transfer (user guide: the data is to "help investors build more accurate credit performance models in support of ongoing credit risk-sharing initiatives"). Nothing from the months between the default and the disposition is a feature (LEAK-10).
-        - The default month is the start of the last spell: 144,015 of the 638,629 credit events with a spell (22.6%) had more than one 90-day spell (median 23 months between the first and the last), and the last one is the spell that led to the loss. In 578,932 of the 587,800 rows the delinquency status in the default month is 03; 8,268 enter the spell at 4 or more months past due (a gap in the monthly reports) and 600 at REO acquisition. Open for the curator (record's review).
-        - Rows: the files hold 646,307 credit events (zero-balance codes 02, 03, 09, 15) and 129,956 defects (code 96). Dropped: 40,004 credit events with a defect settlement (Actual Loss null); 7,353 credit events without any 90-day spell (7,347 short sales or charge-offs, code 03; no default month the holder would see); 1,722 with Actual Loss null and no defect settlement (the user guide leaves it null for loans disposed within the three months before the cutoff); 306 whose balance removed at disposition is under $1,000 (the loss is then mostly expenses on a balance already paid down); 9,122 defaulting after December 2022 (below). 587,800 rows remain.
-        - Target: `lgd` = Actual Loss / Zero Balance Removal UPB, the user guide's Actual Loss = (Zero Balance Removal UPB + Net Sale Proceeds) + Delinquent Accrued Interest + Expenses + MI Recoveries + Non-MI Recoveries (recoveries negative), which the components rebuild to the cent on all 19,681 disclosed losses of the sample files; modification costs are not in it. Kept as published, not clipped (Baesens et al. 2026 clip to [0, 1]): mean 0.481, median 0.449, 4.0% below 0 (gains), 0.6% exactly 0, 8.0% above 1, from -23.13 to 34.42; 1,205 rows lie outside [-2, 2], and in the newest windows they carry most of the squared error (70% in 2022). The removal UPB differs from the UPB in the default month by more than 1% on 4.1% of the rows. Scaling and clipping are open for the curator (record's review).
-        - Population, open for the curator (USE-5): of the 2,187,233 loans that ever reached 90 days past due, 600,188 ended in a credit event with Actual Loss, 39,802 in a credit event later found defective, 1,722 in a credit event whose loss is not yet disclosed, 56,672 in a defect, 796,278 prepaid, 177,887 were sold as reperforming loans (code 16, no loss disclosed), and 514,684 had no zero balance at the cutoff (cured and active, or still delinquent). The holder does not know at default which loans will cure, so a model trained here predicts the loss given a disposition with a credit event, not the loss given default.
+        - The default month is the start of the last spell: 144,015 of the 638,629 credit events with a spell (22.6%) had more than one 90-day spell (median 23 months between the first and the last), and the last one is the spell that led to the loss. In 578,932 of the 587,200 rows the delinquency status in the default month is 03; 8,268 enter the spell at 4 or more months past due (a gap in the monthly reports). 600 enter it at REO acquisition, with no 90-day month the holder saw before the property became REO, and are dropped as the loans without a spell are (review issue 4 B, Andrej 2026-12-17).
+        - Rows: the files hold 646,307 credit events (zero-balance codes 02, 03, 09, 15) and 129,956 defects (code 96). Dropped: 40,004 credit events with a defect settlement (Actual Loss null); 7,353 credit events without any 90-day spell (7,347 short sales or charge-offs, code 03; no default month the holder would see); 1,722 with Actual Loss null and no defect settlement (the user guide leaves it null for loans disposed within the three months before the cutoff); 306 whose balance removed at disposition is under $1,000 (the loss is then mostly expenses on a balance already paid down); 9,122 defaulting after December 2022 (below). 600 whose default month is the REO acquisition (above). 587,200 rows remain.
+        - Target: `lgd` = Actual Loss / Zero Balance Removal UPB, the user guide's Actual Loss = (Zero Balance Removal UPB + Net Sale Proceeds) + Delinquent Accrued Interest + Expenses + MI Recoveries + Non-MI Recoveries (recoveries negative), which the components rebuild to the cent on all 19,681 disclosed losses of the sample files; modification costs are not in it. As published it runs from -23.13 to 34.42 (mean 0.481, median 0.449, 4.0% below 0, 8.0% above 1), and the 1,205 rows outside [-2, 2], mostly small balances, carried most of the newest windows' squared error (70% in 2022). Winsorised to [-1, 2] (review issue 3 C, Andrej 2026-12-17; Baesens et al. 2026 clip to [0, 1], An & Cordell drop the extremes): 148 rows set to -1 and 1,175 to 2 (0.2%); mean 0.479, median 0.449, 3.9% below 0, 8.0% above 1. The numerator is Freddie Mac's Actual Loss as published, delinquent accrued interest and MI recoveries included (review issue 11 A), and the denominator the balance removed at disposition, Freddie Mac's own ratio and the published studies' "UPB at liquidation" (review issue 7 A). The removal UPB differs from the UPB in the default month by more than 1% on 4.1% of the rows.
+        - Population, open for the curator (USE-5): of the 2,187,233 loans that ever reached 90 days past due, 600,188 ended in a credit event with Actual Loss, 39,802 in a credit event later found defective, 1,722 in a credit event whose loss is not yet disclosed, 56,672 in a defect, 796,278 prepaid, 177,887 were sold as reperforming loans (code 16, no loss disclosed), and 514,684 had no zero balance at the cutoff (cured and active, or still delinquent). The holder does not know at default which loans will cure, so the task is loss severity given a credit event, the severity leg of expected loss = probability of liquidation x severity that the published studies on this release model (An & Cordell: liquidated loans, repurchases left out), with `fit="direct"` and no `Selection Bias`: the label exists only for liquidated loans (review issue 2 A, Andrej 2026-12-17).
         - Newest default month kept: December 2022 (LAST_DEFAULT_MONTH). In the sample files of the same release, 12.5% of the defaults whose last spell began in 2022 were still 90 or more days past due at the cutoff, against 22% for 2023, 54% for 2024 and 96% for 2025; the resolved ones of those years lean to quick dispositions (the median time from default to disposition is 15 months for 2024 and 6 for 2025, against 17-25 months for 2017-2022; LEAK-24, SPLIT-9).
         - Time: `default_month` orders and splits the rows and is a feature (the holder knows it). `loss_known_month`, the zero-balance month plus the three-month disclosure lag (FAQ: "Loss information is populated after a 90-day lag based on the Zero Balance Date"), is a split input only (`label_known_on`): each train side holds only the defaults whose loss was disclosed before its window begins.
         - Note: Freddie Mac updates a disposed loan's loss in later releases when trailing expenses or recoveries arrive (user guide, "Actual Loss": they "will be updated in subsequent data refreshes"), and 40,004 credit events lose their loss to a defect found later (in the sample files, 56% of them more than 3 months after the disposition), so the newest losses may still move or drop out, and a model refit in the past saw the first-disclosed values; with one release at hand this cannot be sized.
-        - Features at default: the current UPB, delinquency status, loan age, remaining months, current interest rate, non-interest-bearing (deferred) UPB, cumulative modification cost, the modification, step-rate, payment-deferral, disaster-delinquency, borrower-assistance-plan and MI-cancellation flags, the servicer name, and the estimated LTV (ELTV) from Freddie Mac's AVM.
-        - Recording breaks (`splits_feature_missing_in_test` for ELTV; open for the curator): ELTV is 999 (not available) on every monthly record up to March 2017 and filled from April 2017 (on 79% of the rows defaulting from then on), so it is missing on 94% of the rows and on 96% of the newest window's train side. The disaster-delinquency and borrower-assistance-plan flags are filled only from 2014 (user guide: "Only populated for January 2014 and following periods"); their empty values before January 2014 are "not recorded" and become missing (470,374 rows, 80%, all on train sides; LEAK-25), as the MI-cancellation 7 does before 2015. The MI-cancellation indicator is 7 (not applicable) on every record before 2015. The AVM is revised ("Enhancements to our Automated Valuation Model (AVM) may also impact the estimated value of a property over time"), so a past ELTV may be a later estimate (a possible `Features: Revised Later`).
+        - Features at default: the current UPB, delinquency status, loan age, remaining months, current interest rate, non-interest-bearing (deferred) UPB, cumulative modification cost, the modification, step-rate, payment-deferral, disaster-delinquency, borrower-assistance-plan and MI-cancellation flags, the servicer name, the estimated LTV (ELTV) from Freddie Mac's AVM, and the mark-to-market LTV (below).
+        - Mark-to-market LTV (`mtm_ltv_at_default`, added on Andrej's ask, 2026-12-17; the input every published severity model on this release uses and the panel's domain practitioner asked for): the current UPB in the default month over the property's value at origination (original UPB / original LTV) moved by FHFA's quarterly all-transactions house price index from the origination quarter (in the loan id) to the newest quarter released when the default month began (released about two months after the quarter's end, HPI_RELEASE_LAG_MONTHS); the index of the loan's three-digit ZIP area (FHFA substitutes the MSA or the state's non-metro index where a ZIP area has few sales), else its state. Missing on 1,370 rows (0.2%: no current UPB or original LTV); median 81.7, above 100 on 22.3% of the rows, peaking at a median 91.0 for 2012 defaults and falling to 51.9 for 2022; where ELTV is filled (34,434 rows) the two correlate at 0.83 (medians 67.0 and 65.3).
+        - Potential leak, kept on purpose: FHFA revises the earlier quarters of its index with every release, and the files are today's (2026Q3) release, so the index ratio of a past default month is a later estimate than the holder had; FHFA keeps no older releases. Archived copies of its state file (19 releases, 2014Q1-2021Q4) size the effect on 56,544 test rows: the release the holder had moves the ratio by a median 1.5% (99th percentile 3.2%) and the LTV by a median 1.0 point (99th percentile 2.9), today's release giving about 1 point more on average, against a spread of the feature of about 26 points; the state index stands for the ZIP index, whose old releases are not archived (record's review, issue 12).
+        - Recording breaks (`splits_feature_missing_in_test` for ELTV and the two flags, accepted with review issues 5 A and 6 A, Andrej 2026-12-17): ELTV is 999 (not available) on every monthly record up to March 2017 and filled from April 2017 (on 79% of the rows defaulting from then on), so it is missing on 94% of the rows and on 96% of the newest window's train side. The disaster-delinquency and borrower-assistance-plan flags are filled only from 2014 (user guide: "Only populated for January 2014 and following periods"); their empty values before January 2014 are "not recorded" and become missing (470,097 rows, 80%, all on train sides; LEAK-25), as the MI-cancellation 7 does before 2015. The MI-cancellation indicator is 7 (not applicable) on every record before 2015.
+        - Potential leak, kept on purpose (review issue 10 B, Andrej 2026-12-17): ELTV comes from Freddie Mac's AVM, whose enhancements "may also impact the estimated value of a property over time"; past months may be later estimates; one release cannot test it; compare the same loan-months in an older release to settle it.
         - Left out: the monthly DDLPI (filled on 0.1% of the monthly records before 2019 and at most 2.5% after; the months past due are in the delinquency status); the bankruptcy cramdown costs (filled only from October 2025, at the disposition).
         - Features at origination: every field of the origination file but the loan id, the pre-HARP loan id (an identifier; the HARP indicator stays; 25 of the 61,684 HARP loans among the credit events and defects have their pre-HARP loan among them too), the maturity date (the first payment date plus the term less one month on every loan), the amortization type and the interest-only indicator (FRM and N on every loan) and VantageScore 4.0 (reported only for loans originated in 2026).
         - Proxy missing values from the user guide's codes become missing (9999 credit scores, 999 LTV, CLTV, DTI, MI percentage and ELTV, 99 units and borrowers, 9, 99 and 7 category codes, postal code 000, delinquency XX), and the category codes become the user guide's words (CLEAN-12); an empty monthly flag means not modified, no deferral, no plan. Coding changes in the origination fields: LTVs above 105% appear only for HARP refinances from 2010 (the DTI of HARP loans is 999), counts of 3 or more borrowers only from 2018, and the property valuation method only from 2017 originations (7 before).
@@ -513,14 +586,24 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         - Note: the terms (version of 2025-11-03) allow internal and noncommercial research use and bar redistributing the data or derived products, so only this definition ships, built from each user's own download.
     """
 
+    accepted_check_warnings = {
+        "splits_feature_missing_in_test": (
+            "Accepted (Andrej, 2026-12-17, review issues 5 A and 6 A): the disaster-delinquency and "
+            "borrower-assistance-plan flags are not recorded before January 2014 (user guide) and missing there; ELTV "
+            "is filled only from April 2017; the windows before them meet the columns in test only, and later "
+            "windows learn them from earlier rows (as fremtpl2)."
+        ),
+    }
+
     # Task
     target = "lgd"
     problem_type = "regression"
     metric = Metric.fallback(
         reason=(
             "Freddie Mac releases data and sets no task or metric. Baesens et al. 2026 (arXiv 2605.18147, LGD1) call R² "
-            "the primary LGD metric and rank on it, on a target and predictions clipped to [0, 1]; our target is not "
-            "clipped (MET-3), and within a fold R² ranks models as RMSE does, so the fallback rmse."
+            "the primary LGD metric and rank on it, on a target and predictions clipped to [0, 1]; our target keeps gains "
+            "and losses above the balance up to [-1, 2] (MET-3), and within a fold R² ranks models as RMSE does, so "
+            "the fallback rmse, unweighted: each liquidated loan counts once, as a default-weighted severity."
         )
     )
 
@@ -535,12 +618,12 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         (the zero-balance month plus three months) before the window starts, the deployed model's own position
         (SPLIT-10); no further gap. The defaults of the last one to two years before a window therefore train only
         when they were disposed fast and cheaply: in the 2022 window the 2020-2021 defaults that train have a mean
-        LGD of 0.14, against 0.28 for the same default months read in 2026; such rows are 0.3% to 9.6% of each train
+        LGD of 0.13, against 0.27 for the same default months read in 2026; such rows are 0.3% to 9.6% of each train
         side. Nine consecutive years walking back from 2022, the newest year whose defaults are mostly resolved at the
         June 2026 cutoff (12.5% still open in the sample files), the count an IID split of these rows would get
         (SPLIT-15): 2014 to 2022 hold the end of the crisis wave, the calm years and the COVID forbearance years
-        2020-2022. The windows hold 29,876 test rows (2014) down to 3,213 and 3,238 (2021, 2022), and the newest have
-        a lower mean LGD (0.27 to 0.29, against 0.49 on their train sides). An earlier window (2013, 2012) would keep
+        2020-2022. The windows hold 29,821 test rows (2014) down to 3,207 and 3,237 (2021, 2022), and the newest have
+        a lower mean LGD (0.26 to 0.28, against 0.49 on their train sides). An earlier window (2013, 2012) would keep
         73% and 63% of the rows before it but only 49% and 35% with the label known. 411 defaults of 2013 or earlier
         whose loss was disclosed only after January 2022 train no window and are tested in none.
     """
@@ -602,9 +685,17 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         shutil.rmtree(parts)
 
     def _load_raw(self, raw_dir: Path) -> dict[str, pd.DataFrame]:
+        columns = ["area", "year", "quarter", "index"]
+        zip3 = pd.read_excel(raw_dir / HPI_FILES["zip3"], header=4, usecols=range(4), names=columns)
+        state = pd.read_csv(raw_dir / HPI_FILES["state"], header=None, names=columns)
+        zip3["area"] = zip3["area"].astype(str).str.zfill(3)  # the postal code's three digits, as in the loan files
+        for table in (zip3, state):
+            table["quarter"] = pd.PeriodIndex.from_fields(year=table["year"], quarter=table["quarter"], freq="Q")
         return {
             "loans": pd.read_parquet(raw_dir / "credit_event_loans.parquet"),
             "outcomes": pd.read_parquet(raw_dir / "default_outcomes.parquet"),
+            "hpi_zip3": zip3.drop(columns="year"),
+            "hpi_state": state.drop(columns="year"),
         }
 
     def _clean(self, raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -618,23 +709,25 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         #    have no default month the holder would see.
         df = df[df["default_basis"] == "90 days past due"]
 
-        # 3. Proxy missing values, numbers, and the user guide's words for the codes.
+        # 3. Loans whose default month is the REO acquisition (status RA): no 90-day month the holder saw before the
+        #    property became REO, as the loans in 2 (review issue 4 B, Andrej 2026-12-17).
+        df = df[df["delinquency_status_at_default"] != "RA"]
+
+        # 4. Proxy missing values, numbers, and the user guide's words for the codes.
         df = set_missing(df, SENTINELS)
-        df["delinquency_status_at_default"] = df["delinquency_status_at_default"].replace("RA", REO_ACQUISITION)
         for column in NUMERIC:
             df[column] = pd.to_numeric(df[column], errors="raise")
         df = decode(df, CODE_LABELS)
         df = df.fillna(FLAG_FILLS)
 
-        # 4. Actual Loss disclosed (null for loans disposed within the three months before the cutoff) and a removed
+        # 5. Actual Loss disclosed (null for loans disposed within the three months before the cutoff) and a removed
         #    balance of at least MIN_REMOVAL_UPB.
         df = df[df["actual_loss"].notna() & (df["zero_balance_removal_upb"] >= MIN_REMOVAL_UPB)]
 
-        # 5. The target: the loss over the balance removed at disposition, as published (not clipped; the curator
-        #    decides in the record's review).
-        df[self.target] = df["actual_loss"] / df["zero_balance_removal_upb"]
+        # 6. The target: the loss over the balance removed at disposition, winsorised to LGD_BOUNDS.
+        df[self.target] = (df["actual_loss"] / df["zero_balance_removal_upb"]).clip(*LGD_BOUNDS)
 
-        # 6. Times: the default month (the prediction point, a feature); the month the loss was disclosed (a split
+        # 7. Times: the default month (the prediction point, a feature); the month the loss was disclosed (a split
         #    input only); the first payment date as a month.
         df["default_month"] = months(df["period_at_default"])
         df["loss_known_month"] = months(df["zero_balance_date"]) + pd.DateOffset(months=LOSS_DISCLOSURE_LAG_MONTHS)
@@ -644,10 +737,13 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         for column, start in NOT_RECORDED_BEFORE.items():
             df.loc[df["default_month"] < start, column] = np.nan
 
-        # 7. Defaults too recent to be resolved often enough (LEAK-24).
+        # 8. Defaults too recent to be resolved often enough (LEAK-24).
         df = df[df["default_month"] <= LAST_DEFAULT_MONTH]
 
-        # 8. Identifiers, a copy (the maturity date is the first payment date plus the term less one month on every
+        # 9. The mark-to-market LTV in the default month, from FHFA's house price index (needs the loan id).
+        df["mtm_ltv_at_default"] = mark_to_market_ltv(df, {"zip3": raw["hpi_zip3"], "state": raw["hpi_state"]})
+
+        # 10. Identifiers, a copy (the maturity date is the first payment date plus the term less one month on every
         #    loan), constant columns (fixed rate, no interest-only loans) and VantageScore (reported only for loans
         #    originated in 2026), then the outcome fields.
         return drop_columns(
