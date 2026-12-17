@@ -16,6 +16,8 @@
   (`cutoffs=(2014, 2018, 2022)`), the count SPLIT-33 gives an IID split of 587,200 rows (one repeat of 3 folds) instead
   of the sample files' 9; 29,821, 10,891 and 3,237 test rows. LightGBM RMSE 0.349 against 0.406 (R² 0.16); on these
   windows the HPI-updated LTV costs 0.003 (issue 12).
+- Then, Andrej's call on issue 12 (C): `mtm_ltv_at_default` and the FHFA source are dropped again; 41 inputs, LightGBM
+  RMSE 0.346 against 0.406 (R² 0.18) over the three windows.
 
 ## 2026-12-17, freddie_mac_single_family_lgd rebuilt on the full Standard Dataset (no container built)
 

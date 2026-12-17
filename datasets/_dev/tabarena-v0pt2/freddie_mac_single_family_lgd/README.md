@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: freddie_mac_single_family_lgd
 container_format: 2
-checksum: v2:03c79062fabcd4bfe060bd142c5f6989e8b7a65e60f5daaa0a54fcb8a1f44c4d
+checksum: v2:09ea7358a26c8417ae39554f0abf435bb930f463ea1d17b381386701606c7eee
 build: null
 build_stale: false
 raw_files:
@@ -34,15 +34,13 @@ raw_files:
   historical_data_2024.zip: 1c62444ef6682ccc39e098994e10860ce41d5eb11e6284db619ef1d9422b2eea
   historical_data_2025.zip: 1385e390d17114837d905202d42050ceb26c8670f12b70cbd0810f309af4c103
   historical_data_2026.zip: 507ea11df9186e991ea555bfd7174a374f32c5a24604e025e242a312a13fb03a
-  hpi_at_3zip.xlsx: 1d9921e4d44f34d3e18c3ac43405d01ccc63b87fe20f174c07cfe4f0cb01ffc5
-  hpi_at_state.csv: 1df21673c8bf7d9607711e7d05ff265daae4c8993f3c4ded5adfbd1a466501dd
 data:
   n_rows: 587200
-  n_features: 42
+  n_features: 41
   dtypes:
     category: 21
     datetime64[ns]: 2
-    float64: 16
+    float64: 15
     int64: 4
   n_test_dataset_rows: null
 task:
@@ -131,7 +129,8 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings: []
+  warnings:
+  - raw_files_changed
   infos:
   - dataset_conflicting_duplicate_rows
   - splits_rows_unused
@@ -149,9 +148,9 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Regression of `lgd`, scored with `rmse` on temporal splits by `default_month`. 587,200 rows and 42 features. Source: Other (2026).
+Regression of `lgd`, scored with `rmse` on temporal splits by `default_month`. 587,200 rows and 41 features. Source: Other (2026).
 
-Not built yet. The current definition gives checksum `v2:03c79062fabcd4bfe060bd142c5f6989e8b7a65e60f5daaa0a54fcb8a1f44c4d`.
+Not built yet. The current definition gives checksum `v2:09ea7358a26c8417ae39554f0abf435bb930f463ea1d17b381386701606c7eee`.
 
 ## In brief
 
@@ -163,11 +162,11 @@ Not built yet. The current definition gives checksum `v2:03c79062fabcd4bfe060bd1
 
 **Predicted.** Loss severity: Freddie Mac's Actual Loss (balance plus delinquent interest and expenses, minus sale proceeds and recoveries) over the balance removed at disposition, winsorised to [-1, 2], months to years after the default.
 
-**Known at prediction time.** The loan's terms and borrower at origination (credit score, LTV, debt-to-income, rate, purpose, property, state and area, seller) and its state in the default month: balance, age, rate, modification, deferral and assistance flags, servicer, from April 2017 Freddie Mac's estimated current LTV, and a current LTV updated with FHFA's house price index of the loan's ZIP area.
+**Known at prediction time.** The loan's terms and borrower at origination (credit score, LTV, debt-to-income, rate, purpose, property, state and area, seller) and its state in the default month: balance, age, rate, modification, deferral and assistance flags, servicer, and from April 2017 Freddie Mac's estimated current LTV.
 
 **What the test data stands for.** Each of the default years 2014, 2018 and 2022, trained on the earlier defaults whose losses were disclosed when the year began.
 
-**Our changes to the source.** We build the task from the monthly records: the default month and the loan's state then, the target as Actual Loss over the removal balance, winsorised to [-1, 2]; we add a current LTV from FHFA's house price index; loans repurchased for defects, loans whose default month is the REO acquisition and defaults too recent to be resolved are left out.
+**Our changes to the source.** We build the task from the monthly records: the default month and the loan's state then, the target as Actual Loss over the removal balance, winsorised to [-1, 2]; loans repurchased for defects, loans whose default month is the REO acquisition and defaults too recent to be resolved are left out.
 
 > **Use case fit: direct (the rows, features and split mirror the use case).** The rows are the liquidated defaults a severity model is fitted on, the inputs are what the holder knows in the default month, the target is the agency's own loss and the split runs by default year; which defaults are liquidated is the separate liquidation model, not this task.
 
@@ -180,7 +179,6 @@ Not built yet. The current definition gives checksum `v2:03c79062fabcd4bfe060bd1
 
 - The curation record, with the triage decision, its sources and the review: [`curation/records/freddie_mac_single_family_lgd.md`](../../../../curation/records/freddie_mac_single_family_lgd.md)
 - The original source: <https://www.freddiemac.com/research/datasets/sf-loanlevel-dataset>
-- A part of the data (FHFA's quarterly all-transactions house price indexes (2026Q3 release), joined by area and quarter): <https://www.fhfa.gov/data/hpi/datasets>
 - The collection this folder belongs to: [`tabarena-v0pt2/README.md`](../README.md) and [`tabarena-v0pt2/CHANGELOG.md`](../CHANGELOG.md)
 
 ## Rebuild
@@ -232,23 +230,13 @@ historical_data_2024.zip 1c62444ef6682ccc39e098994e10860ce41d5eb11e6284db619ef1d
 historical_data_2025.zip 1385e390d17114837d905202d42050ceb26c8670f12b70cbd0810f309af4c103
 historical_data_2026.zip 507ea11df9186e991ea555bfd7174a374f32c5a24604e025e242a312a13fb03a
 
-FHFA's quarterly all-transactions house price indexes, from https://www.fhfa.gov/data/hpi/datasets (no
-registration), into the same folder: the three-digit ZIP index
-https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_3zip.xlsx and the state index
-https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_state.csv. The files used (downloaded 2026-12-17)
-run to 2026Q3; FHFA revises earlier quarters with each release, so a later download gives slightly different
-values. sha256:
-
-hpi_at_3zip.xlsx 1d9921e4d44f34d3e18c3ac43405d01ccc63b87fe20f174c07cfe4f0cb01ffc5 (3,217,809 bytes)
-hpi_at_state.csv 1df21673c8bf7d9607711e7d05ff265daae4c8993f3c4ded5adfbd1a466501dd (188,900 bytes)
-
 `_prepare_raw_files` unpacks one quarter at a time into `_parts/` (deleted after each quarter), writes
 credit_event_loans.parquet and default_outcomes.parquet into the same folder once (about an hour on 48 CPUs),
 and leaves the zips as they are.
 ```
 
 <details>
-<summary>The 30 raw files the sources name</summary>
+<summary>The 28 raw files the sources name</summary>
 
 | file | source | bytes | rows | sha256 (start) |
 |---|---|---|---|---|
@@ -280,8 +268,6 @@ and leaves the zips as they are.
 | `historical_data_2024.zip` | Other publication | 342,591,905 |  | `1c62444ef6682ccc` |
 | `historical_data_2025.zip` | Other publication | 172,065,990 |  | `1385e390d1711483` |
 | `historical_data_2026.zip` | Other publication | 24,660,080 |  | `507ea11df9186e99` |
-| `hpi_at_3zip.xlsx` | FHFA's quarterly all-transactions house price indexes (2026Q3 release), joined by area and quarter | 3,217,809 |  | `1d9921e4d44f34d3` |
-| `hpi_at_state.csv` | FHFA's quarterly all-transactions house price indexes (2026Q3 release), joined by area and quarter | 188,900 |  | `1df21673c8bf7d96` |
 
 </details>
 
@@ -306,8 +292,7 @@ Only curators run `build`, when the dataset ships.
 | license | Freddie Mac Terms and Conditions for the Single-Family Loan-Level Dataset (version effective November 2025): use for internal purposes and for academic or research purposes; research results and derived products may be made public only for noncommercial purposes and only if they cannot be used to derive or recreate any part of the dataset; no licensing, distributing or re-posting of the dataset or derived products to third parties without a separate licence and distribution agreement (https://capitalmarkets.freddiemac.com/crt/docs/pdfs/fre_terms_conditions_sflld.pdf). |
 | data_tags | Non-IID, Temporal, Spatial |
 | reference | freddiemac2013sflld |
-| part: FHFA's quarterly all-transactions house price indexes (2026Q3 release), joined by area and quarter | Other (2026): https://www.fhfa.gov/data/hpi/datasets; license: None stated; FHFA's House Price Index is a work of a US federal agency (no copyright in the US, 17 U.S.C. 105). |
-| rows x columns | 587,200 x 43 |
+| rows x columns | 587,200 x 42 |
 | task.target | lgd |
 | task.problem_type | regression |
 | task.metric | rmse |
@@ -349,7 +334,7 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 587,200 rows of the final frame (the oldest rows: the frame is sorted by `default_month`); 12 of 43 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 587,200 rows of the final frame (the oldest rows: the frame is sorted by `default_month`); 12 of 42 columns, the target first. Cells are cut at 40 characters.
 
 | lgd | credit_score | first_payment_date | first_time_homebuyer | msa | mi_pct | n_units | occupancy_status | original_cltv | original_dti | original_upb | original_ltv |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -371,12 +356,10 @@ We start with the full Standard Dataset of Freddie Mac's Single-Family Loan-Leve
 - Newest default month kept: December 2022 (LAST_DEFAULT_MONTH). In the sample files of the same release, 12.5% of the defaults whose last spell began in 2022 were still 90 or more days past due at the cutoff, against 22% for 2023, 54% for 2024 and 96% for 2025; the resolved ones of those years lean to quick dispositions (the median time from default to disposition is 15 months for 2024 and 6 for 2025, against 17-25 months for 2017-2022; LEAK-24, SPLIT-9).
 - Time: `default_month` orders and splits the rows and is a feature (the holder knows it). `loss_known_month`, the zero-balance month plus the three-month disclosure lag (FAQ: "Loss information is populated after a 90-day lag based on the Zero Balance Date"), is a split input only (`label_known_on`): each train side holds only the defaults whose loss was disclosed before its window begins.
 - Note: Freddie Mac updates a disposed loan's loss in later releases when trailing expenses or recoveries arrive (user guide, "Actual Loss": they "will be updated in subsequent data refreshes"), and 40,004 credit events lose their loss to a defect found later (in the sample files, 56% of them more than 3 months after the disposition), so the newest losses may still move or drop out, and a model refit in the past saw the first-disclosed values; with one release at hand this cannot be sized.
-- Features at default: the current UPB, delinquency status, loan age, remaining months, current interest rate, non-interest-bearing (deferred) UPB, cumulative modification cost, the modification, step-rate, payment-deferral, disaster-delinquency, borrower-assistance-plan and MI-cancellation flags, the servicer name, the estimated LTV (ELTV) from Freddie Mac's AVM, and the mark-to-market LTV (below).
-- Mark-to-market LTV (`mtm_ltv_at_default`, added on Andrej's ask, 2026-12-17; the input every published severity model on this release uses and the panel's domain practitioner asked for): the current UPB in the default month over the property's value at origination (original UPB / original LTV) moved by FHFA's quarterly all-transactions house price index from the origination quarter (in the loan id) to the newest quarter released when the default month began (released about two months after the quarter's end, HPI_RELEASE_LAG_MONTHS); the index of the loan's three-digit ZIP area (FHFA substitutes the MSA or the state's non-metro index where a ZIP area has few sales), else its state. Missing on 1,370 rows (0.2%: no current UPB or original LTV); median 81.7, above 100 on 22.3% of the rows, peaking at a median 91.0 for 2012 defaults and falling to 51.9 for 2022; where ELTV is filled (34,434 rows) the two correlate at 0.83 (medians 67.0 and 65.3).
-- Potential leak, kept on purpose: FHFA revises the earlier quarters of its index with every release, and the files are today's (2026Q3) release, so the index ratio of a past default month is a later estimate than the holder had; FHFA keeps no older releases. Archived copies of its state file (19 releases, 2014Q1-2021Q4) size the effect on 56,544 test rows: the release the holder had moves the ratio by a median 1.5% (99th percentile 3.2%) and the LTV by a median 1.0 point (99th percentile 2.9), today's release giving about 1 point more on average, against a spread of the feature of about 26 points; the state index stands for the ZIP index, whose old releases are not archived (record's review, issue 12).
+- Features at default: the current UPB, delinquency status, loan age, remaining months, current interest rate, non-interest-bearing (deferred) UPB, cumulative modification cost, the modification, step-rate, payment-deferral, disaster-delinquency, borrower-assistance-plan and MI-cancellation flags, the servicer name, and the estimated LTV (ELTV) from Freddie Mac's AVM.
 - Recording breaks (`splits_feature_missing_in_test` for ELTV and the two flags, accepted with review issues 5 A and 6 A, Andrej 2026-12-17): ELTV is 999 (not available) on every monthly record up to March 2017 and filled from April 2017 (on 79% of the rows defaulting from then on), so it is missing on 94% of the rows and on 96% of the newest window's train side. The disaster-delinquency and borrower-assistance-plan flags are filled only from 2014 (user guide: "Only populated for January 2014 and following periods"); their empty values before January 2014 are "not recorded" and become missing (470,097 rows, 80%, all on train sides; LEAK-25), as the MI-cancellation 7 does before 2015. The MI-cancellation indicator is 7 (not applicable) on every record before 2015.
 - Potential leak, kept on purpose (review issue 10 B, Andrej 2026-12-17): ELTV comes from Freddie Mac's AVM, whose enhancements "may also impact the estimated value of a property over time"; past months may be later estimates; one release cannot test it; compare the same loan-months in an older release to settle it.
-- Left out: the monthly DDLPI (filled on 0.1% of the monthly records before 2019 and at most 2.5% after; the months past due are in the delinquency status); the bankruptcy cramdown costs (filled only from October 2025, at the disposition).
+- Left out: a mark-to-market LTV from FHFA's house price index (the current UPB over the origination value moved by the index of the loan's three-digit ZIP area from the origination quarter to the quarter released by the default month), the input published severity models on this release use; tried on 2026-12-17 and dropped on Andrej's call (review issue 12 C): on the three test windows it raised the LightGBM RMSE from 0.346 to 0.349 (worse in 2014 and 2022, better in 2018), the model already holding the original LTV, the ZIP area, the state and both dates, and FHFA revises past quarters of its index by about 1 LTV point; the monthly DDLPI (filled on 0.1% of the monthly records before 2019 and at most 2.5% after; the months past due are in the delinquency status); the bankruptcy cramdown costs (filled only from October 2025, at the disposition).
 - Features at origination: every field of the origination file but the loan id, the pre-HARP loan id (an identifier; the HARP indicator stays; 25 of the 61,684 HARP loans among the credit events and defects have their pre-HARP loan among them too), the maturity date (the first payment date plus the term less one month on every loan), the amortization type and the interest-only indicator (FRM and N on every loan) and VantageScore 4.0 (reported only for loans originated in 2026).
 - Proxy missing values from the user guide's codes become missing (9999 credit scores, 999 LTV, CLTV, DTI, MI percentage and ELTV, 99 units and borrowers, 9, 99 and 7 category codes, postal code 000, delinquency XX), and the category codes become the user guide's words (CLEAN-12); an empty monthly flag means not modified, no deferral, no plan. Coding changes in the origination fields: LTVs above 105% appear only for HARP refinances from 2010 (the DTI of HARP loans is 999), counts of 3 or more borrowers only from 2018, and the property valuation method only from 2017 originations (7 before).
 - Files left out: the sample files (sample_YYYY.zip, 50,000 loans per origination year; the task was first built on them: 19,141 rows, 97-220 in the 2020-2022 windows), the Non-Standard Dataset (historical_data_excl_*, other products in another layout, last refreshed in release 30) and the CRT dashboards.
@@ -424,17 +407,18 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2022 - Dec 2022 | 3237 | 0.968 | mean 0.2684, median 0.1325, p10 0.006205, p90 0.7898 | mean 0.4854, median 0.4562, p10 0.0347, p90 0.9484 | 9.43 | disaster_delinquency_at_default (9.43), borrower_assistance_plan_at_default (9.… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1304 |
-| 1 | Jan 2018 - Dec 2018 | 10891 | 0.891 | mean 0.3632, median 0.2515, p10 0.02189, p90 0.8796 | mean 0.4875, median 0.4644, p10 0.03476, p90 0.94 | 10.121 | disaster_delinquency_at_default (10.12), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1189 |
-| 2 | Jan 2014 - Dec 2014 | 29821 | 0.611 | mean 0.4675, median 0.4118, p10 0.06842, p90 0.9344 | mean 0.4649, median 0.4526, p10 0.01824, p90 0.8853 | 18.419 | disaster_delinquency_at_default (18.42), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 1 |
+| 0 | Jan 2022 - Dec 2022 | 3237 | 0.968 | mean 0.2684, median 0.1325, p10 0.006205, p90 0.7898 | mean 0.486, median 0.4622, p10 0.03559, p90 0.9444 | 9.403 | disaster_delinquency_at_default (9.40), borrower_assistance_plan_at_default (9.… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1304 |
+| 1 | Jan 2018 - Dec 2018 | 10891 | 0.891 | mean 0.3632, median 0.2515, p10 0.02189, p90 0.8796 | mean 0.4856, median 0.4604, p10 0.03459, p90 0.9415 | 10.124 | disaster_delinquency_at_default (10.12), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1189 |
+| 2 | Jan 2014 - Dec 2014 | 29821 | 0.611 | mean 0.4659, median 0.4111, p10 0.06727, p90 0.9328 | mean 0.4613, median 0.4513, p10 0.01092, p90 0.8867 | 18.419 | disaster_delinquency_at_default (18.42), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 1 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
-- **info** `dataset_conflicting_duplicate_rows`: 151 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+- **warning** `raw_files_changed`: The raw files differ from those README.md was written from; gone: ['hpi_at_3zip.xlsx', 'hpi_at_state.csv']. (hint: A source may have published a new version: check what changed before writing the README again.)
+- **info** `dataset_conflicting_duplicate_rows`: 153 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 - **info** `splits_rows_unused`: 13,969 row(s) (2.4%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
-- **info** `splits_feature_rare_rate_shift`: 8 feature(s) mostly one value whose other values become much rarer or more common in a test window: `first_time_homebuyer` (r0f0 9.60% of the train rows other than no, 21.87% of the test rows); `harp_indicator` (r0f0 8.31% of the train rows other than not relief refinance, 16.81% of the test rows); `non_interest_bearing_upb_at_default` (r0f0 1.68% of the train rows other than 0.0, 16.90% of the test rows); `cumulative_modification_cost_at_default` (r0f0 9.76% of the train rows other than 0.0, 23.32% of the test rows); `disaster_delinquency_at_default` (r0f0 1.22% of the train rows other than no, 23.94% of the test rows); and 3 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+- **info** `splits_feature_rare_rate_shift`: 9 feature(s) mostly one value whose other values become much rarer or more common in a test window: `first_time_homebuyer` (r0f0 9.52% of the train rows other than no, 21.87% of the test rows); `special_eligibility_program` (r0f0 7.06% of the train rows other than Home Possible, 11.84% of the test rows); `harp_indicator` (r0f0 8.28% of the train rows other than not relief refinance, 16.81% of the test rows); `non_interest_bearing_upb_at_default` (r0f0 1.71% of the train rows other than 0.0, 16.90% of the test rows); `cumulative_modification_cost_at_default` (r0f0 9.91% of the train rows other than 0.0, 23.32% of the test rows); and 4 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -445,7 +429,7 @@ Accepted on purpose:
 ### Feature summary
 
 <details>
-<summary>Show the table (43 rows)</summary>
+<summary>Show the table (42 rows)</summary>
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
@@ -472,9 +456,8 @@ Accepted on purpose:
 | servicer_name_at_default | category | 0 | 0 | 81 | WELLS FARGO BANK, N.A., OTHER, BANK OF AMERICA, N.A., JPMORGAN CHASE BANK, N.A.… |
 | first_payment_date | datetime64\[ns\] | 0 | 0 | 285 | 2005-10-01 00:00:00, 2007-06-01 00:00:00, 2007-07-01 00:00:00, 2005-11-01 00:00… |
 | default_month | datetime64\[ns\] | 0 | 0 | 284 | 2009-10-01 00:00:00, 2009-11-01 00:00:00, 2009-09-01 00:00:00, 2009-12-01 00:00… |
-| eltv_at_default | float64 | 552766 | 94.14 | 226 | 64.0, 70.0, 69.0, 66.0, 72.0, 68.0, 63.0, 71.0, 62.0, 60.0 |
+| eltv_at_default | float64 | 552766 | 94.14 | 226 | 64.0, 70.0, 69.0, 66.0, 72.0, 63.0, 68.0, 71.0, 62.0, 60.0 |
 | original_dti | float64 | 62440 | 10.63 | 65 | 41.0, 40.0, 39.0, 42.0, 38.0, 43.0, 44.0, 37.0, 36.0, 45.0 |
-| mtm_ltv_at_default | float64 | 1370 | 0.23 | 2434 | 80.0, 90.0, 75.0, 79.5, 80.1, 78.2, 77.6, 79.9, 95.0, 79.8 |
 | credit_score | float64 | 1139 | 0.19 | 412 | 680.0, 700.0, 681.0, 682.0, 683.0, 684.0, 687.0, 688.0, 686.0, 702.0 |
 | mi_pct | float64 | 160 | 0.03 | 48 | 0.0, 25.0, 30.0, 12.0, 35.0, 17.0, 20.0, 6.0, 18.0, 27.0 |
 | n_borrowers | float64 | 76 | 0.01 | 4 | 1.0, 2.0, 3.0, 4.0 |
@@ -485,9 +468,9 @@ Accepted on purpose:
 | current_upb_at_default | float64 | 0 | 0 | 566613 | 416000.0, 100000.0, 85000.0, 128000.0, 84000.0, 90000.0, 110000.0, 104000.0, 41… |
 | remaining_months_at_default | float64 | 3 | 0 | 493 | 330.0, 327.0, 325.0, 321.0, 324.0, 332.0, 323.0, 328.0, 326.0, 319.0 |
 | current_interest_rate_at_default | float64 | 0 | 0 | 1040 | 5.875, 6.25, 6.375, 6.5, 6.0, 5.75, 6.875, 6.75, 6.125, 6.625 |
-| non_interest_bearing_upb_at_default | float64 | 0 | 0 | 9319 | 0.0, 700.0, 5900.0, 9000.0, 400.0, 6100.0, 8300.0, 12000.0, 10000.0, 1900.0 |
-| cumulative_modification_cost_at_default | float64 | 0 | 0 | 58680 | 0.0, -9.6, -16.56, -26.12, -21.92, -16.2, -2.24, -35.8, -4.8, -4.16 |
-| lgd | float64 | 0 | 0 | 582343 | 0.0, 2.0, -1.0, 1.0, -0.0098, 0.0027, 0.5732, 0.4842, 0.49, 0.6781 |
+| non_interest_bearing_upb_at_default | float64 | 0 | 0 | 9319 | 0.0, 700.0, 5900.0, 400.0, 9000.0, 6100.0, 8300.0, 10000.0, 1900.0, 12000.0 |
+| cumulative_modification_cost_at_default | float64 | 0 | 0 | 58680 | 0.0, -9.6, -16.2, -2.24, -4.8, -26.12, -35.8, -21.92, -16.56, -4.16 |
+| lgd | float64 | 0 | 0 | 582343 | 0.0, 2.0, -1.0, 1.0, 0.0027, -0.0098, 0.6884, 0.6336, 0.5614, 0.6734 |
 | original_upb | int64 | 0 | 0 | 674 | 100000, 417000, 200000, 120000, 140000, 80000, 90000, 160000, 150000, 60000 |
 | original_loan_term | int64 | 0 | 0 | 217 | 360, 180, 240, 300, 120, 480, 336, 348, 324, 288 |
 | delinquency_status_at_default | int64 | 0 | 0 | 75 | 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 |
@@ -504,7 +487,7 @@ Accepted on purpose:
 ### Numeric features
 
 <details>
-<summary>Show the table (20 rows)</summary>
+<summary>Show the table (19 rows)</summary>
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
@@ -527,7 +510,6 @@ Accepted on purpose:
 | cumulative_modification_cost_at_default | 587200 | 971.172 | 5777.04 | -24615.2 | 215683 |
 | eltv_at_default | 34434 | 67.3576 | 25.7148 | 1 | 416 |
 | lgd | 587200 | 0.479472 | 0.35508 | -1 | 2 |
-| mtm_ltv_at_default | 585830 | 84.1295 | 27.0366 | 0.1 | 861 |
 
 </details>
 

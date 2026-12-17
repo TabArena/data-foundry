@@ -167,16 +167,6 @@ LGD_BOUNDS = (-1.0, 2.0)
 single small-balance loan sets a window's score (before, 48 of the 2022 window's 3,238 test rows gave 70% of the
 training mean's squared error)."""
 
-HPI_FILES = {"zip3": "hpi_at_3zip.xlsx", "state": "hpi_at_state.csv"}
-"""FHFA's quarterly all-transactions house price indexes (not seasonally adjusted): three-digit ZIP codes (from 1995,
-a developmental index; FHFA reports the MSA or the state's non-metro index where a ZIP area has too few sales) and
-states (from 1975)."""
-
-HPI_RELEASE_LAG_MONTHS = 2
-"""Months from a quarter's end until FHFA releases its index (late in the second month: 2026Q3 came out in November
-2026). In the default month the holder has the index of the last quarter that ended at least this long before the
-month began."""
-
 MIN_REMOVAL_UPB = 1_000
 """The smallest balance removed at disposition kept as a denominator: below it the loss is mostly expenses on a
 balance already paid down (306 loans), not a share of the exposure."""
@@ -329,32 +319,6 @@ def default_state(history: pd.DataFrame) -> pd.DataFrame:
     return state.sort_values("loan_id", kind="stable")
 
 
-def last_released_quarter(month: pd.Series) -> pd.Series:
-    """The newest quarter whose FHFA index was out when the month began (HPI_RELEASE_LAG_MONTHS after its end)."""
-    return (month - pd.DateOffset(months=HPI_RELEASE_LAG_MONTHS)).dt.to_period("Q") - 1
-
-
-def mark_to_market_ltv(df: pd.DataFrame, hpi: dict[str, pd.DataFrame]) -> pd.Series:
-    """The current LTV in the default month: the balance then over the property's value at origination moved by the
-    house price index of its three-digit ZIP area (its state where FHFA gives none) from the origination quarter to
-    the last quarter released by the default month.
-    """
-    origination = pd.PeriodIndex(
-        pd.to_datetime(df["loan_id"].str[1:3], format="%y").dt.year.astype(str) + "Q" + df["loan_id"].str[4],
-        freq="Q",
-    )
-    released = pd.PeriodIndex(last_released_quarter(df["default_month"]), freq="Q")
-    origination = origination.where(origination <= released, released)  # an index not yet out: no change
-    ratio = pd.Series(np.nan, index=df.index)
-    for area, key in (("zip3", df["postal_code"]), ("state", df["property_state"])):
-        table = hpi[area].set_index(["area", "quarter"])["index"]
-        start = table.reindex(pd.MultiIndex.from_arrays([key, origination])).to_numpy()
-        end = table.reindex(pd.MultiIndex.from_arrays([key, released])).to_numpy()
-        ratio = ratio.fillna(pd.Series(end / start, index=df.index))
-    value_at_origination = df["original_upb"] / (df["original_ltv"] / 100)
-    return (100 * df["current_upb_at_default"] / (value_at_origination * ratio)).round(1)
-
-
 def prepare_quarter(outer: Path, inner: str, parts: Path) -> None:
     """One origination quarter (historical_data_YYYYQn.zip inside historical_data_YYYY.zip): unpack it into a
     temporary folder next to the parts, write its credit-event loans and default outcomes, delete the unpacked
@@ -439,8 +403,7 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         known=(
             "The loan's terms and borrower at origination (credit score, LTV, debt-to-income, rate, purpose, property, "
             "state and area, seller) and its state in the default month: balance, age, rate, modification, deferral "
-            "and assistance flags, servicer, from April 2017 Freddie Mac's estimated current LTV, and a current LTV "
-            "updated with FHFA's house price index of the loan's ZIP area."
+            "and assistance flags, servicer, and from April 2017 Freddie Mac's estimated current LTV."
         ),
         known_at_scoring="",
         split=(
@@ -449,8 +412,7 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         ),
         changes=(
             "We build the task from the monthly records: the default month and the loan's state then, the target as "
-            "Actual Loss over the removal balance, winsorised to [-1, 2]; we add a current LTV from FHFA's house price "
-            "index; loans repurchased for defects, loans whose default month is the REO acquisition and defaults too "
+            "Actual Loss over the removal balance, winsorised to [-1, 2]; loans repurchased for defects, loans whose default month is the REO acquisition and defaults too "
             "recent to be resolved are left out."
         ),
         fit="direct",
@@ -488,18 +450,6 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
                   note = {First released March 2013; loan-level Actual Loss from the July 2016 refresh; General User Guide, release 48}
                 }
             """,
-        ),
-        Source(
-            role="part",
-            platform="Other",
-            url="https://www.fhfa.gov/data/hpi/datasets",
-            license=(
-                "None stated; FHFA's House Price Index is a work of a US federal agency (no copyright in the US, "
-                "17 U.S.C. 105)."
-            ),
-            year="2026",
-            name="FHFA's quarterly all-transactions house price indexes (2026Q3 release), joined by area and quarter",
-            files=tuple(HPI_FILES.values()),
         ),
     )
     data_tags = ("Spatial",)
@@ -548,16 +498,6 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         historical_data_2025.zip 1385e390d17114837d905202d42050ceb26c8670f12b70cbd0810f309af4c103
         historical_data_2026.zip 507ea11df9186e991ea555bfd7174a374f32c5a24604e025e242a312a13fb03a
 
-        FHFA's quarterly all-transactions house price indexes, from https://www.fhfa.gov/data/hpi/datasets (no
-        registration), into the same folder: the three-digit ZIP index
-        https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_3zip.xlsx and the state index
-        https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_state.csv. The files used (downloaded 2026-12-17)
-        run to 2026Q3; FHFA revises earlier quarters with each release, so a later download gives slightly different
-        values. sha256:
-
-        hpi_at_3zip.xlsx 1d9921e4d44f34d3e18c3ac43405d01ccc63b87fe20f174c07cfe4f0cb01ffc5 (3,217,809 bytes)
-        hpi_at_state.csv 1df21673c8bf7d9607711e7d05ff265daae4c8993f3c4ded5adfbd1a466501dd (188,900 bytes)
-
         `_prepare_raw_files` unpacks one quarter at a time into `_parts/` (deleted after each quarter), writes
         credit_event_loans.parquet and default_outcomes.parquet into the same folder once (about an hour on 48 CPUs),
         and leaves the zips as they are.
@@ -573,12 +513,10 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         - Newest default month kept: December 2022 (LAST_DEFAULT_MONTH). In the sample files of the same release, 12.5% of the defaults whose last spell began in 2022 were still 90 or more days past due at the cutoff, against 22% for 2023, 54% for 2024 and 96% for 2025; the resolved ones of those years lean to quick dispositions (the median time from default to disposition is 15 months for 2024 and 6 for 2025, against 17-25 months for 2017-2022; LEAK-24, SPLIT-9).
         - Time: `default_month` orders and splits the rows and is a feature (the holder knows it). `loss_known_month`, the zero-balance month plus the three-month disclosure lag (FAQ: "Loss information is populated after a 90-day lag based on the Zero Balance Date"), is a split input only (`label_known_on`): each train side holds only the defaults whose loss was disclosed before its window begins.
         - Note: Freddie Mac updates a disposed loan's loss in later releases when trailing expenses or recoveries arrive (user guide, "Actual Loss": they "will be updated in subsequent data refreshes"), and 40,004 credit events lose their loss to a defect found later (in the sample files, 56% of them more than 3 months after the disposition), so the newest losses may still move or drop out, and a model refit in the past saw the first-disclosed values; with one release at hand this cannot be sized.
-        - Features at default: the current UPB, delinquency status, loan age, remaining months, current interest rate, non-interest-bearing (deferred) UPB, cumulative modification cost, the modification, step-rate, payment-deferral, disaster-delinquency, borrower-assistance-plan and MI-cancellation flags, the servicer name, the estimated LTV (ELTV) from Freddie Mac's AVM, and the mark-to-market LTV (below).
-        - Mark-to-market LTV (`mtm_ltv_at_default`, added on Andrej's ask, 2026-12-17; the input every published severity model on this release uses and the panel's domain practitioner asked for): the current UPB in the default month over the property's value at origination (original UPB / original LTV) moved by FHFA's quarterly all-transactions house price index from the origination quarter (in the loan id) to the newest quarter released when the default month began (released about two months after the quarter's end, HPI_RELEASE_LAG_MONTHS); the index of the loan's three-digit ZIP area (FHFA substitutes the MSA or the state's non-metro index where a ZIP area has few sales), else its state. Missing on 1,370 rows (0.2%: no current UPB or original LTV); median 81.7, above 100 on 22.3% of the rows, peaking at a median 91.0 for 2012 defaults and falling to 51.9 for 2022; where ELTV is filled (34,434 rows) the two correlate at 0.83 (medians 67.0 and 65.3).
-        - Potential leak, kept on purpose: FHFA revises the earlier quarters of its index with every release, and the files are today's (2026Q3) release, so the index ratio of a past default month is a later estimate than the holder had; FHFA keeps no older releases. Archived copies of its state file (19 releases, 2014Q1-2021Q4) size the effect on 56,544 test rows: the release the holder had moves the ratio by a median 1.5% (99th percentile 3.2%) and the LTV by a median 1.0 point (99th percentile 2.9), today's release giving about 1 point more on average, against a spread of the feature of about 26 points; the state index stands for the ZIP index, whose old releases are not archived (record's review, issue 12).
+        - Features at default: the current UPB, delinquency status, loan age, remaining months, current interest rate, non-interest-bearing (deferred) UPB, cumulative modification cost, the modification, step-rate, payment-deferral, disaster-delinquency, borrower-assistance-plan and MI-cancellation flags, the servicer name, and the estimated LTV (ELTV) from Freddie Mac's AVM.
         - Recording breaks (`splits_feature_missing_in_test` for ELTV and the two flags, accepted with review issues 5 A and 6 A, Andrej 2026-12-17): ELTV is 999 (not available) on every monthly record up to March 2017 and filled from April 2017 (on 79% of the rows defaulting from then on), so it is missing on 94% of the rows and on 96% of the newest window's train side. The disaster-delinquency and borrower-assistance-plan flags are filled only from 2014 (user guide: "Only populated for January 2014 and following periods"); their empty values before January 2014 are "not recorded" and become missing (470,097 rows, 80%, all on train sides; LEAK-25), as the MI-cancellation 7 does before 2015. The MI-cancellation indicator is 7 (not applicable) on every record before 2015.
         - Potential leak, kept on purpose (review issue 10 B, Andrej 2026-12-17): ELTV comes from Freddie Mac's AVM, whose enhancements "may also impact the estimated value of a property over time"; past months may be later estimates; one release cannot test it; compare the same loan-months in an older release to settle it.
-        - Left out: the monthly DDLPI (filled on 0.1% of the monthly records before 2019 and at most 2.5% after; the months past due are in the delinquency status); the bankruptcy cramdown costs (filled only from October 2025, at the disposition).
+        - Left out: a mark-to-market LTV from FHFA's house price index (the current UPB over the origination value moved by the index of the loan's three-digit ZIP area from the origination quarter to the quarter released by the default month), the input published severity models on this release use; tried on 2026-12-17 and dropped on Andrej's call (review issue 12 C): on the three test windows it raised the LightGBM RMSE from 0.346 to 0.349 (worse in 2014 and 2022, better in 2018), the model already holding the original LTV, the ZIP area, the state and both dates, and FHFA revises past quarters of its index by about 1 LTV point; the monthly DDLPI (filled on 0.1% of the monthly records before 2019 and at most 2.5% after; the months past due are in the delinquency status); the bankruptcy cramdown costs (filled only from October 2025, at the disposition).
         - Features at origination: every field of the origination file but the loan id, the pre-HARP loan id (an identifier; the HARP indicator stays; 25 of the 61,684 HARP loans among the credit events and defects have their pre-HARP loan among them too), the maturity date (the first payment date plus the term less one month on every loan), the amortization type and the interest-only indicator (FRM and N on every loan) and VantageScore 4.0 (reported only for loans originated in 2026).
         - Proxy missing values from the user guide's codes become missing (9999 credit scores, 999 LTV, CLTV, DTI, MI percentage and ELTV, 99 units and borrowers, 9, 99 and 7 category codes, postal code 000, delinquency XX), and the category codes become the user guide's words (CLEAN-12); an empty monthly flag means not modified, no deferral, no plan. Coding changes in the origination fields: LTVs above 105% appear only for HARP refinances from 2010 (the DTI of HARP loans is 999), counts of 3 or more borrowers only from 2018, and the property valuation method only from 2017 originations (7 before).
         - Files left out: the sample files (sample_YYYY.zip, 50,000 loans per origination year; the task was first built on them: 19,141 rows, 97-220 in the 2020-2022 windows), the Non-Standard Dataset (historical_data_excl_*, other products in another layout, last refreshed in release 30) and the CRT dashboards.
@@ -688,17 +626,9 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         shutil.rmtree(parts)
 
     def _load_raw(self, raw_dir: Path) -> dict[str, pd.DataFrame]:
-        columns = ["area", "year", "quarter", "index"]
-        zip3 = pd.read_excel(raw_dir / HPI_FILES["zip3"], header=4, usecols=range(4), names=columns)
-        state = pd.read_csv(raw_dir / HPI_FILES["state"], header=None, names=columns)
-        zip3["area"] = zip3["area"].astype(str).str.zfill(3)  # the postal code's three digits, as in the loan files
-        for table in (zip3, state):
-            table["quarter"] = pd.PeriodIndex.from_fields(year=table["year"], quarter=table["quarter"], freq="Q")
         return {
             "loans": pd.read_parquet(raw_dir / "credit_event_loans.parquet"),
             "outcomes": pd.read_parquet(raw_dir / "default_outcomes.parquet"),
-            "hpi_zip3": zip3.drop(columns="year"),
-            "hpi_state": state.drop(columns="year"),
         }
 
     def _clean(self, raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -743,10 +673,7 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         # 8. Defaults too recent to be resolved often enough (LEAK-24).
         df = df[df["default_month"] <= LAST_DEFAULT_MONTH]
 
-        # 9. The mark-to-market LTV in the default month, from FHFA's house price index (needs the loan id).
-        df["mtm_ltv_at_default"] = mark_to_market_ltv(df, {"zip3": raw["hpi_zip3"], "state": raw["hpi_state"]})
-
-        # 10. Identifiers, a copy (the maturity date is the first payment date plus the term less one month on every
+        # 9. Identifiers, a copy (the maturity date is the first payment date plus the term less one month on every
         #    loan), constant columns (fixed rate, no interest-only loans) and VantageScore (reported only for loans
         #    originated in 2026), then the outcome fields.
         return drop_columns(
