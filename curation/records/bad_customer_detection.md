@@ -80,14 +80,14 @@ benchmark methods spread from 0.244 1-AUC (LimiX-2, EXAONE) over 0.248 (TabPFN-3
 real-looking application data and a clear decision +, methods separate +, an undefined label and an anonymous
 source -.
 
-**Main points:** all issues resolved: kept with a note on `family_status`, no mark of generated data (issue 1,
+**Main points:** Open: issue 5 for Lennart (2026-12-17), retire as replaced by better credit data? Decided: kept with a note on `family_status`, no mark of generated data (issue 1,
 2026-11-11); random as a stationary relation (issue 2) and the record's time dated with a varying delay (issue 3),
 2026-11-10; the relation measured flat across the months and the random folds kept (issue 4, A, 2026-11-18).
 
 **Record judgment:** valid with a known gap, ship. The label has no stated definition or horizon, which the fit
 already says.
 
-**Issues for Andrej:**
+**Issues for Andrej (1-4) and Lennart (5):**
 
 1. **Keep it although the lender, the period and the meaning of "bad" are unknown?**
 
@@ -334,6 +334,47 @@ already says.
    **Andrej (2026-11-18, ok):** as implemented.
 
    **Resolved (2026-11-18, Andrej):** A, as implemented: Random 3-fold CV, 10 repeats (1,148-1,149 train / 574-575 test loans), `StationaryRelation`.
+
+5. **Retire bad_customer_detection from v0.2 as replaced by better credit data?**
+
+   * **Problem:**
+     - 1,723 consumer loans for goods such as phones and appliances from a Kaggle upload (podsyp, 2020) that names no lender, country or period and does not define "bad" (11.4%); the fit carries the gap as approximate (issue 1).
+     - `family_status` is independent of every other column, age included; no mark of generated data was found (issue 1).
+     - v0.2 holds twelve consumer-credit default tasks of 9,871 to 1,526,659 rows from named or documented lenders with a defined default (table below).
+     - The task is close to an additive score: a hand-built logistic score with a separate slope for phone loans (1-AUC 0.227) is ahead of the best of the 40 benchmark methods (0.244).
+     - Retire it as replaced, or keep it at the verdict its own data earn?
+   * **Background:**
+     - Consumer-credit default tasks in v0.2 and in this PR, each with a named or documented source and a defined outcome:
+
+     | Dataset | Lender and product | Rows | Split | Status |
+     |---|---|---|---|---|
+     | home_credit_default_stability_1m | Home Credit, consumer loans | 1,526,659 | temporal | ships in v0.2 |
+     | alfa_battle_2_0_task_2 | Alfa-Bank, retail credit products | 963,811 | temporal | ships in v0.2 |
+     | lending_club | LendingClub, US personal loans | 609,544 | temporal | ships in v0.2 |
+     | home_credit_default_risk | Home Credit, cash and revolving loans | 307,507 | random | ships in v0.2 |
+     | bondora_p2p_loan_default | Bondora, P2P consumer loans (Estonia, Finland, Spain) | 300,246 | temporal | verdict ship (2026-12-16), not on main |
+     | lt_vehicle_loan_default_prediction | L&T, vehicle loans (India) | 233,154 | temporal | ships in v0.2 |
+     | give_me_some_credit | an unnamed lender, consumer credit | 150,000 | random | ships in v0.2 |
+     | cobranded_credit_card_default | a co-branded credit card | 79,984 | grouped | verdict ship (2026-12-17), not on main |
+     | prosper_loan_data | Prosper, US personal loans | 67,783 | temporal | verdict ship (2026-12-17), not on main |
+     | african_credit_scoring_challenge | African lenders, consumer loans | 52,826 | temporal | ships in v0.2 |
+     | credit_card_clients_default | a Taiwanese card issuer | 30,000 | random | ships in v0.2 |
+     | heloc | FICO sample, home equity lines | 9,871 | random | ships in v0.2 |
+
+   * **Effect on the task:** none on the definition under A. Under B, v0.2 loses one of the 29 TabArena v0.1 tasks still carried; BeyondArena keeps it as shipped. The use case (scoring a consumer loan application) stays covered by the Home Credit, Bondora and Prosper tasks.
+   * **Consistency:** the better-data pattern keeps an old record at the verdict its own data earn until the curator decides[^5better]; option B is that decision. body_density_prediction was retired as replaced on 2026-11-26 (`No (Retired)`, no new decision marker), fiat_500 and thyroid_discordant_archive were kept next to their better data. This round asks the same question for credit_g and credit_approval, each in its own record.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep (implemented) | bad_customer_detection ships in v0.2 as it is | v0.1 continuity; the verdict its own data earn | an anonymous source with an undefined label next to twelve documented credit tasks |
+     | B | Retire as replaced by better data | `No (Retired)`, definition moved to the maintenance folder | the credit block rests on documented sources with a defined outcome | loses a v0.1 task; departs from the default of the better-data pattern |
+
+   * **Recommendation:** B: an unknown lender, period and label definition were acceptable while the block was thin; next to twelve documented credit tasks they are the weakest provenance in it, and the row count is the smallest. Confidence: high. **Decision:** A or B?
+
+   **Notes for the AI:** On B: `suggestion: No (Retired)`, no new decision marker (the body_density precedent); the concern markers already on the record stay; `data_foundry_status` keeps `TabArena (v0.1)` and `BeyondArena` (shipped collections stay as shipped). The definition moves unchanged to `datasets/_maintenance/_out_of_scope/_replaced_by_better_data/bad_customer_detection/` (the convention of 2026-12-12 for retired v0.2 definitions; the bucket lists in `datasets/_maintenance/_deprecated/README.md` and `datasets/README.md` name the new subfolder), `v2_path` cleared, a CHANGELOG entry, and the Outcome starts "added, then retired". A task change: named in the PR description.
+
+   [^5better]: Pattern "Small or dated, and the task is still done today": a larger or newer public dataset with the same target and use case is its own record; the old record is not rejected automatically and keeps the verdict its own data earn until the curator decides.
 
 ## Reference
 

@@ -77,11 +77,11 @@ separate (0.192 1-AUC for the best method to 0.234 for default LightGBM), though
 UCI 573's corrected values stay (issue 1) and the random split is tagged forced from temporal (issue 2); stationarity
 reasoning of 2026-11-18: the forced tag stays (issue 3, A, Andrej).
 
-**Main points:** Nothing open: UCI 573's corrected values stay, with the record and definition text corrected (issue 1,
+**Main points:** Open: issue 4 for Lennart (2026-12-17), retire as replaced by better credit data? Decided: UCI 573's corrected values stay, with the record and definition text corrected (issue 1,
 A, 2026-11-10); the random split is tagged `ForcedIIDFromTemporal` (issue 2, B, 2026-11-10); the forced tag stays, not
 `AssumedStationaryRelation` (issue 3, A, 2026-11-18).
 
-**Issues for Andrej:**
+**Issues for Andrej (1-3) and Lennart (4):**
 
 1. **Keep UCI 573's corrected values, which replace the Statlog typos you chose to keep?**
 
@@ -221,6 +221,47 @@ A, 2026-11-10); the random split is tagged `ForcedIIDFromTemporal` (issue 2, B, 
    **Andrej (2026-11-18, ok):** as implemented.
 
    **Resolved (2026-11-18, Andrej):** A, as implemented: the forced tag stays; the `Time basis:` line gives the reasoning (A 1973-1975 bank sample scored for later applicants spans decades of changed currency, products and rules; no domain reason holds.)
+
+4. **Retire credit_g from v0.2 as replaced by better credit data?**
+
+   * **Problem:**
+     - 1,000 consumer loans granted in 1973-1975 by one regional bank in southern Germany, in Deutsche Mark, with bad loans sampled up from about 5% to 30%; how the loans within each class were chosen is undocumented.
+     - v0.2 holds twelve consumer-credit default tasks of 9,871 to 1,526,659 rows from named or documented lenders, seven of them split by time (table below); credit_g adds no lender, product or period they lack.
+     - The methods separate (1-AUC 0.192 for the best method to 0.234 for default LightGBM), but a hand-built scorecard comes close, so on 1,000 rows the task ranks little beyond small-data behaviour.
+     - Retire it as replaced, or keep it at the verdict its own data earn?
+   * **Background:**
+     - The task (a lender scoring an application for later default) is still done today; the data for it are what aged[^4outdated]. Consumer-credit default tasks in v0.2 and in this PR:
+
+     | Dataset | Lender and product | Rows | Split | Status |
+     |---|---|---|---|---|
+     | home_credit_default_stability_1m | Home Credit, consumer loans | 1,526,659 | temporal | ships in v0.2 |
+     | alfa_battle_2_0_task_2 | Alfa-Bank, retail credit products | 963,811 | temporal | ships in v0.2 |
+     | lending_club | LendingClub, US personal loans | 609,544 | temporal | ships in v0.2 |
+     | home_credit_default_risk | Home Credit, cash and revolving loans | 307,507 | random | ships in v0.2 |
+     | bondora_p2p_loan_default | Bondora, P2P consumer loans (Estonia, Finland, Spain) | 300,246 | temporal | verdict ship (2026-12-16), not on main |
+     | lt_vehicle_loan_default_prediction | L&T, vehicle loans (India) | 233,154 | temporal | ships in v0.2 |
+     | give_me_some_credit | an unnamed lender, consumer credit | 150,000 | random | ships in v0.2 |
+     | cobranded_credit_card_default | a co-branded credit card | 79,984 | grouped | verdict ship (2026-12-17), not on main |
+     | prosper_loan_data | Prosper, US personal loans | 67,783 | temporal | verdict ship (2026-12-17), not on main |
+     | african_credit_scoring_challenge | African lenders, consumer loans | 52,826 | temporal | ships in v0.2 |
+     | credit_card_clients_default | a Taiwanese card issuer | 30,000 | random | ships in v0.2 |
+     | heloc | FICO sample, home equity lines | 9,871 | random | ships in v0.2 |
+
+   * **Effect on the task:** none on the definition under A. Under B, v0.2 loses its only credit task scored by a cost matrix (the Statlog matrix; aps_failure and force_2020 are the other cost-matrix tasks) and one of the 29 TabArena v0.1 tasks still carried; BeyondArena keeps it as shipped.
+   * **Consistency:** the better-data pattern keeps an old record at the verdict its own data earn until the curator decides[^4better]; option B is that decision. body_density_prediction was retired as replaced on 2026-11-26 (`No (Retired)`, no new decision marker), fiat_500 and thyroid_discordant_archive were kept next to their better data. This round asks the same question for credit_approval and bad_customer_detection, each in its own record.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep (implemented) | credit_g ships in v0.2 as it is | v0.1 continuity; the only cost-matrix credit task; the verdict its own data earn | a 1970s oversampled sample of 1,000 loans next to twelve larger credit tasks |
+     | B | Retire as replaced by better data | `No (Retired)`, definition moved to the maintenance folder | the credit block rests on documented, larger, mostly dated data | loses the cost-matrix credit task and a v0.1 task; departs from the default of the better-data pattern |
+
+   * **Recommendation:** B: the use case is fully covered by larger and dated credit tasks, and what credit_g alone brings (the cost matrix, v0.1 continuity) is a property of the benchmark's history, not of the data. Confidence: medium, because the cost-matrix metric goes with it. **Decision:** A or B?
+
+   **Notes for the AI:** On B: `suggestion: No (Retired)`, no new decision marker (the body_density precedent); the concern markers already on the record stay; `data_foundry_status` keeps `TabArena (v0.1)` and `BeyondArena` (shipped collections stay as shipped). The definition moves unchanged to `datasets/_maintenance/_out_of_scope/_replaced_by_better_data/credit_g/` (the convention of 2026-12-12 for retired v0.2 definitions; the bucket lists in `datasets/_maintenance/_deprecated/README.md` and `datasets/README.md` name the new subfolder), `v2_path` cleared, a CHANGELOG entry, and the Outcome starts "added, then retired". A task change: named in the PR description.
+
+   [^4better]: Pattern "Small or dated, and the task is still done today": a larger or newer public dataset with the same target and use case is its own record; the old record is not rejected automatically and keeps the verdict its own data earn until the curator decides.
+   [^4outdated]: SEL-18: `Outdated` alone does not leave a dataset out; a dataset leaves for being outdated only when the task is gone, and the record then names what replaced it. `Anonymized` is a concern flag, no exclusion reason.
 
 ## Reference
 
