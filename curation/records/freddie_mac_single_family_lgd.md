@@ -67,42 +67,44 @@ CC (2026-10-26, Lennart): create a record for the better LGD source.
 
 CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (review issue 9, B), not the sample files: the newest windows need more than the sample's 97-220 losses. The definition moves to the quarterly files once they are downloaded.
 
+**Assessment (AI, 2026-12-17):** rebuilt on the full Standard Dataset of release 48 (issue 9 B, implemented): 587,800 loans instead of 19,141, the same 41 inputs and nine yearly windows, now 3,213-29,876 test rows each; `dataset check` 0 errors and the one warning of issues 5 and 6; the open issues' numbers are measured again on the full data. Priority 2 unchanged: shape + (the windows are now large), risk - (the population and the target's tail stay open: 1,205 rows outside [-2, 2] carry 70% of the squared error in the 2022 window, issue 3).
+
 ## Review
 
-**Outcome:** added. 19,141 mortgages of Freddie Mac's release-48 sample files that went 90 days past due in 1999-2022 and were disposed of in a credit event; 41 inputs at the default month; target Actual Loss over the balance removed at disposition, raw; yearly windows 2014-2022; rmse. The AI recommends shipping after changes (the mediator's verdict, which the advocate and the critic share). Validity: no leak found by five agents (41 inputs, each as of the default month; timing tests on 1.46 million monthly records); the rows are chosen by an outcome after the prediction point, so the fit is now `approximate` (issue 2); the disaster and assistance-plan flags are now missing before January 2014, when they were not recorded; the release-end cut at 2022 leaves 12.5% of that year open, with a measured tilt of -0.01 to -0.02 on the newest window's mean. Value: LightGBM RMSE 0.366 against 0.438 for the training mean over the nine shipped windows (R² 0.20); the best single feature (the original interest rate) reaches 0.417. Quality: the year is now 2026 (the pinned release), Actual Loss rebuilds from its components to the cent on all 19,681 disclosed losses, four refuted sentences are corrected. Weighed: the agency's own loss field (source +), the severity leg of every mortgage loss model (use case +), the newest windows hold 97-109 rows (size -). Left for Andrej: the population and its name (issue 2), the target's scale (3), the default month (4), the date-limited flags (5), ELTV (6) and its possible revision (10), the denominator (7), the metric weight (8), sample or full data (9) and the windows (H). Not built.
+**Outcome:** added. 587,800 mortgages of Freddie Mac's release-48 Standard Dataset (every fixed-rate loan it acquired from 1999) that went 90 days past due in 1999-2022 and were disposed of in a credit event; 41 inputs at the default month; target Actual Loss over the balance removed at disposition, raw; yearly windows 2014-2022 with 29,876 down to 3,213 test rows; rmse. Rebuilt on the full data on 2026-12-17 (issue 9 B); every number in the issues below is measured on it, unless it says the sample files. The AI recommends shipping after changes (the mediator's verdict on the sample build, which the advocate and the critic share). Validity: no leak found by five agents (41 inputs, each as of the default month; timing tests on 1.46 million monthly records of the sample files); the rows are chosen by an outcome after the prediction point, so the fit is `approximate` (issue 2); the disaster and assistance-plan flags are missing before January 2014, when they were not recorded; the release-end cut at 2022 leaves 12.5% of that year open in the sample files. Value: LightGBM RMSE 0.428 against 0.501 for the training mean over the nine windows (R² 0.22; five seeds, seed SD 0.0003); 1,205 rows outside [-2, 2] carry a third of the training mean's squared error over the windows and 70% in 2022 (issue 3). Quality: the year is 2026 (the pinned release), Actual Loss rebuilds from its components to the cent on all 19,681 disclosed losses of the sample files, four refuted sentences are corrected. Weighed: the agency's own loss field (source +), the severity leg of every mortgage loss model (use case +), windows of thousands of rows (size +), a heavy tail that sets the newest windows' scores (issue 3). Left for Andrej: the population and its name (issue 2), the target's scale (3), the default month (4), the date-limited flags (5), ELTV (6) and its possible revision (10), the denominator (7), the metric weight (8) and the windows (H). Not built.
 
-**Main points:** Divide the loss by the balance at default instead of the balance removed at disposition (issue 7)? Rename the task to loss severity given a credit event (with or without `Selection Bias`) or keep loss given default with an approximate fit (issue 2)? Keep the target raw (issue 3)? Drop the 22 rows whose default month is the REO acquisition (issue 4)? Keep the two flags missing before 2014, accepting the warning that follows (issue 5)? Keep ELTV, accepting its warning (issue 6), and mark its possible revision as a kept potential leak (issue 10)? Score unweighted `rmse` or weight it by the balance at default (issue 8)? Keep the sample files (issue 9)? Sign off yearly windows 2014-2022 with no gap beyond the per-row loss-disclosure filter (H)?
+**Main points:** Divide the loss by the balance at default instead of the balance removed at disposition (issue 7)? Rename the task to loss severity given a credit event (with or without `Selection Bias`) or keep loss given default with an approximate fit (issue 2)? Keep the target raw, or winsorise it at [-1, 2] (issue 3)? Drop the 600 rows whose default month is the REO acquisition (issue 4)? Keep the two flags missing before 2014, accepting the warning that follows (issue 5)? Keep ELTV, accepting its warning (issue 6), and mark its possible revision as a kept potential leak (issue 10)? Score unweighted `rmse` or weight it by the balance at default (issue 8)? Sign off yearly windows 2014-2022 with no gap beyond the per-row loss-disclosure filter (H)?
 
-**Record judgment:** valid, a real US mortgage loss task built from the agency's loan-level release and its documented Actual Loss. Filled where the record was empty: `required_split` `Temporal (NON-IID)` and the tag `Non-IID (Temporal)`, the definition's regime; added the collection tag `Target: Revised Later` (the user guide: trailing expenses and recoveries "will be updated in subsequent data refreshes", and 1,472 credit events lose their loss to a defect found later). `year` (2026, the pinned release), `original_source` (`Company`, the schema's `Other`), `problem_type`, `domain` and `collection_period` agree with the definition. The record's name says "loss given default"; issue 2 A would rename the task, and the name with it. `Selection Bias` follows issue 2: the marker applies under B (implemented), and not under A by selection.md's clause for a label that exists only for the selected rows.
+**Record judgment:** valid, a real US mortgage loss task built from the agency's loan-level release and its documented Actual Loss. Filled where the record was empty: `required_split` `Temporal (NON-IID)` and the tag `Non-IID (Temporal)`, the definition's regime; added the collection tag `Target: Revised Later` (the user guide: trailing expenses and recoveries "will be updated in subsequent data refreshes", and 40,004 credit events lose their loss to a defect found later). `year` (2026, the pinned release), `original_source` (`Company`, the schema's `Other`), `problem_type`, `domain` and `collection_period` agree with the definition. The record's name says "loss given default"; issue 2 A would rename the task, and the name with it. `Selection Bias` follows issue 2: the marker applies under B (implemented), and not under A by selection.md's clause for a label that exists only for the selected rows.
 
 **Horizon:**
 
 * **Verdict:** keep yearly windows on the default month, 2014 to 2022, each trained on the defaults whose loss was disclosed before the window starts, with no further gap (medium confidence: the annual cadence is assumed, the source names none).
-* **Length:** one calendar year of default months per window, the cadence of an annual LGD model refit or review. The source is silent; the outside basis is the Capital Requirements Regulation, Art. 179(1)(c) (internal estimates reviewed at least annually)[^h12]. Quarterly windows (reserve updates) hold 20-31 rows in 2021-2022, under the 33-row minimum[^h14].
-* **Gap:** per row, no further gap. A default trains a window only if its loss was disclosed before the window starts: the zero-balance month plus three months (the FAQ's "populated after a 90-day lag", confirmed in release 48: losses filled up to zero-balance month March 2026, null from April to July 2026). Default to disclosure takes a median of 15-25 months, p90 up to 53. Training only on the rows whose outcome is known by the window's start meets the rule without a further gap, as the rule reads after Andrej's rewrite of 2026-12-04[^h10]. The side effect is stated in the splits comment: the defaults of the year or two before a window train only when they were disposed fast and cheaply. The critic's measurement, defaults of the months before each window that the filter admits against all of them as read in 2026 (mean LGD):
+* **Length:** one calendar year of default months per window, the cadence of an annual LGD model refit or review. The source is silent; the outside basis is the Capital Requirements Regulation, Art. 179(1)(c) (internal estimates reviewed at least annually)[^h12]. On the full data, quarterly windows (reserve updates) hold 668-2,159 rows in 2020-2022 and half-years 1,422-5,503 in 2018-2022, so the size no longer rules them out (under the 33-row minimum[^h14] only in the sample files); the annual cadence stays the reason for one year.
+* **Gap:** per row, no further gap. A default trains a window only if its loss was disclosed before the window starts: the zero-balance month plus three months (the FAQ's "populated after a 90-day lag", confirmed in release 48: losses filled up to zero-balance month March 2026, null from April to July 2026). Default to disclosure takes a median of 15-25 months, p90 up to 53. Training only on the rows whose outcome is known by the window's start meets the rule without a further gap, as the rule reads after Andrej's rewrite of 2026-12-04[^h10]. The side effect is stated in the splits comment: the defaults of the year or two before a window train only when they were disposed fast and cheaply. The critic's measurement, repeated on the full data: defaults of the months before each window that the filter admits against all of them as read in 2026 (mean LGD):
 
   | Window | Last 12 months: kept / mean all → kept | Last 24 months: kept / mean all → kept | Last 24 months as share of the train side |
   |---|---|---|---|
-  | 2014 | 9.9% / 0.476 → 0.296 | 35.8% / 0.468 → 0.365 | 9.7% |
-  | 2016 | 5.7% / 0.475 → 0.333 | 31.0% / 0.477 → 0.387 | 3.3% |
-  | 2019 | 4.7% / 0.361 → 0.118 | 24.4% / 0.375 → 0.314 | 1.1% |
-  | 2021 | 1.4% / 0.240 → 0.098 | 20.6% / 0.281 → 0.297 | 0.6% |
-  | 2022 | 11.0% / 0.284 → 0.028 | 15.8% / 0.254 → 0.103 | 0.3% |
+  | 2014 | 10.3% / 0.464 → 0.289 | 35.1% / 0.465 → 0.363 | 9.6% |
+  | 2016 | 6.5% / 0.449 → 0.340 | 30.4% / 0.459 → 0.396 | 3.4% |
+  | 2019 | 5.1% / 0.371 → 0.254 | 27.3% / 0.382 → 0.316 | 1.2% |
+  | 2021 | 1.2% / 0.272 → 0.197 | 18.2% / 0.295 → 0.297 | 0.5% |
+  | 2022 | 12.9% / 0.289 → 0.030 | 14.3% / 0.277 → 0.135 | 0.3% |
 
   These are the losses a holder refitting at the window's start has; a gap would remove them, so the model would train on less than the holder knows.
-* **Time frame:** the source runs 1999-2026 (originations; performance to June 2026). Ours: default months to December 2022, the newest year mostly resolved at the cutoff (12.5% of its defaults still open; 2023 22%, 2024 54%); a 2023 window would test a year whose complete counterparts lose 10-18% of their rows and move their mean by up to ±0.02 when cut the same way[^h24]. The oldest window is 2014, the oldest whose train side keeps at least half of the rows (61.7%; 2013 would be 49.6%)[^h15]. The windows cover the end of the crisis wave, the calm years 2016-2019 and the COVID forbearance years 2020-2022; every train side holds the crisis years, which a downturn LGD is calibrated on[^h20].
+* **Time frame:** the source runs 1999-2026 (originations; performance to June 2026). Ours: default months to December 2022, the newest year mostly resolved at the cutoff (in the sample files 12.5% of its defaults still open; 2023 22%, 2024 54%); a 2023 window would test a year whose complete counterparts lose 10-18% of their rows and move their mean by up to ±0.02 when cut the same way[^h24]. The oldest window is 2014, the oldest whose train side keeps at least half of the rows (61.1%; 2013 would be 49.2%)[^h15]. The windows cover the end of the crisis wave, the calm years 2016-2019 and the COVID forbearance years 2020-2022; every train side holds the crisis years, which a downturn LGD is calibrated on[^h20].
 * **Panel:** the blind reviewer and the task gamer, who did not see the loss-disclosure date, asked for a gap of 24-36 months; the split auditor, the advocate and the mediator keep A.
 * **Options:**
 
   | | Option | What it does | Test windows | Pro | Con |
   |---|---|---|---|---|---|
-  | A | Yearly 2014-2022 (implemented) | one calendar year of default months per window, the per-row disclosure filter, no further gap | 9; 920, 697, 560, 422, 361, 300, 220, 109, 97 rows (2014 to 2022); trains on 61.7-96.9% | the target of 9 splits; every window above the floor; the newest year mostly resolved | the newest windows hold 97-109 rows; the annual cadence is assumed |
-  | B | Yearly 2015-2023 | `LAST_DEFAULT_MONTH` December 2023 | 9; 697, 560, 422, 361, 300, 220, 109, 97, 138 rows (2015 to 2023); trains on 70.7-97.4% | one more recent year | the newest window 22% open; a mean shift up to ±0.02 |
-  | C | Two-year windows 2013-2022 | five windows of two default years | 5; 2,180, 1,257, 783, 520, 206 rows (oldest first); trains on 49.6-95.9% | larger windows | under the target of 9; the oldest window under half (an exception) |
-  | D | Half-year windows 2018-2022 | ten half-years, 2018H1 to 2022H2 | 10; 44-191 rows each; trains on 89.5-97.8% | a finer cadence | drops 2014-2017; windows of 44-55 rows in 2021-2022 |
-  | E | A with a three-month snapshot gap | train only on losses known at the train side's end (`label_known_by="train_end"`) | 9; as A; trains on 59.2-96.7% | the position of a user of the public files | the holder needs none; the 2014 window falls to 59.2% |
+  | A | Yearly 2014-2022 (implemented) | one calendar year of default months per window, the per-row disclosure filter, no further gap | 9; 29,876, 22,622, 17,509, 13,707, 10,911, 9,458, 6,892, 3,213, 3,238 rows (2014 to 2022); trains on 61.1-96.8% | the target of 9 splits; every window above the floor; the newest year mostly resolved | the annual cadence is assumed |
+  | B | Yearly 2015-2023 | `LAST_DEFAULT_MONTH` December 2023 | 9; as A from 2015, and 4,060 rows in 2023; trains on 70.3-97.4% | one more recent year | the newest window 22% open in the sample files; a mean shift up to ±0.02 |
+  | C | Two-year windows 2013-2022 | five windows of two default years | 5; 68,639, 40,131, 24,618, 16,350, 6,451 rows (oldest first); trains on 49.2-95.8% | larger windows | under the target of 9; the oldest window under half (an exception) |
+  | D | Half-year windows 2018-2022 | ten half-years, 2018H1 to 2022H2 | 10; 1,422-5,503 rows each; trains on 89.1-97.8% | a finer cadence | drops 2014-2017 |
+  | E | A with a three-month snapshot gap | train only on losses known at the train side's end (`label_known_by="train_end"`) | 9; as A; trains on 58.6-96.6% | the position of a user of the public files | the holder needs none; the 2014 window falls to 58.6% |
 
-* **Recommendation:** A: the newest mostly resolved year, one window per year at the annual cadence, the target count, and every window above the floor; B buys one recent year at a larger truncation tilt, C and D trade windows for noise or lose years, E fits another actor. **Decision:** sign off A, or change to B, C, D or E?
+* **Recommendation:** A: the newest mostly resolved year, one window per year at the annual cadence, the target count, and every window above the floor; B buys one recent year at a larger truncation tilt, C has fewer windows and the oldest under half, D loses 2014-2017 (on the full data every half-year holds over 1,400 rows), E fits another actor. **Decision:** sign off A, or change to B, C, D or E?
 
 **Notes for the AI:** A is `Temporal(on="default_month", splits=TemporalSplits(window=1, unit="years", n_windows=9), label_known_on="loss_known_month")` with `LAST_DEFAULT_MONTH = 2022-12-01`. On A, as sf_permit_time: save the ids of the 14 defaults of 2022 still open at the June 2026 cutoff in the notes and re-read their losses in the next release. B: `LAST_DEFAULT_MONTH = 2023-12-01`. C: `window=2, n_windows=5` and the SPLIT-14 exception for 2013-2014 recorded as a CC line. D: `window=6, unit="months", n_windows=10`. E: add `label_known_by="train_end"` with a three-month gap. On any change rewrite `splits_comment` and `task_summary.split`, and re-run `dataset check`, `dataset windows` and the task probe.
 
@@ -141,6 +143,18 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
 [^hs1]: **SPLIT-21**: the history is not chosen on window scores; **SPLIT-20** (Should): a refit trains on the history it would have, with breaks checked; **SPLIT-14** (Must): each window trains on at least half of the data.
 
+**Answer (AI, 2026-12-17):** the same measurement on the full data gives the same answer: the training start moves the mean RMSE by at most 0.0005, about one seed SD of a paired difference.
+
+| Training history | Mean RMSE (seed SD) | Δ RMSE vs 1999 (range over windows) | Windows better | Mean R² | Mean dummy RMSE | Training share, 2014 window |
+|---|---|---|---|---|---|---|
+| From 1999 (implemented) | 0.4281 (0.0003) | | | 0.225 | 0.5005 | 61.1% |
+| From 2005 | 0.4277 (0.0003) | -0.0005 (-0.004 to +0.002) | 6 of 9 | 0.226 | 0.5035 | 56.7% |
+| From 2008 | 0.4286 (0.0003) | +0.0004 (-0.003 to +0.005) | 5 of 9 | 0.223 | 0.5064 | 50.4% |
+
+- The seed SD of a paired difference is 0.0005; the per-window seed SD is at most 0.003, in the 2021 and 2022 windows.
+- The dummy's RMSE rises under both later starts again (+0.003 and +0.006); from 2008 the 2014 window sits 0.4 points above the floor.
+- The scores give no reason to cut the history; the recommendation A is unchanged.
+
 **Issues for Andrej:**
 
 1. **Download the Freddie Mac sample files?**
@@ -157,8 +171,8 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Sample files (implemented) | the definition reads `sample_orig_*.txt` and `sample_perf_*.txt`, 50,000 loans per year | small download; one pass per year; the size Baesens et al.'s 16,002-loan LGD set suggests | a few thousand credit events outside the crisis years |
-     | B | Full Standard dataset | quarterly `historical_data_YYYYQn` files, about 49 million loans | every credit event of 27 years; enough rows for every test window | tens of GB; a long monthly join; the definition's file pattern changes |
+     | A | Sample files (implemented until 2026-12-17) | the definition reads `sample_orig_*.txt` and `sample_perf_*.txt`, 50,000 loans per year | small download; one pass per year; the size Baesens et al.'s 16,002-loan LGD set suggests | a few thousand credit events outside the crisis years |
+     | B | Full Standard dataset (implemented, issue 9) | quarterly `historical_data_YYYYQn` files, about 49 million loans | every credit event of 27 years; enough rows for every test window | tens of GB; a long monthly join; the definition's file pattern changes |
      | C | Park the dataset | the record waits, no build | no download work now | the LGD task stays without real data |
 
      Effort: B changes the file pattern and `_prepare_raw_files` to the quarterly files.
@@ -171,21 +185,21 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 2. **Population: rename the task to loss severity given a credit event, or keep loss given default with an approximate fit?**
 
    * **Problem:**
-     - Freddie Mac computes Actual Loss only for loans disposed of in a credit event, so the 19,141 rows are 29% of the 65,865 sample loans that reached 90 days past due (in 2020, 222 of 11,867 defaults).
+     - Freddie Mac computes Actual Loss only for loans disposed of in a credit event, so the 587,800 rows are 27% of the 2,187,233 loans that reached 90 days past due.
      - A holder estimating loss given default for reserves or capital meets every default, cures included, and cannot know at default which loans will be liquidated, so as written the rows are chosen by an outcome after the prediction point and the definition now ships `fit="approximate"`[^i2use8].
      - The same rows are a direct fit for loss severity given a credit event, the severity leg of expected loss = P(liquidation) × severity that rating agencies, credit-risk-transfer pricing and the agencies' loss reports model[^i2use9].
-   * **Background:** what became of the sample loans that ever reached 90 days past due:
+   * **Background:** what became of the loans that ever reached 90 days past due (the full data; the prepared files do not split the loans still open into cured and still delinquent, the sample files did: 12,659 and 2,344 of 65,865):
 
      | Outcome | Loans |
      |---|---|
-     | Credit event with a disclosed loss | 19,509 |
-     | Credit event later found defective (loss null) | 1,456 |
-     | Defect (code 96) | 1,868 |
-     | Prepaid | 22,317 |
-     | Sold reperforming (code 16, no loss disclosed) | 5,712 |
-     | Cured and active | 12,659 |
-     | Still 90+ days past due at the cutoff | 2,344 |
-     | All | 65,865 |
+     | Credit event with a disclosed loss | 600,188 |
+     | Credit event later found defective (loss null) | 39,802 |
+     | Credit event, loss not yet disclosed | 1,722 |
+     | Defect (code 96) | 56,672 |
+     | Prepaid | 796,278 |
+     | Sold reperforming (code 16, no loss disclosed) | 177,887 |
+     | No zero balance at the cutoff (cured and active, or still delinquent) | 514,684 |
+     | All | 2,187,233 |
 
    * **Consistency:** selection.md marks no `Selection Bias` when "the selection is how the label comes to exist, so every dataset of the task has it"[^i2sel]; under A a severity exists only for a liquidated loan, the same shape. Under B the use case predicts for every default, so the marker applies, as for eryhemato_squamous_disease (approximate, marker).
    * **Panel:** the advocate, the critic and the domain practitioner agree on A; all three wanted `Selection Bias` either way, which the mediator reads against selection.md's clause above.
@@ -195,7 +209,7 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
      |---|---|---|---|---|
      | A | Rename to loss severity given a credit event, fit direct | question, use case, row and predicted say severity; rows unchanged; no marker | the quantity rating agencies, CRT pricing and the agencies' loss reports model; Freddie Mac's loss field exists only for these loans | a use case renamed to fit the data, the factor the rule weighs against |
      | B | Keep loss given default, fit approximate (implemented) | text as now; the record gets `Selection Bias` | no reframing | a known gap shipped |
-     | C | Every 90-day default, cures and prepayments at 0 | adds about 46,000 loans at LGD 0 | the reserve and capital quantity | 0 is false for the 5,712 reperforming sales (losses not disclosed) and for modification costs; 2020 becomes a cure classifier; a two-regime target; a cure definition needed |
+     | C | Every 90-day default, cures and prepayments at 0 | adds about 1.5 million loans at LGD 0 | the reserve and capital quantity | 0 is false for the 177,887 reperforming sales (losses not disclosed) and for modification costs; 2020 becomes a cure classifier; a two-regime target; a cure definition needed |
      | D | Rename as A, with `Selection Bias` | as A; the record gets the marker | the panel's position; selection.md "the marker stays either way" | the label exists only for the selected rows, the granted-loans clause |
 
    * **Recommendation:** A, without `Selection Bias` under the clause for a label that exists only for the selected rows; B with the marker if A is rejected; not C. **Decision:** A, B, C or D?
@@ -209,49 +223,50 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 3. **Target scale: keep the loss ratio raw, or clip it?**
 
    * **Problem:**
-     - The target is kept as published, from -6.46 to 3.72: 3.7% of the rows are below 0 (sales above the balance) and 7.9% above 1 (carry and disposition costs above the balance, mostly on small balances).
-     - These 11-18% of the test rows give 46-61% of the training mean's squared error in every window, so they set about half of the RMSE; Baesens et al. 2026 clip to [0, 1] (their LGD1).
-     - The balance at default as denominator (issue 7) narrows the range to -1.51 to 3.60 but leaves 51% of that error with the out-of-range rows.
-   * **Experiments:** mean over the nine shipped windows, untuned LightGBM, one seed, RMSE (lower is better) on each target:
+     - In the 2022 window, 48 of the 3,238 test rows (1.5%) lie outside [-2, 2] and give 70% of the training mean's squared error; over the nine windows such rows give a third of it (10% in 2014, 34-43% in 2018-2021), so the newest windows' RMSE ranks models mostly on a few dozen loans.
+     - The target is kept as published, from -23.13 to 34.42: 4.0% of the rows are below 0 (sales above the balance), 8.0% above 1 (carry and disposition costs above the balance) and 1,205 outside [-2, 2]; the extreme rows are small balances (removal balance median $12,990 for |LGD| > 3).
+     - The rows outside [0, 1] give 63% of the training mean's squared error on average; Baesens et al. 2026 clip to [0, 1] (their LGD1). The balance at default as denominator (issue 7) leaves the tail as it is (-23.13 to 30.29, 1,156 rows outside [-2, 2]).
+   * **Experiments:** mean over the nine shipped windows, untuned LightGBM, one seed, RMSE (lower is better) on each target; skill = 1 − LightGBM RMSE / training-mean RMSE:
 
-     | Target | Training-mean RMSE | LightGBM RMSE | Share of the training mean's squared error from rows outside [0, 1] |
-     |---|---|---|---|
-     | Raw, removal balance (implemented) | 0.438 | 0.366 | 0.53 |
-     | Clipped to [0, 1] | 0.345 | 0.274 | 0 |
+     | Target | Training-mean RMSE | LightGBM RMSE | R² | Skill | Squared error of the training mean from rows outside [-2, 2] |
+     |---|---|---|---|---|---|
+     | Raw, removal balance (implemented) | 0.501 | 0.429 | 0.224 | 14% | 33% (70% in 2022) |
+     | Winsorised to [-1, 2] | 0.413 | 0.333 | 0.254 | 19% | 0 |
+     | Clipped to [0, 1] | 0.339 | 0.261 | 0.246 | 23% | 0 |
 
    * **Effect on the task:** clipping hides the losses above the balance, which a reserve most underestimates, and the gains on sale; keeping them lets a few rows weigh heavily in each window's score. Freddie Mac applies no cap, so no published cap is undone either way[^i3leak26].
-   * **Panel:** the domain practitioner, the advocate and the critic keep the raw values (reserves need the mean; the tails are real); the blind reviewer asks for a clip or a robust metric; the task gamer's training on [-1, 2] gains 0.003.
+   * **Panel:** the domain practitioner, the advocate and the critic keep the raw values (reserves need the mean; the tails are real); the blind reviewer asks for a clip or a robust metric; the task gamer's training on [-1, 2] gained 0.003 on the sample files.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Raw (implemented) | the ratio as computed | the loss as published; the mean a reserve needs | about half of the RMSE set by 11-18% of the rows |
+     | A | Raw (implemented) | the ratio as computed | the loss as published; the mean a reserve needs | 1.5% of the rows set 70% of the newest window's error |
      | B | Clip to [0, 1] | bounded at 0 and 1 | the bounds most LGD models use | hides real gains and losses above the balance |
-     | C | Winsorise at fixed bounds | bounded at documented bounds such as [-1, 2] | keeps the order of the extremes; limits their weight | the bounds are our choice |
+     | C | Winsorise at [-1, 2] | values below -1 set to -1, above 2 to 2 (1,324 rows changed: 149 below -1, 1,175 above 2) | keeps gains and losses above the balance up to a doubling; no row sets a window's score | the bounds are our choice |
 
-   * **Recommendation:** A: the tails are real losses, and a reserve needs their mean; on B, the paper's R² on a [0, 1] target becomes the consistent metric. **Decision:** A, B or C?
+   * **Recommendation:** C (changed from A on the full data): with the full data the tail decides the newest windows (48 loans give 70% of the 2022 error), while [-1, 2] changes 0.2% of the rows and keeps every gain and every loss up to twice the balance; A if the published ratio should stay untouched; on B, the paper's R² on a [0, 1] target becomes the consistent metric. **Decision:** A, B or C?
 
    **Notes for the AI:** on B, clip in `_clean` and switch to `Metric.source("r2")` with Baesens et al. 2026 as the source; on C, clip at the chosen bounds and state them in the notes; re-run `dataset check` and the task probe.
 
    [^i3leak26]: **LEAK-26** (Must): a target capped at a maximum in the source is dropped at the cap or the cap is documented (not engaged: the source applies none). **MET-1** (Must): the metric scores the decision of the use case. **MET-3** (Must): the score is on the scale the task means.
 
-4. **Default month: drop the 22 rows whose default month is the REO acquisition?**
+4. **Default month: drop the 600 rows whose default month is the REO acquisition?**
 
    * **Problem:**
-     - The default month is the start of the loan's last spell of 90 or more days past due before its disposition: 4,655 of the 20,965 credit events (22%) had more than one spell, a median 23 months apart, and for a liquidated loan the last spell is the default that led to the loss, a choice made knowing the disposition followed (a holder at an earlier, later-cured spell scored a loan that is no row here).
-     - 22 rows have no 90-day month before the property became REO, so their default month is the REO month and their delinquency status, the code RA, is stored as 999 in a months-past-due column whose other values run 3-99 (14 had no other 90-day month, 8 had an earlier spell that cured).
-     - The 232 short sales and charge-offs without any 90-day spell are already dropped for the same reason: no default month the holder would see[^i4use7].
-   * **Experiments:** dropping the 22 rows moves the LightGBM RMSE from 0.357 to 0.356 (nine windows, target on the balance at default), so the change is about the rows' meaning, not the score.
+     - The default month is the start of the loan's last spell of 90 or more days past due before its disposition: 144,015 of the 638,629 credit events with a spell (22.6%) had more than one, a median 23 months apart, and for a liquidated loan the last spell is the default that led to the loss, a choice made knowing the disposition followed (a holder at an earlier, later-cured spell scored a loan that is no row here).
+     - 600 rows have no 90-day month before the property became REO, so their default month is the REO month and their delinquency status, the code RA, is stored as 999 in a months-past-due column whose other values run 3-99 (in the sample files 14 of 22 had no other 90-day month, 8 an earlier spell that cured).
+     - The 7,353 credit events without any 90-day spell (7,347 of them short sales or charge-offs) are already dropped for the same reason: no default month the holder would see[^i4use7].
+   * **Experiments:** dropping the 600 rows moves the mean LightGBM RMSE over the nine windows from 0.4285 to 0.4278 (removal balance) and from 0.4261 to 0.4256 (balance at default), so the change is about the rows' meaning, not the score.
    * **Panel:** the column auditor, the blind reviewer, the advocate and the critic agree on B.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Last spell; REO-acquisition rows kept; no-spell events dropped (implemented) | 19,141 rows | no row lost | 999 inside a 3-99 scale; a default month the holder never saw |
-     | B | As A, drop the 22 REO-acquisition rows | 19,119 rows | the same rule as the 232 dropped events; no out-of-scale code | 22 rows fewer |
-     | E | Keep the no-spell events | adds 254 rows dated at their last record before disposition | no quick sales lost | a date the holder would not mark as a default |
+     | A | Last spell; REO-acquisition rows kept; no-spell events dropped (implemented) | 587,800 rows | no row lost | 999 inside a 3-99 scale; a default month the holder never saw |
+     | B | As A, drop the 600 REO-acquisition rows | 587,200 rows | the same rule as the 7,353 dropped events; no out-of-scale code | 600 rows fewer |
+     | E | Keep the no-spell events | adds about 7,350 rows dated at their last record before disposition | no quick sales lost | a date the holder would not mark as a default |
 
-   * **Recommendation:** B: the 22 rows have no 90-day state the holder saw before REO, the reason the 232 are dropped. **Decision:** A, B or E?
+   * **Recommendation:** B: the 600 rows have no 90-day state the holder saw before REO, the reason the 7,353 are dropped. **Decision:** A, B or E?
 
    **Notes for the AI:** on B, drop the rows whose delinquency status at default is RA in `_clean` (after `default_state`), state the count in the notes, and remove `REO_ACQUISITION` from the numeric column; re-run `dataset check` and `dataset windows`.
 
@@ -260,7 +275,7 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 5. **Disaster and assistance-plan flags: keep them missing before 2014 (accepting the warning that follows), drop them, or read the gap as "no" as before?**
 
    * **Problem:**
-     - The user guide fills the disaster-delinquency and borrower-assistance-plan flags only for January 2014 and later periods, and the definition read their empty values before then as "no" and "none" on 15,455 rows (81%), all on train sides, while every test window holds recorded rows only[^i5leak25].
+     - The user guide fills the disaster-delinquency and borrower-assistance-plan flags only for January 2014 and later periods, and the definition read their empty values before then as "no" and "none" on 470,374 rows (80%), all on train sides, while every test window holds recorded rows only[^i5leak25].
      - They are now missing before January 2014, a date rule that does not read the label, so `dataset check` warns `splits_feature_missing_in_test`: in the 2016 window they are 97% missing in train and 0% in test.
      - A warning that follows from the change is accepted together with it, and only with Andrej's decision[^i5def].
    * **Consistency:** as MI cancellation before 2015 in this definition and the date-limited fields of prosper_loan_data.
@@ -272,7 +287,7 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
      |---|---|---|---|---|
      | A | Missing before 2014, the warning accepted with this decision (implemented) | the flags as recorded; the warning accepted with this reason | no "not recorded" read as "no"; the flags kept for the years they exist | the early windows learn them from few rows |
      | B | Drop the two flags | both columns leave | no warning | loses the COVID forbearance and disaster signal of 2020-2022 |
-     | C | Revert to "no" and "none" before 2014 | the earlier fill | no warning | "not recorded" mixed with "no" on 81% of the rows |
+     | C | Revert to "no" and "none" before 2014 | the earlier fill | no warning | "not recorded" mixed with "no" on 80% of the rows |
 
    * **Recommendation:** A: the change follows the rule's own clause, and the warning is its direct consequence. **Decision:** A, B or C?
 
@@ -284,7 +299,7 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 6. **ELTV: keep it (accepting the missing-in-test warning that follows), or drop it?**
 
    * **Problem:**
-     - Freddie Mac's estimated current LTV is not available before April 2017 and filled on 79% of the rows defaulting since, so it is missing on 94% of the rows: the 2014-2017 windows train on no value, and the newest train side is 96% missing against 40% in its test window.
+     - Freddie Mac's estimated current LTV is not available before April 2017 and filled on 79% of the rows defaulting since, so it is missing on 94% of the rows: the 2014-2017 windows train on no value, and the newest train side is 96% missing against 36% in its test window.
    * **Effect on the task:** ELTV is the main severity input known at default from 2017; the windows before 2018 meet it in test only.
    * **Consistency:** lending_club dropped fields no window could learn; fremtpl2 kept a factor later windows learn[^i6prec]; here the 2018-2022 train sides hold ELTV values, the fremtpl2 fact.
    * **Panel:** the advocate, the critic and the precedent checker agree on A; the domain practitioner names a house-price-indexed LTV as the input he would add, an outside join the definition does not make.
@@ -304,28 +319,27 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 7. **Denominator: divide the loss by the balance at default instead of the balance removed at disposition?**
 
    * **Problem:**
-     - The target divides Actual Loss by the balance removed at disposition, which is recorded with the outcome; it differs from the balance in the default month by more than 1% on 3.8% of the rows and by more than 0.1 in the target on 33.
-     - The extremes come from it: the -6.46 row is a removal balance of $19,655 against $146,100 at default (-0.87 on the balance at default), and 3.72 becomes 1.63, so on the balance at default the range is -1.51 to 3.60 (mean 0.487 against 0.488)[^i7use5].
-     - Either denominator needs a floor: without one, the target on the balance at default reaches 142,990 (a loan with $0.19 at default), so today's $1,000 floor on the removal balance (12 rows dropped) would become a $1,000 floor on the balance at default, an input known at the prediction point (9 rows dropped, and one loan with $0.01 removed against $40,394 at default returns at 0.163).
+     - The target divides Actual Loss by the balance removed at disposition, which is recorded with the outcome; it differs from the balance in the default month by more than 1% on 4.1% of the rows and by more than 0.1 in the target on 758[^i7use5].
+     - On the sample files the extremes came from this denominator (-6.46 became -0.87 on the balance at default); on the full data they do not: the range is -23.13 to 34.42 on the removal balance and -23.13 to 30.29 on the balance at default (mean 0.481 against 0.480), with 1,205 and 1,156 rows outside [-2, 2]; the tail is issue 3.
+     - Either denominator needs a floor: without one, the target on the balance at default reaches 1,313,589, so today's $1,000 floor on the removal balance (237 rows of 2022 or earlier dropped) would become a $1,000 floor on the balance at default, an input known at the prediction point (182 rows dropped; the two floors differ on 55 rows).
    * **Experiments:** mean over the nine shipped windows, untuned LightGBM, one seed, RMSE (lower is better):
 
      | Target | Rows | Training-mean RMSE | LightGBM RMSE | LightGBM R² | Share of the training mean's squared error from rows outside [0, 1] |
      |---|---|---|---|---|---|
-     | Removal balance, floor on the removal balance (implemented) | 19,141 | 0.438 | 0.366 | 0.204 | 0.53 |
-     | Balance at default, floor on the balance at default | 19,142 | 0.432 | 0.357 | 0.213 | 0.51 |
-     | As above, without the 22 REO-acquisition rows | 19,120 | 0.432 | 0.356 | 0.218 | 0.51 |
-     | Balance at default, no floor | 19,151 | 1,070 | 1,525 | negative | - |
+     | Removal balance, floor on the removal balance (implemented) | 587,800 | 0.501 | 0.429 | 0.224 | 0.63 |
+     | Balance at default, floor on the balance at default | 587,855 | 0.497 | 0.426 | 0.224 | 0.63 |
+     | As above, without the REO-acquisition rows | about 587,250 | 0.498 | 0.426 | 0.225 | 0.63 |
 
    * **Panel:** the domain practitioner proposed the balance at default (loss per dollar of exposure at default); the critic grounded it in the rule on the quantity the actor acts on, and the advocate conceded; both wanted the floor dropped, which the experiment refutes.
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Removal balance, $1,000 floor on it (implemented) | `actual_loss / zero_balance_removal_upb` | Freddie Mac's own ratio | a denominator and a row filter on a field recorded at disposition; the -6.46 artefact |
-     | B | Balance at default, $1,000 floor on it | `actual_loss / current_upb_at_default`; 19,142 rows | the exposure at default the holder knows; no filter on an outcome field; the artefacts gone | differs from the publisher's ratio on 3.8% of the rows |
-     | C | Balance at default, no floor | as B, no floor | no filter at all | the target reaches 142,990; the RMSE explodes |
+     | A | Removal balance, $1,000 floor on it (implemented) | `actual_loss / zero_balance_removal_upb` | Freddie Mac's own ratio | a denominator and a row filter on a field recorded at disposition |
+     | B | Balance at default, $1,000 floor on it | `actual_loss / current_upb_at_default`; 587,855 rows | the exposure at default the holder knows; no filter on an outcome field | differs from the publisher's ratio on 4.1% of the rows; the tail stays |
+     | C | Balance at default, no floor | as B, no floor | no filter at all | the target reaches 1,313,589 |
 
-   * **Recommendation:** B: it removes the denominator artefacts and the filter on an outcome field; it does not remove the tail (issue 3). **Decision:** A, B or C?
+   * **Recommendation:** B: the exposure the holder knows at default and no filter on an outcome field; on the full data it changes the score little (0.429 to 0.426) and leaves the tail to issue 3. **Decision:** A, B or C?
 
    **Notes for the AI:** on B, set `lgd = actual_loss / current_upb_at_default`, replace `MIN_REMOVAL_UPB` by a $1,000 floor on `current_upb_at_default` (rename the constant, fix its docstring and the "Rows" bullet), keep `zero_balance_removal_upb` out of the features, update `task_summary.predicted` and `changes`, and re-run `dataset check`, `dataset windows` and the task probe.
 
@@ -340,23 +354,25 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
      | Defaults | Mean LGD per loan | Dollar-weighted mean LGD |
      |---|---|---|
-     | All nine windows | 0.36 | 0.27 |
-     | 2022 window | 0.26 | 0.15 |
+     | All nine windows | 0.405 | 0.326 |
+     | 2022 window | 0.286 | 0.193 |
 
      Mean over the nine windows, untuned LightGBM, one seed, target on the balance at default, against the training mean (weighted the same way); skill = 1 − LightGBM RMSE / training-mean RMSE:
 
      | Metric | Training-mean RMSE | LightGBM RMSE | Skill |
      |---|---|---|---|
-     | Unweighted (implemented) | 0.432 | 0.357 | 17% |
-     | Weighted by the balance at default | 0.361 | 0.277 | 23% |
+     | Unweighted (implemented) | 0.497 | 0.426 | 14% |
+     | Weighted by the balance at default | 0.352 | 0.273 | 22% |
 
-   * **Panel:** the domain practitioner and the critic first asked for the weight; the critic withdrew it as a condition once the denominator is the balance at default; the advocate prefers unweighted, since a dollar weight lets the few largest balances set the score in the 97- and 109-row windows.
+     With the weight, the rows outside [-2, 2] give 7% of the training mean's squared error instead of 32%, since the extremes are small balances.
+
+   * **Panel:** the domain practitioner and the critic first asked for the weight; the critic withdrew it as a condition once the denominator is the balance at default; the advocate prefers unweighted, since a dollar weight lets the few largest balances set the score in the 97- and 109-row windows of the sample files (3,213 and 3,238 rows on the full data).
    * **Options:**
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
      | A | Unweighted rmse (implemented) | each loan counts once | the default-weighted Basel average; as the sibling `lgd` | ranks models by small-balance loans that are a small share of the dollars |
-     | B | rmse weighted by the balance at default | the balance at default as the metric's weight | the dollar loss of reserves and pricing | the largest balances dominate the small windows |
+     | B | rmse weighted by the balance at default | the balance at default as the metric's weight | the dollar loss of reserves and pricing; the small-balance tail weighs little | ranks models on the large balances |
 
      Effort: B declares `current_upb_at_default` as a weight scoring column read by the metric.
    * **Recommendation:** A if issue 7 is B; if issue 7 stays A, A still holds for a per-loan estimate, B for a dollar reserve. **Decision:** A or B?
@@ -375,8 +391,8 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
      | | Option | What it does | Pro | Con |
      |---|---|---|---|---|
-     | A | Sample files (implemented) | 50,000 loans per origination year; 19,141 rows | built and checked now; a small download | 97-220 rows in the 2020-2022 windows |
-     | B | Full Standard Dataset | every loan; about 40 times the rows | stable newest windows | tens of GB; a new download and a quarterly join |
+     | A | Sample files (implemented until 2026-12-17) | 50,000 loans per origination year; 19,141 rows | built and checked now; a small download | 97-220 rows in the 2020-2022 windows |
+     | B | Full Standard Dataset (implemented) | every loan; 587,800 rows | stable newest windows | tens of GB; a new download and a quarterly join |
 
      Effort: B changes the file pattern and `_prepare_raw_files` to the quarterly files and needs Andrej's download.
    * **Recommendation:** A now; B as a later rebuild if stable newest windows are wanted. **Decision:** A or B?
@@ -389,10 +405,12 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
    **Resolved (2026-12-16, Andrej):** B: the task moves to the full Standard Dataset of release 48, the quarterly files `historical_data_YYYYQn.zip` from 1999Q1 to 2026Q2, once they are downloaded; the sample files stay the source until then, so row A keeps its tag until the definition reads the quarterly files. Reason: the newest windows hold 97-220 losses in the sample (two rows carry 31-40% of the squared error in the smallest), and the full release holds about 40 times more loans. The year analysis, the windows and the open issues' numbers are measured again on the full data before they are decided.
 
+   **Note (AI, 2026-12-17):** implemented: the definition reads the 28 yearly zips `historical_data_1999.zip` to `historical_data_2026.zip` (110 quarters, 43.65 GB, sha256 in the download description) and prepares them one quarter at a time; 587,800 rows, 3,213-29,876 per test window; the issues above are measured on it.
+
 10. **ELTV's possible AVM revision: a Potential leak, kept on purpose note, a Features: Revised Later tag, or drop the column?**
 
    * **Problem:**
-     - ELTV is Freddie Mac's AVM estimate in each month and changes on 68% of consecutive months (the value at default and the last value before disposition correlate at 0.79), so it is not one later lookup.
+     - ELTV is Freddie Mac's AVM estimate in each month and changes on 68% of consecutive months in the sample files (the value at default and the last value before disposition correlate at 0.79), so it is not one later lookup.
      - The user guide says "Enhancements to our Automated Valuation Model (AVM) may also impact the estimated value of a property over time", so a past month may hold a later estimate that carries later house prices into the default month[^i10split32].
      - One release cannot test it; an older release with the same loan-months would.
    * **Options:**

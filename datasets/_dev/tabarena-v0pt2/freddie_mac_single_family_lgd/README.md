@@ -2,74 +2,46 @@
 report_format: data-foundry-report-v2
 unique_name: freddie_mac_single_family_lgd
 container_format: 2
-checksum: v2:7f74a336f6280f104141f33dbe8c6d66072f44b1ac7c7ced0089bd1b181e8e9d
+checksum: v2:8d67ec4cdb85e5c6597b79233da5820916ca852724329d22eac811ddc7dcda0a
 build: null
 build_stale: false
 raw_files:
-  sample_orig_1999.txt: 21fc3f1b34ea556ee15e5cd5bd2f68256244e1570e69f6b5ef1b53d417e56539
-  sample_orig_2000.txt: 2c4a87889fcc1c5f867e938a70855151b3e1a05cd35838db92d139a9aeea5544
-  sample_orig_2001.txt: 2856ad07eb17e658b7fd4c58618f0215103e9881a1fde1dfd5b3fad7924bef08
-  sample_orig_2002.txt: e34672141357b34fafdfbd56b4b7d9d4e8d3b48534d23fabc4685082db696b2c
-  sample_orig_2003.txt: 5421799e7db4555525abf5b4d2c816790d2afc770745492ea7e2f80a7725ccd5
-  sample_orig_2004.txt: 86bffb230d5f77e033cab3df2c6099d590c42a0ef8e3d4c44ea02a36a572b3f9
-  sample_orig_2005.txt: 4c3699a46afa75272e31af9a6a3d0eb48e40e8cf5e9c1ceff07b0f0c33da4f53
-  sample_orig_2006.txt: 17057fd755bd208c97f97a3435174a31aaa763447410f66123756fcd38008be0
-  sample_orig_2007.txt: 94ea24e3502fb31466ea89c3c94f7a1d70d64ae3466288d0a6f5ce2286fbc687
-  sample_orig_2008.txt: 1bbe0bb8af5f6f1ea8c466afba5f41aee557389fead90faa6c293c6971abbe56
-  sample_orig_2009.txt: cc7171e7bfeb7ceb1e6b1afa4586f365828bb12b0f4e51947191600cb44e89fe
-  sample_orig_2010.txt: 769ab58be6a4f198f0a38342c1f7bc63f09ae4e3a713ea235ac4234664e0a2e9
-  sample_orig_2011.txt: a5d8ef83c77fb6d5d51b460fedd307966c2af5403c5afbd0682abd7345fb1b04
-  sample_orig_2012.txt: a428c6af7b1d4408f16bacd89eef57dac4a0b0cbb3276314f044176920cc98b8
-  sample_orig_2013.txt: 77ddff20cccb37cbeae6ae97f0cf36c7097ad3293236e1da51d02feb2c66099c
-  sample_orig_2014.txt: c0c48057306aae1103c99b2cc8bab8e7ee1e8d052a75a1129e30413b18e47545
-  sample_orig_2015.txt: 96f19fbbbf7cd76b3f27c74a77b9e24795278c9b0742791d9f497268ba2cec70
-  sample_orig_2016.txt: cec677601cb730681f132fb46fcfe4bcab605ae73d10afff21aa37cc1a011f70
-  sample_orig_2017.txt: 70ae538d03b032801bcc6f944233f581af33d9179cd157748a75843fbf85827b
-  sample_orig_2018.txt: 72f625b605d66c5342196d9d203a0ff061e7086cdccb94e9007e7f6a5386da93
-  sample_orig_2019.txt: 708bbfe7df22967c3014fc30de77aa063e52eda75dfd684706d28cbe72c48d14
-  sample_orig_2020.txt: a42c5aacd7aacd26ea9b06366f657c20475a4c779d9671ffa2ffc86d40d02c13
-  sample_orig_2021.txt: 2e1151bfcc2832088291af8b37ef0c0badd26b98c4c1041cda949af5322c2649
-  sample_orig_2022.txt: 516ac467edf64db4b4f16bd67bbe69424999205faf9b3a3df383820f43b19d9e
-  sample_orig_2023.txt: 44488e761d10a1dcd538e87541da9a42f68c36bb20d0ede274750a15f994764a
-  sample_orig_2024.txt: bd963b7754d4227bcad27148d29c43467a93b2f75e4b760a214b2795e6fb20d3
-  sample_orig_2025.txt: b9e64c91ab3cd44682143e536a00e5a28fdb6912ddda61afbcc0c2b6094658ab
-  sample_orig_2026.txt: 7003a24d5425b72de2bd8da6f0a407bcea48332e0c12b324c411dbcb6b08527f
-  sample_perf_1999.txt: fa81e7b1a2ce725e2185e2cb0bc50ef0774d1ed0337449ab021fcb6cbc2f01c1
-  sample_perf_2000.txt: fdd6aa027a013421876b66ac46fa91e27c73e2ea70b38c09ad2939d65416ddf6
-  sample_perf_2001.txt: 5b22b03db8ec4cedd6283de37f01f0ed27b62694ca0a428a97fd4d28e6e50aa2
-  sample_perf_2002.txt: e4c7270e8c6ff14f9fd3691dcd656984d1eec9388692f4522080c59e36861381
-  sample_perf_2003.txt: a386ccba4ef3038616a459bd8b33d5cda3931ea7e653b316189c4c97ff811cd9
-  sample_perf_2004.txt: 24d073cbda0993323bfb857bd949a7a4e8a0b8900cf366ac07fc77e13e3927f1
-  sample_perf_2005.txt: b967e463d926465d5129e46917014ee7922e3d0d01366759e5983faf74213931
-  sample_perf_2006.txt: 09344f649383de48ba4838eeacc458ba8f946a90f850ed9b2ecdb4c724568e97
-  sample_perf_2007.txt: 058513efa491d3309a9d981f48c8561c37da40c42f93f2ef1e7c556d366d2173
-  sample_perf_2008.txt: 698fd969075619202d12b4e4a85e29d660d18df44c7535fa28ee215a35368c66
-  sample_perf_2009.txt: 01c7707a647fbc4a133223f05b61369433efa63a84832aae8a39da1851115c81
-  sample_perf_2010.txt: a4a4836fec9890a927235beb4c7ec031ec56af4465f9597a96d88e0ea03b15fd
-  sample_perf_2011.txt: cac533253f455795da7b2146d986c13b437bbeaf976f77f689cc033895a9bc94
-  sample_perf_2012.txt: 00a62e21026728b32effe694b966331f3f5f326244a7a293cd3165ff1c6a78cc
-  sample_perf_2013.txt: ae7e6c208547bf4c271cc29d1ab5c1e7a209328a661e689544566ec6749e23a2
-  sample_perf_2014.txt: 7d41152a579826bf76d4a5ac61c5d4dd2957845c8ac414da4ec824d8543d3ad5
-  sample_perf_2015.txt: b3df1024f45a34ab92e027e03f0fcf8c19bf698eaf867c878da9eb95638cfa2c
-  sample_perf_2016.txt: be8043838e8fc51f97634c199c66cdb547ed543e5e80a3fd838c97c7b6a438ce
-  sample_perf_2017.txt: b7bbcb9030326a85781d436b5ce8385dc888fb2f21be2003a2c443ab28a97fec
-  sample_perf_2018.txt: 70cdc00cffcb192c488c17647a2985f131b90c6ef464e934105318f40da2df5f
-  sample_perf_2019.txt: 7e930d26752afbf30bd6a416feb2ae953bb5efdfe9b7e14370064911dc8e2ac0
-  sample_perf_2020.txt: da2a1dba01e92589bf5d8170317f67bcbcb7254b25bc28a28cf84f893e517353
-  sample_perf_2021.txt: c1a7dc83033af6bd3c24ece541b44b1bdf94cf733376b5e6f5b1fc3afb5b7df7
-  sample_perf_2022.txt: a65e4532242cd12f282f63eb0b5dd95cbced4f05f960c167b4a5fd74bc034694
-  sample_perf_2023.txt: ee711780bc23245604d7259be5556c0d0d09e27d0b4c8436814d272a33c1b0da
-  sample_perf_2024.txt: eccf43bacdc5cd401cfb1e4dd0f6678ee7c46ffc0882a59009a8d219f63e1833
-  sample_perf_2025.txt: 67ce9f4d628bf291f9bbb249cf09beabe58677cf039775554c40ca503216a45a
-  sample_perf_2026.txt: 7ef3a3d40b8142b8f27852d6e4543c5b771a22cce23b4985ba1ce54dc0fb1873
+  historical_data_1999.zip: cbfce3ef41da1e06fb6de07d07523e53076461913dd8cc4fdbac0700b87f1570
+  historical_data_2000.zip: 6d9380887ccebefa70cfbc9f7a301535a3a7a6c2574fa884bcbb8bdefa8a392c
+  historical_data_2001.zip: 2a1d4c69cffb666bd95dfbf7ebd89a72158ab01abf91119552e2e91853b26df1
+  historical_data_2002.zip: 58a1ea4966cfff024e5f2b5522c7c225ce5822cc510fa8fb7d761b9e5a54d593
+  historical_data_2003.zip: de896211b172c8954aa0b3023222cc967f6bdc1523c17c96e89b86ae008dddd8
+  historical_data_2004.zip: cfdfb2ed6330583f5039587e1e0c5f1006645597352ef6c0e1220160b90d9bb8
+  historical_data_2005.zip: ba6e0e0a4953c1fe0d3edf1c158afce4827b0fdcb68e8c5b8100b8085a760e07
+  historical_data_2006.zip: d328ed906b54e3372cdb624194989d7540aa554adeda0ba05860e0533833fcd0
+  historical_data_2007.zip: f79627751bd74beeda746d0b32c8e6a917f1cd3ceeb92a93cbec57387b0c1217
+  historical_data_2008.zip: ebb1ad0c5bdec3eea37a14cc4de7e95e87fbddf21faf80298b350c4e65adab84
+  historical_data_2009.zip: a866b5c50c505ec1e1250d031c2dcfaf99ef26455ce65afd5f01e36146645dbd
+  historical_data_2010.zip: 32afdccca6c41b633c9f64e78f5c2e7bc0d6412f7abfc394640368a1374bbe35
+  historical_data_2011.zip: 7609bfb36b5622d627e0134753dc5d05cf081ba82e44ca19663dd1ff6e79be2f
+  historical_data_2012.zip: 9602a6737206eb314144eb8ca83baaeb2ac753b012c2250a1942c0b8d374caf4
+  historical_data_2013.zip: d547012c770eb743e578f460c40aa21d2e76c6e6c433870580b254949c4cd94a
+  historical_data_2014.zip: 217bd4af5bdf63d3665d6b7d43b47041e7059180295c5c43b838a2c8c96ce8e7
+  historical_data_2015.zip: 1c9f0204410a78e5db07abd39614baeecfc29fd61509ec7e44a018c8a8436ed1
+  historical_data_2016.zip: ccec3ff38049291424af12ac7f77b9b3b78eb9cb833674e44c30ba7af04bb5cc
+  historical_data_2017.zip: b65713c579cba342085e404c446d8b254be0fa93d7f52668ac62935d2b975b2f
+  historical_data_2018.zip: 072c5a8982f5dbeaa1c42cdf451025b9e342a05c436a1600603c4c4fb838568a
+  historical_data_2019.zip: 29ce1edd46e3bf035e67c64b2ca1f9be4c76df0c52a5de2e0c6a98ef8957fcf5
+  historical_data_2020.zip: 0ffc6e5920af9f342d7918de01bc0f1d76d3511a27b84d437b4f78f8d8c71d26
+  historical_data_2021.zip: 8d92b139b126c594e21f5236b0092e4ee37fd7f5991d8d9ef2ea3304f30e592e
+  historical_data_2022.zip: 54c6ebe95a16ea4265a3ce61b54243c235dc076374d7524906021bdb5a31b55e
+  historical_data_2023.zip: 7a50c01f845f3d0b8726333a8be0b01883751ab67afccdd483d337dbc91ce5ec
+  historical_data_2024.zip: 1c62444ef6682ccc39e098994e10860ce41d5eb11e6284db619ef1d9422b2eea
+  historical_data_2025.zip: 1385e390d17114837d905202d42050ceb26c8670f12b70cbd0810f309af4c103
+  historical_data_2026.zip: 507ea11df9186e991ea555bfd7174a374f32c5a24604e025e242a312a13fb03a
 data:
-  n_rows: 19141
+  n_rows: 587800
   n_features: 41
   dtypes:
     category: 21
     datetime64[ns]: 2
-    float64: 12
-    int64: 7
+    float64: 15
+    int64: 4
   n_test_dataset_rows: null
 task:
   target: lgd
@@ -116,37 +88,35 @@ splits:
     when they were disposed fast and cheaply: in the 2022 window the 2020-2021 defaults
     that train have a mean
 
-    LGD of 0.10, against 0.25 for the same default months read in 2026; such rows
-    are 0.3% to 9.7% of each train
+    LGD of 0.14, against 0.28 for the same default months read in 2026; such rows
+    are 0.3% to 9.6% of each train
 
-    side. Nine consecutive years walking back from
+    side. Nine consecutive years walking back from 2022, the newest year whose defaults
+    are mostly resolved at the
 
-    2022, the newest year whose defaults are mostly resolved at the June 2026 cutoff
-    (12.5% still open), the
+    June 2026 cutoff (12.5% still open in the sample files), the count an IID split
+    of these rows would get
 
-    count an IID split of these rows would get (SPLIT-15): 2014 to 2022 hold the end
-    of the crisis wave, the
+    (SPLIT-15): 2014 to 2022 hold the end of the crisis wave, the calm years and the
+    COVID forbearance years
 
-    calm years and the COVID forbearance years 2020-2022 (most of whose 90-day defaults
-    cured: 222 credit events
+    2020-2022. The windows hold 29,876 test rows (2014) down to 3,213 and 3,238 (2021,
+    2022), and the newest have
 
-    out of 11,867 loans whose last spell began in 2020). The newest windows hold few
-    rows (97 to 220 for
+    a lower mean LGD (0.27 to 0.29, against 0.49 on their train sides). An earlier
+    window (2013, 2012) would keep
 
-    2020-2022) and a lower mean LGD (0.24 to 0.28, against 0.49 on their train sides).
-    An earlier window
-
-    (2013, 2012) would keep 74% and 64% of the rows before it but only about 50% and
-    36% with the label known. 13 defaults of 2013 or earlier
+    73% and 63% of the rows before it but only 49% and 35% with the label known. 411
+    defaults of 2013 or earlier
 
     whose loss was disclosed only after January 2022 train no window and are tested
     in none.'
   n_train:
-    min: 11816
-    max: 18551
+    min: 359150
+    max: 568934
   n_test:
-    min: 97
-    max: 920
+    min: 3213
+    max: 29876
 bundle_checks:
   ok: true
   errors: []
@@ -164,9 +134,9 @@ decisions: []
 
 > Generated from [`dataset.py`](dataset.py) by `dataset check` (or `build`). Do not edit this page: change `dataset.py` and re-run the check.
 
-Regression of `lgd`, scored with `rmse` on temporal splits by `default_month`. 19,141 rows and 41 features. Source: Other (2026).
+Regression of `lgd`, scored with `rmse` on temporal splits by `default_month`. 587,800 rows and 41 features. Source: Other (2026).
 
-Not built yet. The current definition gives checksum `v2:7f74a336f6280f104141f33dbe8c6d66072f44b1ac7c7ced0089bd1b181e8e9d`.
+Not built yet. The current definition gives checksum `v2:8d67ec4cdb85e5c6597b79233da5820916ca852724329d22eac811ddc7dcda0a`.
 
 ## In brief
 
@@ -174,7 +144,7 @@ Not built yet. The current definition gives checksum `v2:7f74a336f6280f104141f33
 
 **Use case.** When a loan defaults, the holder of its credit risk (Freddie Mac, or an investor in its credit risk transfer deals) estimates the loss given default for its loss reserve, its capital (the LGD of the Basel IRB approach) and the pricing of risk-sharing deals, before the foreclosure or sale settles it.
 
-**One row.** One fixed-rate single-family mortgage of Freddie Mac's loan-level sample (50,000 loans drawn per origination year) that went 90 days past due and was later disposed of in a credit event: a third-party sale, short sale or charge-off, REO sale or whole-loan sale.
+**One row.** One fixed-rate single-family mortgage of Freddie Mac's Standard loan-level dataset (every loan it acquired from 1999) that went 90 days past due and was later disposed of in a credit event: a third-party sale, short sale or charge-off, REO sale or whole-loan sale.
 
 **Predicted.** Loss given default: Freddie Mac's Actual Loss (balance plus delinquent interest and expenses, minus sale proceeds and recoveries) over the balance removed at disposition, months to years after the default.
 
@@ -206,111 +176,84 @@ Freddie Mac's Single-Family Loan-Level Dataset is downloaded from Clarity Data I
 registration and sign-in (https://capitalmarkets.freddiemac.com/clarity; the dataset page
 https://www.freddiemac.com/research/datasets/sf-loanlevel-dataset links to it). In Clarity, the Data Download
 section of the Single-Family Loan-Level Dataset (https://claritydownload.fmapps.freddiemac.com/CRT/#/sflld)
-lists the Standard Dataset's sample files, one zip per origination year, sample_YYYY.zip, each holding
-sample_orig_YYYY.txt (origination) and sample_perf_YYYY.txt (monthly performance), pipe-delimited and without
-a header. Download every year, 1999 to 2026, and unzip them:
+lists the Standard Dataset's full files by origination year, historical_data_YYYY.zip, each holding one zip per
+origination quarter (historical_data_YYYYQn.zip) with orig_YYYYQn.txt (origination) and perf_YYYYQn.txt
+(monthly performance), pipe-delimited and without a header. Download every year, 1999 to 2026, into the
+warehouse folder, without unzipping:
 
-mkdir -p local-data-warehouse/freddie_mac_single_family_lgd
-for y in $(seq 1999 2026); do unzip -o sample_$y.zip -d local-data-warehouse/freddie_mac_single_family_lgd/; done
+local-data-warehouse/freddie_mac_single_family_lgd/historical_data_1999.zip ... historical_data_2026.zip
 
-The files used (downloaded 2026-12-16) are release 48: the newest monthly reporting period is June 2026 (the
-performance cutoff) and the newest first payment date July 2026 (originations to June 2026). 28 zips, 1.17 GB
-(56 text files, 8.3 GB unzipped; 50,000 loans per origination year 1999-2025 and 25,000 for 2026). sha256:
+The files used (downloaded 2026-12-16 and 2026-12-17) are release 48: the newest monthly reporting period is
+June 2026 (the performance cutoff); originations from January 1999 to June 2026 (2026: Q1 and Q2 only). 28 zips,
+43.65 GB (110 quarters, about 350 GB unzipped). sha256:
 
-sample_1999.zip b6856604c4e033e01740221ee5cd80f6621ce6132f9d5ae507a1f6792c3e3660
-sample_2000.zip 511c105da3caf34a19093a207b1e4ffc3b7b0f045db3d4c52a6e584c5e78f736
-sample_2001.zip f4d9f32e37c43ac10dbd57bc0cadc5aa55e390a3359fadc244a19890480a7d38
-sample_2002.zip 2242e100a42e02387d0114779b1f66b046abd7cfaabedc0897520d5266274318
-sample_2003.zip 2b113dd630978eb907f38743de3d89eb3047a0d916be37179d7d3f7b3923c3af
-sample_2004.zip b3494418210179db76896464fcddc617bbb6921279bcbd72feb2b3cc233e3f76
-sample_2005.zip 27a82584e56ae9c061a9ff58940be6783da585158a4234e2480bb4a9126a1803
-sample_2006.zip 5a704b2ba4b8bfe4571331dccf6ed6cdd4b1e4181ede434932e2769518abee1a
-sample_2007.zip 7704cd03e7ddc2a373fd34fea0f0286d80863db19c7d4d9e6d32e5e0e03736b3
-sample_2008.zip e279a97b0f899b5736a1a657b8137afb0aa1c22fc3208a606459f6db7e77d4f7
-sample_2009.zip 3c4c986651f890dfc3c88bdf0380ce4abfd8e16c99bc96ef57e0ed4c38595702
-sample_2010.zip c57625e99ef5ef615139ea3b912cda7b4c9a8f3313b88dae0fe95feae6bbc0ac
-sample_2011.zip a35a45170f16023e13ab24ef998f256a63e47b977ec4a54e636e84672165585b
-sample_2012.zip 05392148095fb323be1d06fb94eb0939a52c0f5620f9799e8f378fdf2bd0c992
-sample_2013.zip e35f93f12bcc1408497de0c3ba7650d9dc4b05c0ac1c2077c7731cb5d7dd192a
-sample_2014.zip 09d4f890ba9ec4e2c01acc9f39abee439b7151ec77462b7c5f91de9903f1e57c
-sample_2015.zip b07254b7ad222a41572ca8ad5ced4c17412391bc3b1bfdaf73c70e67ce79d4c9
-sample_2016.zip 6af6b0fd41756e6c101ff39c0ae33db087a3a2fc6b3b72df4c934db6d534aec1
-sample_2017.zip de74a5bdda8d8a72b64709c75aec22c08fdc2b8e16d71b52f90e2e9818431834
-sample_2018.zip 436616d0e628b85572fbaba144b2ce2c26e92cee6940116f9ebaf1e611aeb284
-sample_2019.zip e943fe71352c414a3efd8b039a78689af0ffd422ab7a8e23423f5957918b9707
-sample_2020.zip 2487090c7bfa88e3831183e2eb633109004d3a427e031cca64ea790c04a40ded
-sample_2021.zip cc31fd0fcc8206797c549353ddb4b57486cdf0fd4ef87fb2b2c9a48082faf787
-sample_2022.zip 53055dcb1f49bde3263ec371d5051b4ad1ca7fb8c102a4a12279178da4c10bb1
-sample_2023.zip b3645dfa849d1928828019721f643e21b54cb4429f0a5ea246c19cfcc6b5bb80
-sample_2024.zip 757aa308feb66d4dd00061241cde08734f4a17d7daf3a96858e1ab8098d1bae4
-sample_2025.zip 1881f7b452212cae43849dddd3b31a192ad2522cde8a987dd9930b1e146876e0
-sample_2026.zip 09a72bbce1706a2246033fd48fd58ee0ac291fc7b954bb10a8a5ad832affa364
+historical_data_1999.zip cbfce3ef41da1e06fb6de07d07523e53076461913dd8cc4fdbac0700b87f1570
+historical_data_2000.zip 6d9380887ccebefa70cfbc9f7a301535a3a7a6c2574fa884bcbb8bdefa8a392c
+historical_data_2001.zip 2a1d4c69cffb666bd95dfbf7ebd89a72158ab01abf91119552e2e91853b26df1
+historical_data_2002.zip 58a1ea4966cfff024e5f2b5522c7c225ce5822cc510fa8fb7d761b9e5a54d593
+historical_data_2003.zip de896211b172c8954aa0b3023222cc967f6bdc1523c17c96e89b86ae008dddd8
+historical_data_2004.zip cfdfb2ed6330583f5039587e1e0c5f1006645597352ef6c0e1220160b90d9bb8
+historical_data_2005.zip ba6e0e0a4953c1fe0d3edf1c158afce4827b0fdcb68e8c5b8100b8085a760e07
+historical_data_2006.zip d328ed906b54e3372cdb624194989d7540aa554adeda0ba05860e0533833fcd0
+historical_data_2007.zip f79627751bd74beeda746d0b32c8e6a917f1cd3ceeb92a93cbec57387b0c1217
+historical_data_2008.zip ebb1ad0c5bdec3eea37a14cc4de7e95e87fbddf21faf80298b350c4e65adab84
+historical_data_2009.zip a866b5c50c505ec1e1250d031c2dcfaf99ef26455ce65afd5f01e36146645dbd
+historical_data_2010.zip 32afdccca6c41b633c9f64e78f5c2e7bc0d6412f7abfc394640368a1374bbe35
+historical_data_2011.zip 7609bfb36b5622d627e0134753dc5d05cf081ba82e44ca19663dd1ff6e79be2f
+historical_data_2012.zip 9602a6737206eb314144eb8ca83baaeb2ac753b012c2250a1942c0b8d374caf4
+historical_data_2013.zip d547012c770eb743e578f460c40aa21d2e76c6e6c433870580b254949c4cd94a
+historical_data_2014.zip 217bd4af5bdf63d3665d6b7d43b47041e7059180295c5c43b838a2c8c96ce8e7
+historical_data_2015.zip 1c9f0204410a78e5db07abd39614baeecfc29fd61509ec7e44a018c8a8436ed1
+historical_data_2016.zip ccec3ff38049291424af12ac7f77b9b3b78eb9cb833674e44c30ba7af04bb5cc
+historical_data_2017.zip b65713c579cba342085e404c446d8b254be0fa93d7f52668ac62935d2b975b2f
+historical_data_2018.zip 072c5a8982f5dbeaa1c42cdf451025b9e342a05c436a1600603c4c4fb838568a
+historical_data_2019.zip 29ce1edd46e3bf035e67c64b2ca1f9be4c76df0c52a5de2e0c6a98ef8957fcf5
+historical_data_2020.zip 0ffc6e5920af9f342d7918de01bc0f1d76d3511a27b84d437b4f78f8d8c71d26
+historical_data_2021.zip 8d92b139b126c594e21f5236b0092e4ee37fd7f5991d8d9ef2ea3304f30e592e
+historical_data_2022.zip 54c6ebe95a16ea4265a3ce61b54243c235dc076374d7524906021bdb5a31b55e
+historical_data_2023.zip 7a50c01f845f3d0b8726333a8be0b01883751ab67afccdd483d337dbc91ce5ec
+historical_data_2024.zip 1c62444ef6682ccc39e098994e10860ce41d5eb11e6284db619ef1d9422b2eea
+historical_data_2025.zip 1385e390d17114837d905202d42050ceb26c8670f12b70cbd0810f309af4c103
+historical_data_2026.zip 507ea11df9186e991ea555bfd7174a374f32c5a24604e025e242a312a13fb03a
 
-`_prepare_raw_files` then writes credit_event_loans.parquet and default_outcomes.parquet into the same folder
-once.
+`_prepare_raw_files` unpacks one quarter at a time into `_parts/` (deleted after each quarter), writes
+credit_event_loans.parquet and default_outcomes.parquet into the same folder once (about an hour on 48 CPUs),
+and leaves the zips as they are.
 ```
 
 <details>
-<summary>The 56 raw files the sources name</summary>
+<summary>The 28 raw files the sources name</summary>
 
 | file | source | bytes | rows | sha256 (start) |
 |---|---|---|---|---|
-| `sample_orig_1999.txt` | Other publication | 6,272,151 |  | `21fc3f1b34ea556e` |
-| `sample_orig_2000.txt` | Other publication | 6,430,865 |  | `2c4a87889fcc1c5f` |
-| `sample_orig_2001.txt` | Other publication | 6,453,658 |  | `2856ad07eb17e658` |
-| `sample_orig_2002.txt` | Other publication | 6,435,532 |  | `e34672141357b34f` |
-| `sample_orig_2003.txt` | Other publication | 6,457,044 |  | `5421799e7db45555` |
-| `sample_orig_2004.txt` | Other publication | 6,421,133 |  | `86bffb230d5f77e0` |
-| `sample_orig_2005.txt` | Other publication | 6,418,225 |  | `4c3699a46afa7527` |
-| `sample_orig_2006.txt` | Other publication | 6,411,591 |  | `17057fd755bd208c` |
-| `sample_orig_2007.txt` | Other publication | 6,390,439 |  | `94ea24e3502fb314` |
-| `sample_orig_2008.txt` | Other publication | 6,367,690 |  | `1bbe0bb8af5f6f1e` |
-| `sample_orig_2009.txt` | Other publication | 6,350,556 |  | `cc7171e7bfeb7ceb` |
-| `sample_orig_2010.txt` | Other publication | 6,451,088 |  | `769ab58be6a4f198` |
-| `sample_orig_2011.txt` | Other publication | 6,527,473 |  | `a5d8ef83c77fb6d5` |
-| `sample_orig_2012.txt` | Other publication | 6,459,950 |  | `a428c6af7b1d4408` |
-| `sample_orig_2013.txt` | Other publication | 6,427,343 |  | `77ddff20cccb37cb` |
-| `sample_orig_2014.txt` | Other publication | 6,294,611 |  | `c0c48057306aae11` |
-| `sample_orig_2015.txt` | Other publication | 6,237,206 |  | `96f19fbbbf7cd76b` |
-| `sample_orig_2016.txt` | Other publication | 6,273,541 |  | `cec677601cb73068` |
-| `sample_orig_2017.txt` | Other publication | 6,289,093 |  | `70ae538d03b03280` |
-| `sample_orig_2018.txt` | Other publication | 6,346,800 |  | `72f625b605d66c53` |
-| `sample_orig_2019.txt` | Other publication | 6,378,356 |  | `708bbfe7df22967c` |
-| `sample_orig_2020.txt` | Other publication | 6,227,976 |  | `a42c5aacd7aacd26` |
-| `sample_orig_2021.txt` | Other publication | 6,287,986 |  | `2e1151bfcc283208` |
-| `sample_orig_2022.txt` | Other publication | 6,337,076 |  | `516ac467edf64db4` |
-| `sample_orig_2023.txt` | Other publication | 6,327,560 |  | `44488e761d10a1dc` |
-| `sample_orig_2024.txt` | Other publication | 6,335,488 |  | `bd963b7754d4227b` |
-| `sample_orig_2025.txt` | Other publication | 6,324,299 |  | `b9e64c91ab3cd446` |
-| `sample_orig_2026.txt` | Other publication | 3,048,429 |  | `7003a24d5425b72d` |
-| `sample_perf_1999.txt` | Other publication | 288,493,853 |  | `fa81e7b1a2ce725e` |
-| `sample_perf_2000.txt` | Other publication | 168,533,970 |  | `fdd6aa027a013421` |
-| `sample_perf_2001.txt` | Other publication | 229,943,225 |  | `5b22b03db8ec4ced` |
-| `sample_perf_2002.txt` | Other publication | 286,285,230 |  | `e4c7270e8c6ff14f` |
-| `sample_perf_2003.txt` | Other publication | 465,418,461 |  | `a386ccba4ef30386` |
-| `sample_perf_2004.txt` | Other publication | 456,169,698 |  | `24d073cbda099332` |
-| `sample_perf_2005.txt` | Other publication | 447,592,535 |  | `b967e463d926465d` |
-| `sample_perf_2006.txt` | Other publication | 371,120,974 |  | `09344f649383de48` |
-| `sample_perf_2007.txt` | Other publication | 348,461,816 |  | `058513efa491d330` |
-| `sample_perf_2008.txt` | Other publication | 281,381,854 |  | `698fd96907561920` |
-| `sample_perf_2009.txt` | Other publication | 357,517,042 |  | `01c7707a647fbc4a` |
-| `sample_perf_2010.txt` | Other publication | 390,585,485 |  | `a4a4836fec9890a9` |
-| `sample_perf_2011.txt` | Other publication | 414,611,685 |  | `cac533253f455795` |
-| `sample_perf_2012.txt` | Other publication | 511,106,262 |  | `00a62e21026728b3` |
-| `sample_perf_2013.txt` | Other publication | 478,303,188 |  | `ae7e6c208547bf4c` |
-| `sample_perf_2014.txt` | Other publication | 382,671,401 |  | `7d41152a579826bf` |
-| `sample_perf_2015.txt` | Other publication | 390,806,391 |  | `b3df1024f45a34ab` |
-| `sample_perf_2016.txt` | Other publication | 384,869,649 |  | `be8043838e8fc51f` |
-| `sample_perf_2017.txt` | Other publication | 322,479,831 |  | `b7bbcb9030326a85` |
-| `sample_perf_2018.txt` | Other publication | 237,773,109 |  | `70cdc00cffcb192c` |
-| `sample_perf_2019.txt` | Other publication | 226,717,332 |  | `7e930d26752afbf3` |
-| `sample_perf_2020.txt` | Other publication | 296,453,997 |  | `da2a1dba01e92589` |
-| `sample_perf_2021.txt` | Other publication | 306,616,550 |  | `c1a7dc83033af6bd` |
-| `sample_perf_2022.txt` | Other publication | 249,295,612 |  | `a65e4532242cd12f` |
-| `sample_perf_2023.txt` | Other publication | 182,794,508 |  | `ee711780bc232456` |
-| `sample_perf_2024.txt` | Other publication | 124,889,692 |  | `eccf43bacdc5cd40` |
-| `sample_perf_2025.txt` | Other publication | 63,042,771 |  | `67ce9f4d628bf291` |
-| `sample_perf_2026.txt` | Other publication | 7,260,176 |  | `7ef3a3d40b8142b8` |
+| `historical_data_1999.zip` | Other publication | 903,388,227 |  | `cbfce3ef41da1e06` |
+| `historical_data_2000.zip` | Other publication | 285,909,638 |  | `6d9380887ccebefa` |
+| `historical_data_2001.zip` | Other publication | 1,387,249,168 |  | `2a1d4c69cffb666b` |
+| `historical_data_2002.zip` | Other publication | 2,169,279,430 |  | `58a1ea4966cfff02` |
+| `historical_data_2003.zip` | Other publication | 4,454,723,689 |  | `de896211b172c895` |
+| `historical_data_2004.zip` | Other publication | 1,885,897,368 |  | `cfdfb2ed6330583f` |
+| `historical_data_2005.zip` | Other publication | 1,795,383,165 |  | `ba6e0e0a4953c1fe` |
+| `historical_data_2006.zip` | Other publication | 1,110,320,941 |  | `d328ed906b54e337` |
+| `historical_data_2007.zip` | Other publication | 1,098,819,851 |  | `f79627751bd74bee` |
+| `historical_data_2008.zip` | Other publication | 920,354,384 |  | `ebb1ad0c5bdec3ee` |
+| `historical_data_2009.zip` | Other publication | 2,049,217,181 |  | `a866b5c50c505ec1` |
+| `historical_data_2010.zip` | Other publication | 1,889,176,655 |  | `32afdccca6c41b63` |
+| `historical_data_2011.zip` | Other publication | 1,521,033,073 |  | `7609bfb36b5622d6` |
+| `historical_data_2012.zip` | Other publication | 2,838,516,899 |  | `9602a6737206eb31` |
+| `historical_data_2013.zip` | Other publication | 2,488,282,633 |  | `d547012c770eb743` |
+| `historical_data_2014.zip` | Other publication | 1,201,728,309 |  | `217bd4af5bdf63d3` |
+| `historical_data_2015.zip` | Other publication | 1,611,275,536 |  | `1c9f0204410a78e5` |
+| `historical_data_2016.zip` | Other publication | 1,837,378,647 |  | `ccec3ff380492914` |
+| `historical_data_2017.zip` | Other publication | 1,255,648,231 |  | `b65713c579cba342` |
+| `historical_data_2018.zip` | Other publication | 855,044,684 |  | `072c5a8982f5dbea` |
+| `historical_data_2019.zip` | Other publication | 1,155,462,072 |  | `29ce1edd46e3bf03` |
+| `historical_data_2020.zip` | Other publication | 3,382,545,364 |  | `0ffc6e5920af9f34` |
+| `historical_data_2021.zip` | Other publication | 3,471,527,236 |  | `8d92b139b126c594` |
+| `historical_data_2022.zip` | Other publication | 1,097,961,071 |  | `54c6ebe95a16ea42` |
+| `historical_data_2023.zip` | Other publication | 447,361,578 |  | `7a50c01f845f3d0b` |
+| `historical_data_2024.zip` | Other publication | 342,591,905 |  | `1c62444ef6682ccc` |
+| `historical_data_2025.zip` | Other publication | 172,065,990 |  | `1385e390d1711483` |
+| `historical_data_2026.zip` | Other publication | 24,660,080 |  | `507ea11df9186e99` |
 
 </details>
 
@@ -335,7 +278,7 @@ Only curators run `build`, when the dataset ships.
 | license | Freddie Mac Terms and Conditions for the Single-Family Loan-Level Dataset (version effective November 2025): use for internal purposes and for academic or research purposes; research results and derived products may be made public only for noncommercial purposes and only if they cannot be used to derive or recreate any part of the dataset; no licensing, distributing or re-posting of the dataset or derived products to third parties without a separate licence and distribution agreement (https://capitalmarkets.freddiemac.com/crt/docs/pdfs/fre_terms_conditions_sflld.pdf). |
 | data_tags | Non-IID, Temporal, Spatial |
 | reference | freddiemac2013sflld |
-| rows x columns | 19,141 x 42 |
+| rows x columns | 587,800 x 42 |
 | task.target | lgd |
 | task.problem_type | regression |
 | task.metric | rmse |
@@ -377,40 +320,40 @@ Only curators run `build`, when the dataset ships.
 
 ## Sample rows
 
-The first 5 of 19,141 rows of the final frame (the oldest rows: the frame is sorted by `default_month`); 12 of 42 columns, the target first. Cells are cut at 40 characters.
+The first 5 of 587,800 rows of the final frame (the oldest rows: the frame is sorted by `default_month`); 12 of 42 columns, the target first. Cells are cut at 40 characters.
 
 | lgd | credit_score | first_payment_date | first_time_homebuyer | msa | mi_pct | n_units | occupancy_status | original_cltv | original_dti | original_upb | original_ltv |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| -0.0265583 | 692 | 1999-04-01 00:00:00 | no | 29820 | 25 | 1 | primary residence | 90 | 28 | 124000 | 90 |
-| 0.207713 | 684 | 1999-03-01 00:00:00 | no | 41620 | 0 | 1 | primary residence | 80 | 42 | 135000 | 80 |
-| 0.105394 | 583 | 2000-01-01 00:00:00 | no | nan | 12 | 1 | primary residence | 84 | 34 | 71000 | 84 |
-| -0.113236 | 604 | 2000-03-01 00:00:00 | yes | 38900 | 30 | 1 | primary residence | 95 | 36 | 171000 | 95 |
-| 0.00622362 | 689 | 2000-02-01 00:00:00 | no | 29460 | 30 | 1 | second home | 90 | 34 | 73000 | 90 |
+| 0.434266 | 748 | 1999-03-01 00:00:00 | no | 40140 | 25 | 1 | primary residence | 97 | 28 | 83000 | 97 |
+| -0.0865985 | nan | 1999-03-01 00:00:00 | no | 35644 | 25 | 2 | primary residence | 90 | 38 | 212000 | 90 |
+| 0.231968 | 660 | 1999-03-01 00:00:00 | yes | 28140 | 25 | 1 | primary residence | 95 | 41 | 43000 | 95 |
+| 0.515829 | 599 | 1999-04-01 00:00:00 | no | 47644 | 0 | 1 | primary residence | 74 | 37 | 50000 | 74 |
+| 0.422514 | 714 | 1999-02-01 00:00:00 | no | nan | 0 | 1 | primary residence | 74 | 9 | 99000 | 74 |
 
 ## Curation notes
 
-We start with the sample files of Freddie Mac's Single-Family Loan-Level Dataset (Standard Dataset, release 48, performance cutoff June 2026), sample_orig_YYYY.txt and sample_perf_YYYY.txt for every origination year from 1999 to 2026: a simple random sample of 50,000 loans per full vintage year (25,000 for the first half of 2026), 1,375,000 loans with every monthly record up to the loan's termination or the cutoff.
+We start with the full Standard Dataset of Freddie Mac's Single-Family Loan-Level Dataset (release 48, performance cutoff June 2026): orig_YYYYQn.txt and perf_YYYYQn.txt for every origination quarter from 1999Q1 to 2026Q2, every fixed-rate loan Freddie Mac acquired (about 56 million), with every monthly record up to the loan's termination or the cutoff. 2,187,233 of them reached 90 days past due at least once.
 
 - Prediction point: the default month, the month a loan's last spell of 90 or more days past due begins before its disposition (delinquency status 03 or more). The holder of the credit risk then estimates the loss for reserves, capital and the pricing of risk transfer (user guide: the data is to "help investors build more accurate credit performance models in support of ongoing credit risk-sharing initiatives"). Nothing from the months between the default and the disposition is a feature (LEAK-10).
-- The default month is the start of the last spell: 4,655 of the 21,213 credit events (22%) had more than one 90-day spell (median 23 months between the first and the last), and the last one is the spell that led to the loss. In 18,825 of the 19,141 rows the delinquency status in the default month is 03; 294 enter the spell at 4 or more months past due (a gap in the monthly reports) and 22 at REO acquisition. Open for the curator (record's review).
-- Rows: the sample holds 21,213 credit events (zero-balance codes 02, 03, 09, 15) and 4,149 defects (code 96). Dropped: 1,472 credit events with a defect settlement (Actual Loss null); 232 short sales or charge-offs (code 03) without any 90-day spell (no default month the holder would see); 60 with Actual Loss null (56 disposed from April to June 2026, within the three months before the cutoff, 3 with a zero-balance date in July 2026, after the cutoff, and 1 in March 2026); 12 whose balance removed at disposition is under $1,000 (the loss is then mostly expenses on a balance already paid down, LGD from -0.33 to 657,341); 296 defaulting after December 2022 (below). 19,141 rows remain.
-- Target: `lgd` = Actual Loss / Zero Balance Removal UPB, the user guide's Actual Loss = (Zero Balance Removal UPB + Net Sale Proceeds) + Delinquent Accrued Interest + Expenses + MI Recoveries + Non-MI Recoveries (recoveries negative), which the components rebuild to the cent on all 19,681 disclosed losses; modification costs are not in it. Kept as published, not clipped (Baesens et al. 2026 clip to [0, 1]): mean 0.488, median 0.462, 3.7% below 0 (gains), 0.5% exactly 0, 7.9% above 1, from -6.46 to 3.72. The removal UPB differs from the UPB in the default month by more than 1% on 3.8% of the rows. Scaling and clipping are open for the curator (record's review).
-- Population, open for the curator (USE-5): of the 65,865 sample loans that ever reached 90 days past due, 19,509 ended in a credit event with Actual Loss, 1,456 in a credit event later found defective, 1,868 in a defect, 22,317 prepaid, 5,712 were sold as reperforming loans (code 16, no loss disclosed), 12,659 cured and are still active and 2,344 were 90 or more days past due at the cutoff. The holder does not know at default which loans will cure, so a model trained here predicts the loss given a disposition with a credit event, not the loss given default.
-- Newest default month kept: December 2022 (LAST_DEFAULT_MONTH). Of the defaults whose last spell began in 2022, 12.5% were still 90 or more days past due at the cutoff, against 22% for 2023, 54% for 2024 and 96% for 2025; the resolved ones of those years lean to quick dispositions (the median time from default to disposition is 15 months for 2024 and 6 for 2025, against 17-25 months for 2017-2022; LEAK-24, SPLIT-9).
+- The default month is the start of the last spell: 144,015 of the 638,629 credit events with a spell (22.6%) had more than one 90-day spell (median 23 months between the first and the last), and the last one is the spell that led to the loss. In 578,932 of the 587,800 rows the delinquency status in the default month is 03; 8,268 enter the spell at 4 or more months past due (a gap in the monthly reports) and 600 at REO acquisition. Open for the curator (record's review).
+- Rows: the files hold 646,307 credit events (zero-balance codes 02, 03, 09, 15) and 129,956 defects (code 96). Dropped: 40,004 credit events with a defect settlement (Actual Loss null); 7,353 credit events without any 90-day spell (7,347 short sales or charge-offs, code 03; no default month the holder would see); 1,722 with Actual Loss null and no defect settlement (the user guide leaves it null for loans disposed within the three months before the cutoff); 306 whose balance removed at disposition is under $1,000 (the loss is then mostly expenses on a balance already paid down); 9,122 defaulting after December 2022 (below). 587,800 rows remain.
+- Target: `lgd` = Actual Loss / Zero Balance Removal UPB, the user guide's Actual Loss = (Zero Balance Removal UPB + Net Sale Proceeds) + Delinquent Accrued Interest + Expenses + MI Recoveries + Non-MI Recoveries (recoveries negative), which the components rebuild to the cent on all 19,681 disclosed losses of the sample files; modification costs are not in it. Kept as published, not clipped (Baesens et al. 2026 clip to [0, 1]): mean 0.481, median 0.449, 4.0% below 0 (gains), 0.6% exactly 0, 8.0% above 1, from -23.13 to 34.42; 1,205 rows lie outside [-2, 2], and in the newest windows they carry most of the squared error (70% in 2022). The removal UPB differs from the UPB in the default month by more than 1% on 4.1% of the rows. Scaling and clipping are open for the curator (record's review).
+- Population, open for the curator (USE-5): of the 2,187,233 loans that ever reached 90 days past due, 600,188 ended in a credit event with Actual Loss, 39,802 in a credit event later found defective, 1,722 in a credit event whose loss is not yet disclosed, 56,672 in a defect, 796,278 prepaid, 177,887 were sold as reperforming loans (code 16, no loss disclosed), and 514,684 had no zero balance at the cutoff (cured and active, or still delinquent). The holder does not know at default which loans will cure, so a model trained here predicts the loss given a disposition with a credit event, not the loss given default.
+- Newest default month kept: December 2022 (LAST_DEFAULT_MONTH). In the sample files of the same release, 12.5% of the defaults whose last spell began in 2022 were still 90 or more days past due at the cutoff, against 22% for 2023, 54% for 2024 and 96% for 2025; the resolved ones of those years lean to quick dispositions (the median time from default to disposition is 15 months for 2024 and 6 for 2025, against 17-25 months for 2017-2022; LEAK-24, SPLIT-9).
 - Time: `default_month` orders and splits the rows and is a feature (the holder knows it). `loss_known_month`, the zero-balance month plus the three-month disclosure lag (FAQ: "Loss information is populated after a 90-day lag based on the Zero Balance Date"), is a split input only (`label_known_on`): each train side holds only the defaults whose loss was disclosed before its window begins.
-- Note: Freddie Mac updates a disposed loan's loss in later releases when trailing expenses or recoveries arrive (user guide, "Actual Loss": they "will be updated in subsequent data refreshes"), and 1,472 credit events lose their loss to a defect found later (56% of them more than 3 months after the disposition), so the newest losses may still move or drop out, and a model refit in the past saw the first-disclosed values; with one release at hand this cannot be sized.
+- Note: Freddie Mac updates a disposed loan's loss in later releases when trailing expenses or recoveries arrive (user guide, "Actual Loss": they "will be updated in subsequent data refreshes"), and 40,004 credit events lose their loss to a defect found later (in the sample files, 56% of them more than 3 months after the disposition), so the newest losses may still move or drop out, and a model refit in the past saw the first-disclosed values; with one release at hand this cannot be sized.
 - Features at default: the current UPB, delinquency status, loan age, remaining months, current interest rate, non-interest-bearing (deferred) UPB, cumulative modification cost, the modification, step-rate, payment-deferral, disaster-delinquency, borrower-assistance-plan and MI-cancellation flags, the servicer name, and the estimated LTV (ELTV) from Freddie Mac's AVM.
-- Recording breaks (`splits_feature_missing_in_test` for ELTV; open for the curator): ELTV is 999 (not available) on every monthly record up to March 2017 and filled from April 2017 (on 79% of the rows defaulting from then on), so it is missing on 94% of the rows and on 96% of the newest window's train side. The disaster-delinquency and borrower-assistance-plan flags are filled only from 2014 (user guide: "Only populated for January 2014 and following periods"); their empty values before January 2014 are "not recorded" and become missing (15,455 rows, 81%, all on train sides; LEAK-25), as the MI-cancellation 7 does before 2015. The MI-cancellation indicator is 7 (not applicable) on every record before 2015. The AVM is revised ("Enhancements to our Automated Valuation Model (AVM) may also impact the estimated value of a property over time"), so a past ELTV may be a later estimate (a possible `Features: Revised Later`).
+- Recording breaks (`splits_feature_missing_in_test` for ELTV; open for the curator): ELTV is 999 (not available) on every monthly record up to March 2017 and filled from April 2017 (on 79% of the rows defaulting from then on), so it is missing on 94% of the rows and on 96% of the newest window's train side. The disaster-delinquency and borrower-assistance-plan flags are filled only from 2014 (user guide: "Only populated for January 2014 and following periods"); their empty values before January 2014 are "not recorded" and become missing (470,374 rows, 80%, all on train sides; LEAK-25), as the MI-cancellation 7 does before 2015. The MI-cancellation indicator is 7 (not applicable) on every record before 2015. The AVM is revised ("Enhancements to our Automated Valuation Model (AVM) may also impact the estimated value of a property over time"), so a past ELTV may be a later estimate (a possible `Features: Revised Later`).
 - Left out: the monthly DDLPI (filled on 0.1% of the monthly records before 2019 and at most 2.5% after; the months past due are in the delinquency status); the bankruptcy cramdown costs (filled only from October 2025, at the disposition).
-- Features at origination: every field of the origination file but the loan id, the pre-HARP loan id (an identifier; the HARP indicator stays; 40 of the 1,871 HARP loans among the credit events and defects have their pre-HARP loan in the sample, none of those itself a credit event or defect), the maturity date (the first payment date plus the term less one month on every loan), the amortization type and the interest-only indicator (FRM and N on every loan) and VantageScore 4.0 (reported only for loans originated in 2026).
+- Features at origination: every field of the origination file but the loan id, the pre-HARP loan id (an identifier; the HARP indicator stays; 25 of the 61,684 HARP loans among the credit events and defects have their pre-HARP loan among them too), the maturity date (the first payment date plus the term less one month on every loan), the amortization type and the interest-only indicator (FRM and N on every loan) and VantageScore 4.0 (reported only for loans originated in 2026).
 - Proxy missing values from the user guide's codes become missing (9999 credit scores, 999 LTV, CLTV, DTI, MI percentage and ELTV, 99 units and borrowers, 9, 99 and 7 category codes, postal code 000, delinquency XX), and the category codes become the user guide's words (CLEAN-12); an empty monthly flag means not modified, no deferral, no plan. Coding changes in the origination fields: LTVs above 105% appear only for HARP refinances from 2010 (the DTI of HARP loans is 999), counts of 3 or more borrowers only from 2018, and the property valuation method only from 2017 originations (7 before).
-- Files left out: the full Standard Dataset (historical_data_YYYYQn.zip, the same fields for about 56 million loans; a larger version of the same task, for the curator), the Non-Standard Dataset (historical_data_excl_*, other products in another layout, last refreshed in release 30) and the CRT dashboards.
+- Files left out: the sample files (sample_YYYY.zip, 50,000 loans per origination year; the task was first built on them: 19,141 rows, 97-220 in the 2020-2022 windows), the Non-Standard Dataset (historical_data_excl_*, other products in another layout, last refreshed in release 30) and the CRT dashboards.
 - Note: Baesens et al. 2026 (arXiv 2605.18147) use this release as LGD1 (16,002 loans, 20 features, LGD clipped to [0, 1], ranked on R²); their recipe is not public, so this is our own construction.
 - Note: the terms (version of 2025-11-03) allow internal and noncommercial research use and bar redistributing the data or derived products, so only this definition ships, built from each user's own download.
 
 ## Splits
 
-Expanding-window temporal splits: 9 test window(s) of 1 year, walking back from the newest data, newest first; train is all earlier data. Each train side keeps only the rows whose label was known (by `loss_known_month`) before its window starts. The test windows by `default_month`, as listed: 2022-01-01 to 2022-12-01 (97 test, 18,551 train rows); 2021-01-01 to 2021-12-01 (109 test, 18,358 train rows); 2020-01-01 to 2020-12-01 (220 test, 18,067 train rows); 2019-01-01 to 2019-12-01 (300 test, 17,602 train rows); 2018-01-01 to 2018-12-01 (361 test, 17,133 train rows); 2017-01-01 to 2017-12-01 (422 test, 16,372 train rows); 2016-01-01 to 2016-12-01 (560 test, 15,195 train rows); 2015-01-01 to 2015-12-01 (697 test, 13,634 train rows); 2014-01-01 to 2014-12-01 (920 test, 11,816 train rows).
+Expanding-window temporal splits: 9 test window(s) of 1 year, walking back from the newest data, newest first; train is all earlier data. Each train side keeps only the rows whose label was known (by `loss_known_month`) before its window starts. The test windows by `default_month`, as listed: 2022-01-01 to 2022-12-01 (3,238 test, 568,934 train rows); 2021-01-01 to 2021-12-01 (3,213 test, 563,319 train rows); 2020-01-01 to 2020-12-01 (6,892 test, 554,498 train rows); 2019-01-01 to 2019-12-01 (9,458 test, 539,913 train rows); 2018-01-01 to 2018-12-01 (10,911 test, 523,964 train rows); 2017-01-01 to 2017-12-01 (13,707 test, 500,817 train rows); 2016-01-01 to 2016-12-01 (17,509 test, 463,733 train rows); 2015-01-01 to 2015-12-01 (22,622 test, 415,863 train rows); 2014-01-01 to 2014-12-01 (29,876 test, 359,150 train rows).
 
 A credit-risk holder refits its LGD model once a year and estimates the loss of each loan that defaults in
 the next year, knowing the losses disclosed before the refit (PAN.when: after the panel; PAN.units: the same
@@ -420,31 +363,30 @@ none, for the curator's sign-off, SPLIT-12). Each train side keeps only the defa
 (the zero-balance month plus three months) before the window starts, the deployed model's own position
 (SPLIT-10); no further gap. The defaults of the last one to two years before a window therefore train only
 when they were disposed fast and cheaply: in the 2022 window the 2020-2021 defaults that train have a mean
-LGD of 0.10, against 0.25 for the same default months read in 2026; such rows are 0.3% to 9.7% of each train
-side. Nine consecutive years walking back from
-2022, the newest year whose defaults are mostly resolved at the June 2026 cutoff (12.5% still open), the
-count an IID split of these rows would get (SPLIT-15): 2014 to 2022 hold the end of the crisis wave, the
-calm years and the COVID forbearance years 2020-2022 (most of whose 90-day defaults cured: 222 credit events
-out of 11,867 loans whose last spell began in 2020). The newest windows hold few rows (97 to 220 for
-2020-2022) and a lower mean LGD (0.24 to 0.28, against 0.49 on their train sides). An earlier window
-(2013, 2012) would keep 74% and 64% of the rows before it but only about 50% and 36% with the label known. 13 defaults of 2013 or earlier
+LGD of 0.14, against 0.28 for the same default months read in 2026; such rows are 0.3% to 9.6% of each train
+side. Nine consecutive years walking back from 2022, the newest year whose defaults are mostly resolved at the
+June 2026 cutoff (12.5% still open in the sample files), the count an IID split of these rows would get
+(SPLIT-15): 2014 to 2022 hold the end of the crisis wave, the calm years and the COVID forbearance years
+2020-2022. The windows hold 29,876 test rows (2014) down to 3,213 and 3,238 (2021, 2022), and the newest have
+a lower mean LGD (0.27 to 0.29, against 0.49 on their train sides). An earlier window (2013, 2012) would keep
+73% and 63% of the rows before it but only 49% and 35% with the label known. 411 defaults of 2013 or earlier
 whose loss was disclosed only after January 2022 train no window and are tested in none.
 
-9 repeat(s) x 1 fold(s) with seed 4267; train 11,816 to 18,551 rows, test 97 to 920 rows. Prediction horizon: 1 years.
+9 repeat(s) x 1 fold(s) with seed 4267; train 359,150 to 568,934 rows, test 3,213 to 29,876 rows. Prediction horizon: 1 years.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
-| 0 | 0 | 18551 | 97 | 1999-12-01 00:00:00 | 2021-08-01 00:00:00 | 2022-01-01 00:00:00 | 2022-12-01 00:00:00 |
-| 1 | 0 | 18358 | 109 | 1999-12-01 00:00:00 | 2020-01-01 00:00:00 | 2021-01-01 00:00:00 | 2021-12-01 00:00:00 |
-| 2 | 0 | 18067 | 220 | 1999-12-01 00:00:00 | 2019-05-01 00:00:00 | 2020-01-01 00:00:00 | 2020-12-01 00:00:00 |
-| 3 | 0 | 17602 | 300 | 1999-12-01 00:00:00 | 2018-06-01 00:00:00 | 2019-01-01 00:00:00 | 2019-12-01 00:00:00 |
-| 4 | 0 | 17133 | 361 | 1999-12-01 00:00:00 | 2017-05-01 00:00:00 | 2018-01-01 00:00:00 | 2018-12-01 00:00:00 |
-| 5 | 0 | 16372 | 422 | 1999-12-01 00:00:00 | 2016-06-01 00:00:00 | 2017-01-01 00:00:00 | 2017-12-01 00:00:00 |
-| 6 | 0 | 15195 | 560 | 1999-12-01 00:00:00 | 2015-07-01 00:00:00 | 2016-01-01 00:00:00 | 2016-12-01 00:00:00 |
-| 7 | 0 | 13634 | 697 | 1999-12-01 00:00:00 | 2014-08-01 00:00:00 | 2015-01-01 00:00:00 | 2015-12-01 00:00:00 |
-| 8 | 0 | 11816 | 920 | 1999-12-01 00:00:00 | 2013-08-01 00:00:00 | 2014-01-01 00:00:00 | 2014-12-01 00:00:00 |
+| 0 | 0 | 568934 | 3238 | 1999-05-01 00:00:00 | 2021-08-01 00:00:00 | 2022-01-01 00:00:00 | 2022-12-01 00:00:00 |
+| 1 | 0 | 563319 | 3213 | 1999-05-01 00:00:00 | 2020-07-01 00:00:00 | 2021-01-01 00:00:00 | 2021-12-01 00:00:00 |
+| 2 | 0 | 554498 | 6892 | 1999-05-01 00:00:00 | 2019-08-01 00:00:00 | 2020-01-01 00:00:00 | 2020-12-01 00:00:00 |
+| 3 | 0 | 539913 | 9458 | 1999-05-01 00:00:00 | 2018-07-01 00:00:00 | 2019-01-01 00:00:00 | 2019-12-01 00:00:00 |
+| 4 | 0 | 523964 | 10911 | 1999-05-01 00:00:00 | 2017-08-01 00:00:00 | 2018-01-01 00:00:00 | 2018-12-01 00:00:00 |
+| 5 | 0 | 500817 | 13707 | 1999-05-01 00:00:00 | 2016-08-01 00:00:00 | 2017-01-01 00:00:00 | 2017-12-01 00:00:00 |
+| 6 | 0 | 463733 | 17509 | 1999-05-01 00:00:00 | 2015-08-01 00:00:00 | 2016-01-01 00:00:00 | 2016-12-01 00:00:00 |
+| 7 | 0 | 415863 | 22622 | 1999-05-01 00:00:00 | 2014-08-01 00:00:00 | 2015-01-01 00:00:00 | 2015-12-01 00:00:00 |
+| 8 | 0 | 359150 | 29876 | 1999-05-01 00:00:00 | 2013-08-01 00:00:00 | 2014-01-01 00:00:00 | 2014-12-01 00:00:00 |
 
 
 ### The test windows
@@ -453,24 +395,24 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2022 - Dec 2022 | 97 | 0.969 | mean 0.2713, median 0.1037, p10 0.006368, p90 0.7625 | mean 0.4938, median 0.4701, p10 0.04492, p90 0.9507 | 9.753 | disaster_delinquency_at_default (9.75), borrower_assistance_plan_at_default (9.… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 0.1649 |
-| 1 | Jan 2021 - Dec 2021 | 109 | 0.959 | mean 0.2836, median 0.1123, p10 0.00777, p90 0.7962 | mean 0.496, median 0.4728, p10 0.04604, p90 0.9519 | 10.29 | disaster_delinquency_at_default (10.29), borrower_assistance_plan_at_default (9… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 0.1468 |
-| 2 | Jan 2020 - Dec 2020 | 220 | 0.944 | mean 0.2398, median 0.1069, p10 -0.01853, p90 0.6782 | mean 0.4966, median 0.475, p10 0.04744, p90 0.9506 | 10.596 | disaster_delinquency_at_default (10.60), borrower_assistance_plan_at_default (1… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 0.1045 |
-| 3 | Jan 2019 - Dec 2019 | 300 | 0.92 | mean 0.3107, median 0.1518, p10 0.0004452, p90 0.8376 | mean 0.498, median 0.4771, p10 0.04882, p90 0.9492 | 9.763 | borrower_assistance_plan_at_default (9.76), disaster_delinquency_at_default (9.… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 0.18 |
-| 4 | Jan 2018 - Dec 2018 | 361 | 0.895 | mean 0.3607, median 0.2387, p10 0.0188, p90 0.8657 | mean 0.4992, median 0.4795, p10 0.05186, p90 0.9485 | 10.193 | borrower_assistance_plan_at_default (10.19), disaster_delinquency_at_default (1… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 0.2133 |
-| 5 | Jan 2017 - Dec 2017 | 422 | 0.855 | mean 0.3879, median 0.3074, p10 0.01905, p90 0.9088 | mean 0.4992, median 0.4809, p10 0.05176, p90 0.9457 | 10.969 | borrower_assistance_plan_at_default (10.97), disaster_delinquency_at_default (1… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 0.1019 |
-| 6 | Jan 2016 - Dec 2016 | 560 | 0.794 | mean 0.4219, median 0.3544, p10 0.03371, p90 0.8812 | mean 0.4908, median 0.474, p10 0.04643, p90 0.9316 | 12.178 | borrower_assistance_plan_at_default (12.18), disaster_delinquency_at_default (1… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 0.0786 |
-| 7 | Jan 2015 - Dec 2015 | 697 | 0.712 | mean 0.4746, median 0.4187, p10 0.06099, p90 0.9766 | mean 0.4816, median 0.4666, p10 0.04016, p90 0.9179 | 14.472 | disaster_delinquency_at_default (14.47), borrower_assistance_plan_at_default (1… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 0.0344 |
-| 8 | Jan 2014 - Dec 2014 | 920 | 0.617 | mean 0.4788, median 0.4276, p10 0.0574, p90 0.9458 | mean 0.4722, median 0.4621, p10 0.03215, p90 0.8983 | 18.419 | disaster_delinquency_at_default (18.42), borrower_assistance_plan_at_default (1… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 1 |
+| 0 | Jan 2022 - Dec 2022 | 3238 | 0.968 | mean 0.2862, median 0.1325, p10 0.006244, p90 0.7894 | mean 0.4836, median 0.4539, p10 0.0337, p90 0.9403 | 9.411 | disaster_delinquency_at_default (9.41), borrower_assistance_plan_at_default (9.… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1303 |
+| 1 | Jan 2021 - Dec 2021 | 3213 | 0.958 | mean 0.2887, median 0.1093, p10 -0.02388, p90 0.8519 | mean 0.4877, median 0.4599, p10 0.03986, p90 0.9491 | 9.999 | disaster_delinquency_at_default (10.00), borrower_assistance_plan_at_default (9… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.0675 |
+| 2 | Jan 2020 - Dec 2020 | 6892 | 0.943 | mean 0.2718, median 0.1106, p10 0.0007713, p90 0.7393 | mean 0.4863, median 0.4578, p10 0.03629, p90 0.947 | 10.201 | disaster_delinquency_at_default (10.20), borrower_assistance_plan_at_default (9… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.0868 |
+| 3 | Jan 2019 - Dec 2019 | 9458 | 0.919 | mean 0.3125, median 0.1695, p10 0.01028, p90 0.7918 | mean 0.4908, median 0.4644, p10 0.03538, p90 0.9414 | 9.65 | disaster_delinquency_at_default (9.65), borrower_assistance_plan_at_default (9.… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1979 |
+| 4 | Jan 2018 - Dec 2018 | 10911 | 0.891 | mean 0.3713, median 0.2517, p10 0.02179, p90 0.8796 | mean 0.4921, median 0.464, p10 0.03924, p90 0.9545 | 10.146 | disaster_delinquency_at_default (10.15), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1188 |
+| 5 | Jan 2017 - Dec 2017 | 13707 | 0.852 | mean 0.391, median 0.3098, p10 0.02625, p90 0.8788 | mean 0.4912, median 0.4719, p10 0.03622, p90 0.9429 | 10.887 | borrower_assistance_plan_at_default (10.89), disaster_delinquency_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.0975 |
+| 6 | Jan 2016 - Dec 2016 | 17509 | 0.789 | mean 0.426, median 0.3547, p10 0.02923, p90 0.9173 | mean 0.4841, median 0.4643, p10 0.0362, p90 0.9297 | 12.174 | borrower_assistance_plan_at_default (12.17), disaster_delinquency_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.0768 |
+| 7 | Jan 2015 - Dec 2015 | 22622 | 0.707 | mean 0.4492, median 0.3871, p10 0.04002, p90 0.9371 | mean 0.473, median 0.4542, p10 0.0237, p90 0.913 | 14.494 | disaster_delinquency_at_default (14.49), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.0554 |
+| 8 | Jan 2014 - Dec 2014 | 29876 | 0.611 | mean 0.4694, median 0.414, p10 0.06885, p90 0.9312 | mean 0.4659, median 0.4501, p10 0.01691, p90 0.9002 | 18.419 | disaster_delinquency_at_default (18.42), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 1 |
 
 ## Bundle checks
 
 0 error(s), 1 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `splits_feature_missing_in_test`: 3 feature(s) recorded on one side of a window and missing on the other: `eltv_at_default` (r0f0 96% missing in train, 40% in test); `disaster_delinquency_at_default` (r6f0 97% missing in train, 0% in test); `borrower_assistance_plan_at_default` (r6f0 97% missing in train, 0% in test). (hint: A column that stops or starts being recorded within the history: models learn it on one side only. Name it in `curation_comments` and raise it for the curator (drop it, keep it, or start the data at the change); accept this warning only with the curator's decision.)
-- **info** `dataset_conflicting_duplicate_rows`: 1 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
-- **info** `splits_rows_unused`: 13 row(s) (0.1%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
-- **info** `splits_feature_rare_rate_shift`: 5 feature(s) mostly one value whose other values become much rarer or more common in a test window: `original_loan_term` (r3f0 9.14% of the train rows other than 360.0, 14.33% of the test rows); `harp_indicator` (r3f0 6.74% of the train rows other than not relief refinance, 26.33% of the test rows); `cumulative_modification_cost_at_default` (r3f0 9.54% of the train rows other than 0.0, 22.33% of the test rows); `modification_flag_at_default` (r6f0 9.31% of the train rows other than not modified, 28.21% of the test rows); `step_rate_indicator_at_default` (r6f0 9.31% of the train rows other than not modified, 28.21% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+- **warning** `splits_feature_missing_in_test`: 3 feature(s) recorded on one side of a window and missing on the other: `eltv_at_default` (r0f0 96% missing in train, 36% in test); `disaster_delinquency_at_default` (r6f0 97% missing in train, 0% in test); `borrower_assistance_plan_at_default` (r6f0 97% missing in train, 0% in test). (hint: A column that stops or starts being recorded within the history: models learn it on one side only. Name it in `curation_comments` and raise it for the curator (drop it, keep it, or start the data at the change); accept this warning only with the curator's decision.)
+- **info** `dataset_conflicting_duplicate_rows`: 153 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+- **info** `splits_rows_unused`: 411 row(s) (0.1%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 10 feature(s) mostly one value whose other values become much rarer or more common in a test window: `first_time_homebuyer` (r0f0 9.47% of the train rows other than no, 21.90% of the test rows); `harp_indicator` (r0f0 8.20% of the train rows other than not relief refinance, 16.80% of the test rows); `non_interest_bearing_upb_at_default` (r0f0 1.74% of the train rows other than 0.0, 16.89% of the test rows); `cumulative_modification_cost_at_default` (r0f0 9.84% of the train rows other than 0.0, 23.32% of the test rows); `disaster_delinquency_at_default` (r0f0 1.12% of the train rows other than no, 23.93% of the test rows); and 5 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -481,48 +423,48 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | index | dtype | n_missing | pct_missing | n_unique | examples |
 |---|---|---|---|---|---|
-| property_valuation_method | category | 19113 | 99.85 | 2 | appraisal, appraisal waiver (ACE) |
-| special_eligibility_program | category | 19087 | 99.72 | 2 | Home Possible, HFA Advantage |
-| mi_cancellation_at_default | category | 18957 | 99.04 | 2 | not cancelled, cancelled |
-| disaster_delinquency_at_default | category | 15455 | 80.74 | 2 | no, yes |
-| borrower_assistance_plan_at_default | category | 15455 | 80.74 | 4 | none, forbearance, repayment, trial period |
-| msa | category | 4369 | 22.83 | 420 | 16974, 38060, 12060, 40140, 45300, 29820, 36740, 33460, 19804, 47644 |
-| first_time_homebuyer | category | 7 | 0.04 | 2 | no, yes |
-| channel | category | 1 | 0.01 | 4 | third party, not specified, retail, correspondent, broker |
-| property_type | category | 1 | 0.01 | 5 | single-family, planned unit development, condominium, manufactured housing, coo… |
+| property_valuation_method | category | 586648 | 99.8 | 2 | appraisal, appraisal waiver (ACE) |
+| special_eligibility_program | category | 586286 | 99.74 | 3 | Home Possible, HFA Advantage, Refi Possible |
+| mi_cancellation_at_default | category | 582949 | 99.17 | 2 | not cancelled, cancelled |
+| disaster_delinquency_at_default | category | 470374 | 80.02 | 2 | no, yes |
+| borrower_assistance_plan_at_default | category | 470374 | 80.02 | 4 | none, forbearance, repayment, trial period |
+| msa | category | 144219 | 24.54 | 456 | 16974, 38060, 12060, 45300, 40140, 33460, 47644, 29820, 36740, 19804 |
+| first_time_homebuyer | category | 150 | 0.03 | 2 | no, yes |
 | occupancy_status | category | 0 | 0 | 3 | primary residence, investment property, second home |
+| channel | category | 16 | 0 | 4 | third party, not specified, retail, correspondent, broker |
 | prepayment_penalty | category | 0 | 0 | 2 | no, yes |
-| property_state | category | 0 | 0 | 53 | FL, CA, IL, MI, AZ, OH, GA, TX, PA, NC |
-| postal_code | category | 0 | 0 | 825 | 891, 853, 300, 850, 606, 481, 600, 601, 852, 604 |
-| loan_purpose | category | 0 | 0 | 3 | purchase, refinance, cash out, refinance, no cash out |
-| seller_name | category | 0 | 0 | 77 | WELLS FARGO BANK, N.A., OTHER, COUNTRYWIDE HOME LOANS, INC., ABN AMRO MORTGAGE … |
+| property_state | category | 0 | 0 | 54 | FL, CA, MI, IL, OH, AZ, GA, TX, IN, NC |
+| property_type | category | 5 | 0 | 5 | single-family, planned unit development, condominium, manufactured housing, coo… |
+| postal_code | category | 7 | 0 | 890 | 853, 891, 300, 481, 606, 600, 480, 850, 601, 852 |
+| loan_purpose | category | 0 | 0 | 3 | refinance, cash out, refinance, no cash out, purchase |
+| seller_name | category | 0 | 0 | 104 | WELLS FARGO BANK, N.A., OTHER, COUNTRYWIDE HOME LOANS, INC., ABN AMRO MORTGAGE … |
 | super_conforming | category | 0 | 0 | 2 | no, yes |
 | harp_indicator | category | 0 | 0 | 2 | not relief refinance, relief refinance |
 | modification_flag_at_default | category | 0 | 0 | 3 | not modified, modified before, modified this month |
 | step_rate_indicator_at_default | category | 0 | 0 | 3 | not modified, non-step modification, step modification |
-| payment_deferral_at_default | category | 0 | 0 | 2 | none, before |
-| servicer_name_at_default | category | 0 | 0 | 70 | WELLS FARGO BANK, N.A., BANK OF AMERICA, N.A., OTHER, JPMORGAN CHASE BANK, N.A.… |
-| first_payment_date | datetime64\[ns\] | 0 | 0 | 266 | 2007-05-01 00:00:00, 2007-07-01 00:00:00, 2008-02-01 00:00:00, 2007-09-01 00:00… |
-| default_month | datetime64\[ns\] | 0 | 0 | 274 | 2009-12-01 00:00:00, 2009-10-01 00:00:00, 2009-09-01 00:00:00, 2009-05-01 00:00… |
-| eltv_at_default | float64 | 18040 | 94.25 | 137 | 69.0, 63.0, 56.0, 59.0, 68.0, 77.0, 52.0, 71.0, 58.0, 78.0 |
-| original_dti | float64 | 1909 | 9.97 | 65 | 41.0, 39.0, 38.0, 42.0, 40.0, 37.0, 45.0, 43.0, 44.0, 35.0 |
-| credit_score | float64 | 29 | 0.15 | 338 | 680.0, 677.0, 703.0, 701.0, 682.0, 686.0, 684.0, 688.0, 704.0, 689.0 |
-| mi_pct | float64 | 3 | 0.02 | 31 | 0.0, 25.0, 30.0, 12.0, 35.0, 17.0, 20.0, 18.0, 6.0, 16.0 |
-| n_units | float64 | 1 | 0.01 | 4 | 1.0, 2.0, 3.0, 4.0 |
-| n_borrowers | float64 | 1 | 0.01 | 3 | 1.0, 2.0, 3.0 |
-| original_interest_rate | float64 | 0 | 0 | 174 | 5.875, 6.375, 6.25, 6.5, 6.875, 6.0, 6.75, 6.125, 5.75, 6.625 |
-| current_upb_at_default | float64 | 0 | 0 | 19037 | 57000.0, 171000.0, 210000.0, 120000.0, 82000.0, 416000.0, 243000.0, 162000.0, 1… |
-| current_interest_rate_at_default | float64 | 0 | 0 | 179 | 5.875, 6.375, 6.25, 6.5, 6.875, 6.0, 6.75, 6.125, 5.75, 6.625 |
-| non_interest_bearing_upb_at_default | float64 | 0 | 0 | 400 | 0.0, 1900.0, 9000.0, 33900.0, 44100.0, 13500.0, 5800.0, 6700.0, 20300.0, 8200.0 |
-| cumulative_modification_cost_at_default | float64 | 0 | 0 | 2084 | 0.0, -500.27, 6204.13, 15899.07, 1072.55, 6953.28, 18285.82, 4157.62, 4816.24, … |
-| lgd | float64 | 0 | 0 | 19047 | 0.0, 0.7286, 0.114, 0.0054, 0.145, 0.3124, 0.0654, 0.1493, 0.2217, 0.6906 |
-| original_cltv | int64 | 0 | 0 | 210 | 80, 95, 90, 100, 75, 70, 79, 85, 74, 78 |
-| original_upb | int64 | 0 | 0 | 446 | 100000, 417000, 200000, 120000, 160000, 140000, 80000, 150000, 128000, 90000 |
-| original_ltv | int64 | 0 | 0 | 196 | 80, 95, 90, 75, 70, 100, 79, 74, 78, 77 |
-| original_loan_term | int64 | 0 | 0 | 47 | 360, 180, 240, 300, 480, 120, 348, 336, 356, 216 |
-| delinquency_status_at_default | int64 | 0 | 0 | 31 | 3, 4, 5, 999, 7, 6, 11, 8, 10, 9 |
-| loan_age_at_default | int64 | 0 | 0 | 223 | 32, 29, 28, 34, 23, 36, 33, 26, 40, 24 |
-| remaining_months_at_default | int64 | 0 | 0 | 456 | 331, 328, 327, 326, 324, 334, 332, 322, 318, 325 |
+| payment_deferral_at_default | category | 0 | 0 | 3 | none, before, this month |
+| servicer_name_at_default | category | 0 | 0 | 81 | WELLS FARGO BANK, N.A., OTHER, BANK OF AMERICA, N.A., JPMORGAN CHASE BANK, N.A.… |
+| first_payment_date | datetime64\[ns\] | 0 | 0 | 285 | 2005-10-01 00:00:00, 2007-06-01 00:00:00, 2007-07-01 00:00:00, 2005-11-01 00:00… |
+| default_month | datetime64\[ns\] | 0 | 0 | 284 | 2009-10-01 00:00:00, 2009-11-01 00:00:00, 2009-09-01 00:00:00, 2009-12-01 00:00… |
+| eltv_at_default | float64 | 553291 | 94.13 | 226 | 64.0, 70.0, 69.0, 66.0, 72.0, 71.0, 68.0, 63.0, 62.0, 60.0 |
+| original_dti | float64 | 62602 | 10.65 | 65 | 41.0, 40.0, 39.0, 42.0, 38.0, 43.0, 44.0, 37.0, 36.0, 45.0 |
+| credit_score | float64 | 1139 | 0.19 | 412 | 680.0, 700.0, 681.0, 682.0, 684.0, 683.0, 687.0, 688.0, 686.0, 702.0 |
+| mi_pct | float64 | 160 | 0.03 | 48 | 0.0, 25.0, 30.0, 12.0, 35.0, 17.0, 20.0, 6.0, 18.0, 27.0 |
+| n_borrowers | float64 | 76 | 0.01 | 4 | 1.0, 2.0, 3.0, 4.0 |
+| n_units | float64 | 28 | 0 | 4 | 1.0, 2.0, 3.0, 4.0 |
+| original_cltv | float64 | 25 | 0 | 420 | 80.0, 95.0, 90.0, 100.0, 75.0, 70.0, 79.0, 85.0, 78.0, 74.0 |
+| original_ltv | float64 | 16 | 0 | 389 | 80.0, 95.0, 90.0, 75.0, 70.0, 79.0, 100.0, 78.0, 85.0, 74.0 |
+| original_interest_rate | float64 | 0 | 0 | 1015 | 5.875, 6.25, 6.375, 6.5, 6.0, 6.875, 5.75, 6.75, 6.125, 6.625 |
+| current_upb_at_default | float64 | 0 | 0 | 567180 | 416000.0, 100000.0, 85000.0, 128000.0, 90000.0, 84000.0, 104000.0, 110000.0, 78… |
+| remaining_months_at_default | float64 | 3 | 0 | 493 | 330.0, 327.0, 325.0, 321.0, 324.0, 332.0, 328.0, 323.0, 326.0, 319.0 |
+| current_interest_rate_at_default | float64 | 0 | 0 | 1045 | 5.875, 6.25, 6.375, 6.5, 6.0, 5.75, 6.875, 6.75, 6.125, 6.625 |
+| non_interest_bearing_upb_at_default | float64 | 0 | 0 | 9323 | 0.0, 700.0, 5900.0, 400.0, 9000.0, 6100.0, 8300.0, 12000.0, 10000.0, 5700.0 |
+| cumulative_modification_cost_at_default | float64 | 0 | 0 | 58711 | 0.0, -9.6, -21.92, -26.12, -35.8, -16.2, -16.56, -2.24, -4.8, -2.8 |
+| lgd | float64 | 0 | 0 | 584264 | 0.0, 1.0, 0.0027, -0.0098, 0.694, 0.3713, 0.1127, 0.7471, 0.4715, 0.097 |
+| original_upb | int64 | 0 | 0 | 674 | 100000, 417000, 200000, 120000, 140000, 80000, 90000, 160000, 150000, 60000 |
+| original_loan_term | int64 | 0 | 0 | 217 | 360, 180, 240, 300, 120, 480, 336, 348, 324, 288 |
+| delinquency_status_at_default | int64 | 0 | 0 | 76 | 3, 4, 5, 999, 6, 7, 8, 9, 10, 11 |
+| loan_age_at_default | int64 | 0 | 0 | 275 | 30, 28, 33, 29, 26, 25, 24, 27, 32, 35 |
 
 </details>
 
@@ -530,7 +472,7 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | index | y_missing_count | non_positive_pct | skew_y | skew_log | var_y | var_log | log_used | aic_exponential | aic_lognormal | dist_hint |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 0 | 4.18 | 0.37 | nan | 0.129 | 0.056 | log1p | 12193.1 | 385288 | exponential |
+| 0 | 0 | 4.55 | 3.332 | nan | 0.141 | 0.058 | log1p | 360490 | 9.33282e+06 | exponential |
 
 ### Numeric features
 
@@ -539,97 +481,97 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | index | count | mean | std | min | max |
 |---|---|---|---|---|---|
-| credit_score | 19112 | 693.819 | 56.0567 | 300 | 850 |
-| mi_pct | 19138 | 7.77662 | 12.2768 | 0 | 47 |
-| n_units | 19140 | 1.03156 | 0.22031 | 1 | 4 |
-| original_cltv | 19141 | 83.575 | 18.052 | 6 | 528 |
-| original_dti | 17232 | 38.8554 | 11.418 | 1 | 65 |
-| original_upb | 19141 | 169402 | 94294.6 | 11000 | 716000 |
-| original_ltv | 19141 | 81.2177 | 16.405 | 6 | 528 |
-| original_interest_rate | 19141 | 6.25156 | 0.921685 | 2.375 | 13.35 |
-| original_loan_term | 19141 | 346.501 | 45.3371 | 120 | 480 |
-| n_borrowers | 19140 | 1.39441 | 0.488843 | 1 | 3 |
-| current_upb_at_default | 19141 | 160327 | 93160.4 | 1103.49 | 679240 |
-| delinquency_status_at_default | 19141 | 4.21754 | 33.7704 | 3 | 999 |
-| loan_age_at_default | 19141 | 47.8066 | 33.6586 | 1 | 251 |
-| remaining_months_at_default | 19141 | 308.262 | 71.9805 | 2 | 479 |
-| current_interest_rate_at_default | 19141 | 6.02783 | 1.18426 | 2 | 13.35 |
-| non_interest_bearing_upb_at_default | 19141 | 884.016 | 8054.95 | 0 | 286900 |
-| cumulative_modification_cost_at_default | 19141 | 1125.75 | 6455.02 | -11366.6 | 167315 |
-| eltv_at_default | 1101 | 68.0836 | 25.6005 | 1 | 196 |
-| lgd | 19141 | 0.488249 | 0.359004 | -6.46136 | 3.71673 |
+| credit_score | 586661 | 694.277 | 56.5483 | 300 | 850 |
+| mi_pct | 587640 | 7.68264 | 12.1829 | 0 | 55 |
+| n_units | 587772 | 1.03171 | 0.22217 | 1 | 4 |
+| original_cltv | 587775 | 83.7403 | 19.0965 | 6 | 949 |
+| original_dti | 525198 | 38.3842 | 11.471 | 1 | 65 |
+| original_upb | 587800 | 164622 | 93035.4 | 6000 | 1.05e+06 |
+| original_ltv | 587784 | 81.5094 | 17.4138 | 6 | 949 |
+| original_interest_rate | 587800 | 6.13625 | 0.889987 | 1.75 | 13.95 |
+| original_loan_term | 587800 | 344.048 | 48.9992 | 30 | 669 |
+| n_borrowers | 587724 | 1.39639 | 0.489203 | 1 | 4 |
+| current_upb_at_default | 587800 | 154689 | 92109.3 | 1005.13 | 1.02579e+06 |
+| delinquency_status_at_default | 587800 | 4.08018 | 31.8213 | 3 | 999 |
+| loan_age_at_default | 587800 | 50.471 | 35.3432 | 0 | 283 |
+| remaining_months_at_default | 587797 | 302.751 | 75.6868 | -20 | 497 |
+| current_interest_rate_at_default | 587800 | 5.93464 | 1.12756 | 0.5 | 57.5 |
+| non_interest_bearing_upb_at_default | 587800 | 852.706 | 8002.48 | 0 | 395787 |
+| cumulative_modification_cost_at_default | 587800 | 970.751 | 5775.21 | -24615.2 | 215683 |
+| eltv_at_default | 34509 | 67.3645 | 25.708 | 1 | 416 |
+| lgd | 587800 | 0.480774 | 0.37555 | -23.1283 | 34.4247 |
 
 </details>
 
 ### Categorical features
 
 <details>
-<summary>Show the table (85 rows)</summary>
+<summary>Show the table (87 rows)</summary>
 
 | column | rank | value | count | pct |
 |---|---|---|---|---|
-| borrower_assistance_plan_at_default | 1 | &lt;NA> | 15455 | 80.74 |
-| borrower_assistance_plan_at_default | 2 | none | 3486 | 18.21 |
-| borrower_assistance_plan_at_default | 3 | forbearance | 152 | 0.79 |
-| borrower_assistance_plan_at_default | 4 | repayment | 24 | 0.13 |
-| borrower_assistance_plan_at_default | 5 | trial period | 24 | 0.13 |
-| channel | 1 | third party, not specified | 9702 | 50.69 |
-| channel | 2 | retail | 8199 | 42.83 |
-| channel | 3 | correspondent | 745 | 3.89 |
-| channel | 4 | broker | 494 | 2.58 |
-| channel | 5 | &lt;NA> | 1 | 0.01 |
-| default_month | 1 | 2009-12-01 00:00:00 | 303 | 1.58 |
-| default_month | 2 | 2009-10-01 00:00:00 | 298 | 1.56 |
-| default_month | 3 | 2009-09-01 00:00:00 | 293 | 1.53 |
-| default_month | 4 | 2009-05-01 00:00:00 | 290 | 1.52 |
-| default_month | 5 | 2010-01-01 00:00:00 | 284 | 1.48 |
-| disaster_delinquency_at_default | 1 | &lt;NA> | 15455 | 80.74 |
-| disaster_delinquency_at_default | 2 | no | 3545 | 18.52 |
-| disaster_delinquency_at_default | 3 | yes | 141 | 0.74 |
-| first_payment_date | 1 | 2007-05-01 00:00:00 | 395 | 2.06 |
-| first_payment_date | 2 | 2007-07-01 00:00:00 | 392 | 2.05 |
-| first_payment_date | 3 | 2008-02-01 00:00:00 | 351 | 1.83 |
-| first_payment_date | 4 | 2007-09-01 00:00:00 | 345 | 1.8 |
-| first_payment_date | 5 | 2007-11-01 00:00:00 | 341 | 1.78 |
-| first_time_homebuyer | 1 | no | 17028 | 88.96 |
-| first_time_homebuyer | 2 | yes | 2106 | 11 |
-| first_time_homebuyer | 3 | &lt;NA> | 7 | 0.04 |
-| harp_indicator | 1 | not relief refinance | 17597 | 91.93 |
-| harp_indicator | 2 | relief refinance | 1544 | 8.07 |
-| loan_purpose | 1 | purchase | 6738 | 35.2 |
-| loan_purpose | 2 | refinance, cash out | 6696 | 34.98 |
-| loan_purpose | 3 | refinance, no cash out | 5707 | 29.82 |
-| mi_cancellation_at_default | 1 | &lt;NA> | 18957 | 99.04 |
-| mi_cancellation_at_default | 2 | not cancelled | 179 | 0.94 |
-| mi_cancellation_at_default | 3 | cancelled | 5 | 0.03 |
-| modification_flag_at_default | 1 | not modified | 16650 | 86.99 |
-| modification_flag_at_default | 2 | modified before | 2387 | 12.47 |
-| modification_flag_at_default | 3 | modified this month | 104 | 0.54 |
-| msa | 1 | &lt;NA> | 4369 | 22.83 |
-| msa | 2 | 16974 | 714 | 3.73 |
-| msa | 3 | 38060 | 707 | 3.69 |
-| msa | 4 | 12060 | 491 | 2.57 |
-| msa | 5 | 40140 | 356 | 1.86 |
-| occupancy_status | 1 | primary residence | 16979 | 88.7 |
-| occupancy_status | 2 | investment property | 1431 | 7.48 |
-| occupancy_status | 3 | second home | 731 | 3.82 |
-| payment_deferral_at_default | 1 | none | 19093 | 99.75 |
-| payment_deferral_at_default | 2 | before | 48 | 0.25 |
-| postal_code | 1 | 891 | 270 | 1.41 |
-| postal_code | 2 | 853 | 253 | 1.32 |
-| postal_code | 3 | 300 | 239 | 1.25 |
-| postal_code | 4 | 850 | 214 | 1.12 |
-| postal_code | 5 | 606 | 210 | 1.1 |
-| prepayment_penalty | 1 | no | 19098 | 99.78 |
-| prepayment_penalty | 2 | yes | 43 | 0.22 |
-| property_state | 1 | FL | 2322 | 12.13 |
-| property_state | 2 | CA | 1593 | 8.32 |
-| property_state | 3 | IL | 1196 | 6.25 |
-| property_state | 4 | MI | 1174 | 6.13 |
-| property_state | 5 | AZ | 1029 | 5.38 |
-| property_type | 1 | single-family | 14570 | 76.12 |
+| borrower_assistance_plan_at_default | 1 | &lt;NA> | 470374 | 80.02 |
+| borrower_assistance_plan_at_default | 2 | none | 111079 | 18.9 |
+| borrower_assistance_plan_at_default | 3 | forbearance | 4689 | 0.8 |
+| borrower_assistance_plan_at_default | 4 | repayment | 1017 | 0.17 |
+| borrower_assistance_plan_at_default | 5 | trial period | 641 | 0.11 |
+| channel | 1 | third party, not specified | 293638 | 49.96 |
+| channel | 2 | retail | 260307 | 44.28 |
+| channel | 3 | correspondent | 20830 | 3.54 |
+| channel | 4 | broker | 13009 | 2.21 |
+| channel | 5 | &lt;NA> | 16 | 0 |
+| default_month | 1 | 2009-10-01 00:00:00 | 8839 | 1.5 |
+| default_month | 2 | 2009-11-01 00:00:00 | 8536 | 1.45 |
+| default_month | 3 | 2009-09-01 00:00:00 | 8444 | 1.44 |
+| default_month | 4 | 2009-12-01 00:00:00 | 8280 | 1.41 |
+| default_month | 5 | 2009-08-01 00:00:00 | 8228 | 1.4 |
+| disaster_delinquency_at_default | 1 | &lt;NA> | 470374 | 80.02 |
+| disaster_delinquency_at_default | 2 | no | 112575 | 19.15 |
+| disaster_delinquency_at_default | 3 | yes | 4851 | 0.83 |
+| first_payment_date | 1 | 2005-10-01 00:00:00 | 10088 | 1.72 |
+| first_payment_date | 2 | 2007-06-01 00:00:00 | 10012 | 1.7 |
+| first_payment_date | 3 | 2007-07-01 00:00:00 | 9988 | 1.7 |
+| first_payment_date | 4 | 2005-11-01 00:00:00 | 9785 | 1.66 |
+| first_payment_date | 5 | 2005-12-01 00:00:00 | 9466 | 1.61 |
+| first_time_homebuyer | 1 | no | 530367 | 90.23 |
+| first_time_homebuyer | 2 | yes | 57283 | 9.75 |
+| first_time_homebuyer | 3 | &lt;NA> | 150 | 0.03 |
+| harp_indicator | 1 | not relief refinance | 536490 | 91.27 |
+| harp_indicator | 2 | relief refinance | 51310 | 8.73 |
+| loan_purpose | 1 | refinance, cash out | 203316 | 34.59 |
+| loan_purpose | 2 | refinance, no cash out | 193885 | 32.98 |
+| loan_purpose | 3 | purchase | 190599 | 32.43 |
+| mi_cancellation_at_default | 1 | &lt;NA> | 582949 | 99.17 |
+| mi_cancellation_at_default | 2 | not cancelled | 4723 | 0.8 |
+| mi_cancellation_at_default | 3 | cancelled | 128 | 0.02 |
+| modification_flag_at_default | 1 | not modified | 513788 | 87.41 |
+| modification_flag_at_default | 2 | modified before | 71331 | 12.14 |
+| modification_flag_at_default | 3 | modified this month | 2681 | 0.46 |
+| msa | 1 | &lt;NA> | 144219 | 24.54 |
+| msa | 2 | 16974 | 20745 | 3.53 |
+| msa | 3 | 38060 | 19755 | 3.36 |
+| msa | 4 | 12060 | 15060 | 2.56 |
+| msa | 5 | 45300 | 10595 | 1.8 |
+| occupancy_status | 1 | primary residence | 522649 | 88.92 |
+| occupancy_status | 2 | investment property | 43732 | 7.44 |
+| occupancy_status | 3 | second home | 21419 | 3.64 |
+| payment_deferral_at_default | 1 | none | 586187 | 99.73 |
+| payment_deferral_at_default | 2 | before | 1562 | 0.27 |
+| payment_deferral_at_default | 3 | this month | 51 | 0.01 |
+| postal_code | 1 | 853 | 7371 | 1.25 |
+| postal_code | 2 | 891 | 7254 | 1.23 |
+| postal_code | 3 | 300 | 6851 | 1.17 |
+| postal_code | 4 | 481 | 6649 | 1.13 |
+| postal_code | 5 | 606 | 6216 | 1.06 |
+| prepayment_penalty | 1 | no | 586323 | 99.75 |
+| prepayment_penalty | 2 | yes | 1477 | 0.25 |
+| property_state | 1 | FL | 68502 | 11.65 |
+| property_state | 2 | CA | 48402 | 8.23 |
+| property_state | 3 | MI | 39960 | 6.8 |
+| property_state | 4 | IL | 36129 | 6.15 |
+| property_state | 5 | OH | 32659 | 5.56 |
 
-(25 more rows not shown)
+(27 more rows not shown)
 
 </details>
 

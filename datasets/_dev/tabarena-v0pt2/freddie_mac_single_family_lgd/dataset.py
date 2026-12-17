@@ -154,13 +154,14 @@ to the performance cutoff date)."""
 
 LAST_DEFAULT_MONTH = pd.Timestamp("2022-12-01")
 """The newest default month kept: later defaults are not yet resolved often enough for their losses to stand for the
-month (LEAK-24, SPLIT-9). Of the defaults whose last 90-day spell began in 2022, 14 were still 90 or more days past
-due at the June 2026 cutoff against 98 with a disclosed loss (12.5% open); 2023: 39 against 139 (22%); 2024: 152
-against 130 (54%); 2025: 745 against 29 (96%)."""
+month (LEAK-24, SPLIT-9). Measured on the sample files of the same release (the prepared files keep no loan's status
+at the cutoff): of the defaults whose last 90-day spell began in 2022, 14 were still 90 or more days past due at the
+June 2026 cutoff against 98 with a disclosed loss (12.5% open); 2023: 39 against 139 (22%); 2024: 152 against 130
+(54%); 2025: 745 against 29 (96%)."""
 
 MIN_REMOVAL_UPB = 1_000
 """The smallest balance removed at disposition kept as a denominator: below it the loss is mostly expenses on a
-balance already paid down (12 loans in the sample, LGD from -0.33 to 657,341), not a share of the exposure."""
+balance already paid down (306 loans), not a share of the exposure."""
 
 SENTINELS = {
     "credit_score": ["9999"],
@@ -310,6 +311,65 @@ def default_state(history: pd.DataFrame) -> pd.DataFrame:
     return state.sort_values("loan_id", kind="stable")
 
 
+def prepare_quarter(outer: Path, inner: str, parts: Path) -> None:
+    """One origination quarter (historical_data_YYYYQn.zip inside historical_data_YYYY.zip): unpack it into a
+    temporary folder next to the parts, write its credit-event loans and default outcomes, delete the unpacked
+    files.
+    """
+    import shutil
+    import tempfile
+    import zipfile
+
+    import polars as pl
+
+    quarter = inner.removeprefix("historical_data_").removesuffix(".zip")
+    done = [parts / f"{quarter}_{stem}.parquet" for stem in ("credit_event_loans", "default_outcomes")]
+    if all(f.exists() for f in done):
+        return
+    tmp = Path(tempfile.mkdtemp(prefix=f"unpack_{quarter}_", dir=parts))
+    try:
+        with zipfile.ZipFile(outer) as year, zipfile.ZipFile(year.open(inner)) as members:
+            members.extractall(tmp)
+        read = {"separator": "|", "has_header": False, "infer_schema": False}
+        # Release 48 files: 31 origination and 35 monthly fields on every line (earlier releases had fewer).
+        perf = pl.scan_csv(tmp / f"perf_{quarter}.txt", new_columns=PERF_COLUMNS, **read)
+        status = pl.col("delinquency_status").str.strip_chars()
+        perf = perf.with_columns(
+            pl.when(status == "RA").then(REO_ACQUISITION).otherwise(status.cast(pl.Int32, strict=False)).alias("dq"),
+            pl.col("zero_balance_code").str.strip_chars().cast(pl.Int32, strict=False),
+        )
+        final, first_default = pl.collect_all(
+            [
+                perf.filter(pl.col("zero_balance_code").is_not_null()),
+                perf.filter(pl.col("dq") >= DEFAULT_MONTHS_PAST_DUE)
+                .group_by("loan_id", maintain_order=True)
+                .agg(pl.col("period").min().alias("first_default_period")),
+            ],
+            engine="streaming",
+        )
+        first_default.join(
+            final.select("loan_id", "zero_balance_code", "zero_balance_date"), on="loan_id", how="left"
+        ).with_columns(pl.lit(quarter).alias("vintage")).write_parquet(done[1].with_suffix(".tmp"))
+        events = final.filter(pl.col("zero_balance_code").is_in([*CREDIT_EVENT_CODES, DEFECT_CODE]))
+        history = (
+            perf.join(events.lazy().select("loan_id"), on="loan_id", how="semi")
+            .select("loan_id", "zero_balance_code", "dq", *STATE_FIELDS)
+            .collect(engine="streaming")
+            .to_pandas()
+        )
+        state = default_state(history).drop(columns=["zero_balance_code", "dq"])
+        state = state.rename(columns={c: f"{c}_at_default" for c in STATE_FIELDS})
+        orig = pl.read_csv(tmp / f"orig_{quarter}.txt", new_columns=ORIG_COLUMNS, **read).to_pandas()
+        outcome = events.select("loan_id", *OUTCOME_FIELDS).to_pandas()
+        orig.merge(outcome, on="loan_id", how="inner").merge(state, on="loan_id", how="left").to_parquet(
+            done[0].with_suffix(".tmp")
+        )
+        for f in done:
+            f.with_suffix(".tmp").rename(f)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question=(
@@ -322,8 +382,8 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
             "IRB approach) and the pricing of risk-sharing deals, before the foreclosure or sale settles it."
         ),
         row=(
-            "One fixed-rate single-family mortgage of Freddie Mac's loan-level sample (50,000 loans drawn per "
-            "origination year) that went 90 days past due and was later disposed of in a credit event: a "
+            "One fixed-rate single-family mortgage of Freddie Mac's Standard loan-level dataset (every loan it "
+            "acquired from 1999) that went 90 days past due and was later disposed of in a credit event: a "
             "third-party sale, short sale or charge-off, REO sale or whole-loan sale."
         ),
         predicted=(
@@ -370,7 +430,7 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
                 "(https://capitalmarkets.freddiemac.com/crt/docs/pdfs/fre_terms_conditions_sflld.pdf)."
             ),
             year="2026",
-            files=("sample_orig_*.txt", "sample_perf_*.txt"),
+            files=("historical_data_*.zip",),
             bibtex=r"""
                 @misc{freddiemac2013sflld,
                   title = {Single-Family Loan-Level Dataset},
@@ -388,66 +448,67 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         registration and sign-in (https://capitalmarkets.freddiemac.com/clarity; the dataset page
         https://www.freddiemac.com/research/datasets/sf-loanlevel-dataset links to it). In Clarity, the Data Download
         section of the Single-Family Loan-Level Dataset (https://claritydownload.fmapps.freddiemac.com/CRT/#/sflld)
-        lists the Standard Dataset's sample files, one zip per origination year, sample_YYYY.zip, each holding
-        sample_orig_YYYY.txt (origination) and sample_perf_YYYY.txt (monthly performance), pipe-delimited and without
-        a header. Download every year, 1999 to 2026, and unzip them:
+        lists the Standard Dataset's full files by origination year, historical_data_YYYY.zip, each holding one zip per
+        origination quarter (historical_data_YYYYQn.zip) with orig_YYYYQn.txt (origination) and perf_YYYYQn.txt
+        (monthly performance), pipe-delimited and without a header. Download every year, 1999 to 2026, into the
+        warehouse folder, without unzipping:
 
-        mkdir -p local-data-warehouse/freddie_mac_single_family_lgd
-        for y in $(seq 1999 2026); do unzip -o sample_$y.zip -d local-data-warehouse/freddie_mac_single_family_lgd/; done
+        local-data-warehouse/freddie_mac_single_family_lgd/historical_data_1999.zip ... historical_data_2026.zip
 
-        The files used (downloaded 2026-12-16) are release 48: the newest monthly reporting period is June 2026 (the
-        performance cutoff) and the newest first payment date July 2026 (originations to June 2026). 28 zips, 1.17 GB
-        (56 text files, 8.3 GB unzipped; 50,000 loans per origination year 1999-2025 and 25,000 for 2026). sha256:
+        The files used (downloaded 2026-12-16 and 2026-12-17) are release 48: the newest monthly reporting period is
+        June 2026 (the performance cutoff); originations from January 1999 to June 2026 (2026: Q1 and Q2 only). 28 zips,
+        43.65 GB (110 quarters, about 350 GB unzipped). sha256:
 
-        sample_1999.zip b6856604c4e033e01740221ee5cd80f6621ce6132f9d5ae507a1f6792c3e3660
-        sample_2000.zip 511c105da3caf34a19093a207b1e4ffc3b7b0f045db3d4c52a6e584c5e78f736
-        sample_2001.zip f4d9f32e37c43ac10dbd57bc0cadc5aa55e390a3359fadc244a19890480a7d38
-        sample_2002.zip 2242e100a42e02387d0114779b1f66b046abd7cfaabedc0897520d5266274318
-        sample_2003.zip 2b113dd630978eb907f38743de3d89eb3047a0d916be37179d7d3f7b3923c3af
-        sample_2004.zip b3494418210179db76896464fcddc617bbb6921279bcbd72feb2b3cc233e3f76
-        sample_2005.zip 27a82584e56ae9c061a9ff58940be6783da585158a4234e2480bb4a9126a1803
-        sample_2006.zip 5a704b2ba4b8bfe4571331dccf6ed6cdd4b1e4181ede434932e2769518abee1a
-        sample_2007.zip 7704cd03e7ddc2a373fd34fea0f0286d80863db19c7d4d9e6d32e5e0e03736b3
-        sample_2008.zip e279a97b0f899b5736a1a657b8137afb0aa1c22fc3208a606459f6db7e77d4f7
-        sample_2009.zip 3c4c986651f890dfc3c88bdf0380ce4abfd8e16c99bc96ef57e0ed4c38595702
-        sample_2010.zip c57625e99ef5ef615139ea3b912cda7b4c9a8f3313b88dae0fe95feae6bbc0ac
-        sample_2011.zip a35a45170f16023e13ab24ef998f256a63e47b977ec4a54e636e84672165585b
-        sample_2012.zip 05392148095fb323be1d06fb94eb0939a52c0f5620f9799e8f378fdf2bd0c992
-        sample_2013.zip e35f93f12bcc1408497de0c3ba7650d9dc4b05c0ac1c2077c7731cb5d7dd192a
-        sample_2014.zip 09d4f890ba9ec4e2c01acc9f39abee439b7151ec77462b7c5f91de9903f1e57c
-        sample_2015.zip b07254b7ad222a41572ca8ad5ced4c17412391bc3b1bfdaf73c70e67ce79d4c9
-        sample_2016.zip 6af6b0fd41756e6c101ff39c0ae33db087a3a2fc6b3b72df4c934db6d534aec1
-        sample_2017.zip de74a5bdda8d8a72b64709c75aec22c08fdc2b8e16d71b52f90e2e9818431834
-        sample_2018.zip 436616d0e628b85572fbaba144b2ce2c26e92cee6940116f9ebaf1e611aeb284
-        sample_2019.zip e943fe71352c414a3efd8b039a78689af0ffd422ab7a8e23423f5957918b9707
-        sample_2020.zip 2487090c7bfa88e3831183e2eb633109004d3a427e031cca64ea790c04a40ded
-        sample_2021.zip cc31fd0fcc8206797c549353ddb4b57486cdf0fd4ef87fb2b2c9a48082faf787
-        sample_2022.zip 53055dcb1f49bde3263ec371d5051b4ad1ca7fb8c102a4a12279178da4c10bb1
-        sample_2023.zip b3645dfa849d1928828019721f643e21b54cb4429f0a5ea246c19cfcc6b5bb80
-        sample_2024.zip 757aa308feb66d4dd00061241cde08734f4a17d7daf3a96858e1ab8098d1bae4
-        sample_2025.zip 1881f7b452212cae43849dddd3b31a192ad2522cde8a987dd9930b1e146876e0
-        sample_2026.zip 09a72bbce1706a2246033fd48fd58ee0ac291fc7b954bb10a8a5ad832affa364
+        historical_data_1999.zip cbfce3ef41da1e06fb6de07d07523e53076461913dd8cc4fdbac0700b87f1570
+        historical_data_2000.zip 6d9380887ccebefa70cfbc9f7a301535a3a7a6c2574fa884bcbb8bdefa8a392c
+        historical_data_2001.zip 2a1d4c69cffb666bd95dfbf7ebd89a72158ab01abf91119552e2e91853b26df1
+        historical_data_2002.zip 58a1ea4966cfff024e5f2b5522c7c225ce5822cc510fa8fb7d761b9e5a54d593
+        historical_data_2003.zip de896211b172c8954aa0b3023222cc967f6bdc1523c17c96e89b86ae008dddd8
+        historical_data_2004.zip cfdfb2ed6330583f5039587e1e0c5f1006645597352ef6c0e1220160b90d9bb8
+        historical_data_2005.zip ba6e0e0a4953c1fe0d3edf1c158afce4827b0fdcb68e8c5b8100b8085a760e07
+        historical_data_2006.zip d328ed906b54e3372cdb624194989d7540aa554adeda0ba05860e0533833fcd0
+        historical_data_2007.zip f79627751bd74beeda746d0b32c8e6a917f1cd3ceeb92a93cbec57387b0c1217
+        historical_data_2008.zip ebb1ad0c5bdec3eea37a14cc4de7e95e87fbddf21faf80298b350c4e65adab84
+        historical_data_2009.zip a866b5c50c505ec1e1250d031c2dcfaf99ef26455ce65afd5f01e36146645dbd
+        historical_data_2010.zip 32afdccca6c41b633c9f64e78f5c2e7bc0d6412f7abfc394640368a1374bbe35
+        historical_data_2011.zip 7609bfb36b5622d627e0134753dc5d05cf081ba82e44ca19663dd1ff6e79be2f
+        historical_data_2012.zip 9602a6737206eb314144eb8ca83baaeb2ac753b012c2250a1942c0b8d374caf4
+        historical_data_2013.zip d547012c770eb743e578f460c40aa21d2e76c6e6c433870580b254949c4cd94a
+        historical_data_2014.zip 217bd4af5bdf63d3665d6b7d43b47041e7059180295c5c43b838a2c8c96ce8e7
+        historical_data_2015.zip 1c9f0204410a78e5db07abd39614baeecfc29fd61509ec7e44a018c8a8436ed1
+        historical_data_2016.zip ccec3ff38049291424af12ac7f77b9b3b78eb9cb833674e44c30ba7af04bb5cc
+        historical_data_2017.zip b65713c579cba342085e404c446d8b254be0fa93d7f52668ac62935d2b975b2f
+        historical_data_2018.zip 072c5a8982f5dbeaa1c42cdf451025b9e342a05c436a1600603c4c4fb838568a
+        historical_data_2019.zip 29ce1edd46e3bf035e67c64b2ca1f9be4c76df0c52a5de2e0c6a98ef8957fcf5
+        historical_data_2020.zip 0ffc6e5920af9f342d7918de01bc0f1d76d3511a27b84d437b4f78f8d8c71d26
+        historical_data_2021.zip 8d92b139b126c594e21f5236b0092e4ee37fd7f5991d8d9ef2ea3304f30e592e
+        historical_data_2022.zip 54c6ebe95a16ea4265a3ce61b54243c235dc076374d7524906021bdb5a31b55e
+        historical_data_2023.zip 7a50c01f845f3d0b8726333a8be0b01883751ab67afccdd483d337dbc91ce5ec
+        historical_data_2024.zip 1c62444ef6682ccc39e098994e10860ce41d5eb11e6284db619ef1d9422b2eea
+        historical_data_2025.zip 1385e390d17114837d905202d42050ceb26c8670f12b70cbd0810f309af4c103
+        historical_data_2026.zip 507ea11df9186e991ea555bfd7174a374f32c5a24604e025e242a312a13fb03a
 
-        `_prepare_raw_files` then writes credit_event_loans.parquet and default_outcomes.parquet into the same folder
-        once.
+        `_prepare_raw_files` unpacks one quarter at a time into `_parts/` (deleted after each quarter), writes
+        credit_event_loans.parquet and default_outcomes.parquet into the same folder once (about an hour on 48 CPUs),
+        and leaves the zips as they are.
     """
     curation_comments = """
-        We start with the sample files of Freddie Mac's Single-Family Loan-Level Dataset (Standard Dataset, release 48, performance cutoff June 2026), sample_orig_YYYY.txt and sample_perf_YYYY.txt for every origination year from 1999 to 2026: a simple random sample of 50,000 loans per full vintage year (25,000 for the first half of 2026), 1,375,000 loans with every monthly record up to the loan's termination or the cutoff.
+        We start with the full Standard Dataset of Freddie Mac's Single-Family Loan-Level Dataset (release 48, performance cutoff June 2026): orig_YYYYQn.txt and perf_YYYYQn.txt for every origination quarter from 1999Q1 to 2026Q2, every fixed-rate loan Freddie Mac acquired (about 56 million), with every monthly record up to the loan's termination or the cutoff. 2,187,233 of them reached 90 days past due at least once.
 
         - Prediction point: the default month, the month a loan's last spell of 90 or more days past due begins before its disposition (delinquency status 03 or more). The holder of the credit risk then estimates the loss for reserves, capital and the pricing of risk transfer (user guide: the data is to "help investors build more accurate credit performance models in support of ongoing credit risk-sharing initiatives"). Nothing from the months between the default and the disposition is a feature (LEAK-10).
-        - The default month is the start of the last spell: 4,655 of the 21,213 credit events (22%) had more than one 90-day spell (median 23 months between the first and the last), and the last one is the spell that led to the loss. In 18,825 of the 19,141 rows the delinquency status in the default month is 03; 294 enter the spell at 4 or more months past due (a gap in the monthly reports) and 22 at REO acquisition. Open for the curator (record's review).
-        - Rows: the sample holds 21,213 credit events (zero-balance codes 02, 03, 09, 15) and 4,149 defects (code 96). Dropped: 1,472 credit events with a defect settlement (Actual Loss null); 232 short sales or charge-offs (code 03) without any 90-day spell (no default month the holder would see); 60 with Actual Loss null (56 disposed from April to June 2026, within the three months before the cutoff, 3 with a zero-balance date in July 2026, after the cutoff, and 1 in March 2026); 12 whose balance removed at disposition is under $1,000 (the loss is then mostly expenses on a balance already paid down, LGD from -0.33 to 657,341); 296 defaulting after December 2022 (below). 19,141 rows remain.
-        - Target: `lgd` = Actual Loss / Zero Balance Removal UPB, the user guide's Actual Loss = (Zero Balance Removal UPB + Net Sale Proceeds) + Delinquent Accrued Interest + Expenses + MI Recoveries + Non-MI Recoveries (recoveries negative), which the components rebuild to the cent on all 19,681 disclosed losses; modification costs are not in it. Kept as published, not clipped (Baesens et al. 2026 clip to [0, 1]): mean 0.488, median 0.462, 3.7% below 0 (gains), 0.5% exactly 0, 7.9% above 1, from -6.46 to 3.72. The removal UPB differs from the UPB in the default month by more than 1% on 3.8% of the rows. Scaling and clipping are open for the curator (record's review).
-        - Population, open for the curator (USE-5): of the 65,865 sample loans that ever reached 90 days past due, 19,509 ended in a credit event with Actual Loss, 1,456 in a credit event later found defective, 1,868 in a defect, 22,317 prepaid, 5,712 were sold as reperforming loans (code 16, no loss disclosed), 12,659 cured and are still active and 2,344 were 90 or more days past due at the cutoff. The holder does not know at default which loans will cure, so a model trained here predicts the loss given a disposition with a credit event, not the loss given default.
-        - Newest default month kept: December 2022 (LAST_DEFAULT_MONTH). Of the defaults whose last spell began in 2022, 12.5% were still 90 or more days past due at the cutoff, against 22% for 2023, 54% for 2024 and 96% for 2025; the resolved ones of those years lean to quick dispositions (the median time from default to disposition is 15 months for 2024 and 6 for 2025, against 17-25 months for 2017-2022; LEAK-24, SPLIT-9).
+        - The default month is the start of the last spell: 144,015 of the 638,629 credit events with a spell (22.6%) had more than one 90-day spell (median 23 months between the first and the last), and the last one is the spell that led to the loss. In 578,932 of the 587,800 rows the delinquency status in the default month is 03; 8,268 enter the spell at 4 or more months past due (a gap in the monthly reports) and 600 at REO acquisition. Open for the curator (record's review).
+        - Rows: the files hold 646,307 credit events (zero-balance codes 02, 03, 09, 15) and 129,956 defects (code 96). Dropped: 40,004 credit events with a defect settlement (Actual Loss null); 7,353 credit events without any 90-day spell (7,347 short sales or charge-offs, code 03; no default month the holder would see); 1,722 with Actual Loss null and no defect settlement (the user guide leaves it null for loans disposed within the three months before the cutoff); 306 whose balance removed at disposition is under $1,000 (the loss is then mostly expenses on a balance already paid down); 9,122 defaulting after December 2022 (below). 587,800 rows remain.
+        - Target: `lgd` = Actual Loss / Zero Balance Removal UPB, the user guide's Actual Loss = (Zero Balance Removal UPB + Net Sale Proceeds) + Delinquent Accrued Interest + Expenses + MI Recoveries + Non-MI Recoveries (recoveries negative), which the components rebuild to the cent on all 19,681 disclosed losses of the sample files; modification costs are not in it. Kept as published, not clipped (Baesens et al. 2026 clip to [0, 1]): mean 0.481, median 0.449, 4.0% below 0 (gains), 0.6% exactly 0, 8.0% above 1, from -23.13 to 34.42; 1,205 rows lie outside [-2, 2], and in the newest windows they carry most of the squared error (70% in 2022). The removal UPB differs from the UPB in the default month by more than 1% on 4.1% of the rows. Scaling and clipping are open for the curator (record's review).
+        - Population, open for the curator (USE-5): of the 2,187,233 loans that ever reached 90 days past due, 600,188 ended in a credit event with Actual Loss, 39,802 in a credit event later found defective, 1,722 in a credit event whose loss is not yet disclosed, 56,672 in a defect, 796,278 prepaid, 177,887 were sold as reperforming loans (code 16, no loss disclosed), and 514,684 had no zero balance at the cutoff (cured and active, or still delinquent). The holder does not know at default which loans will cure, so a model trained here predicts the loss given a disposition with a credit event, not the loss given default.
+        - Newest default month kept: December 2022 (LAST_DEFAULT_MONTH). In the sample files of the same release, 12.5% of the defaults whose last spell began in 2022 were still 90 or more days past due at the cutoff, against 22% for 2023, 54% for 2024 and 96% for 2025; the resolved ones of those years lean to quick dispositions (the median time from default to disposition is 15 months for 2024 and 6 for 2025, against 17-25 months for 2017-2022; LEAK-24, SPLIT-9).
         - Time: `default_month` orders and splits the rows and is a feature (the holder knows it). `loss_known_month`, the zero-balance month plus the three-month disclosure lag (FAQ: "Loss information is populated after a 90-day lag based on the Zero Balance Date"), is a split input only (`label_known_on`): each train side holds only the defaults whose loss was disclosed before its window begins.
-        - Note: Freddie Mac updates a disposed loan's loss in later releases when trailing expenses or recoveries arrive (user guide, "Actual Loss": they "will be updated in subsequent data refreshes"), and 1,472 credit events lose their loss to a defect found later (56% of them more than 3 months after the disposition), so the newest losses may still move or drop out, and a model refit in the past saw the first-disclosed values; with one release at hand this cannot be sized.
+        - Note: Freddie Mac updates a disposed loan's loss in later releases when trailing expenses or recoveries arrive (user guide, "Actual Loss": they "will be updated in subsequent data refreshes"), and 40,004 credit events lose their loss to a defect found later (in the sample files, 56% of them more than 3 months after the disposition), so the newest losses may still move or drop out, and a model refit in the past saw the first-disclosed values; with one release at hand this cannot be sized.
         - Features at default: the current UPB, delinquency status, loan age, remaining months, current interest rate, non-interest-bearing (deferred) UPB, cumulative modification cost, the modification, step-rate, payment-deferral, disaster-delinquency, borrower-assistance-plan and MI-cancellation flags, the servicer name, and the estimated LTV (ELTV) from Freddie Mac's AVM.
-        - Recording breaks (`splits_feature_missing_in_test` for ELTV; open for the curator): ELTV is 999 (not available) on every monthly record up to March 2017 and filled from April 2017 (on 79% of the rows defaulting from then on), so it is missing on 94% of the rows and on 96% of the newest window's train side. The disaster-delinquency and borrower-assistance-plan flags are filled only from 2014 (user guide: "Only populated for January 2014 and following periods"); their empty values before January 2014 are "not recorded" and become missing (15,455 rows, 81%, all on train sides; LEAK-25), as the MI-cancellation 7 does before 2015. The MI-cancellation indicator is 7 (not applicable) on every record before 2015. The AVM is revised ("Enhancements to our Automated Valuation Model (AVM) may also impact the estimated value of a property over time"), so a past ELTV may be a later estimate (a possible `Features: Revised Later`).
+        - Recording breaks (`splits_feature_missing_in_test` for ELTV; open for the curator): ELTV is 999 (not available) on every monthly record up to March 2017 and filled from April 2017 (on 79% of the rows defaulting from then on), so it is missing on 94% of the rows and on 96% of the newest window's train side. The disaster-delinquency and borrower-assistance-plan flags are filled only from 2014 (user guide: "Only populated for January 2014 and following periods"); their empty values before January 2014 are "not recorded" and become missing (470,374 rows, 80%, all on train sides; LEAK-25), as the MI-cancellation 7 does before 2015. The MI-cancellation indicator is 7 (not applicable) on every record before 2015. The AVM is revised ("Enhancements to our Automated Valuation Model (AVM) may also impact the estimated value of a property over time"), so a past ELTV may be a later estimate (a possible `Features: Revised Later`).
         - Left out: the monthly DDLPI (filled on 0.1% of the monthly records before 2019 and at most 2.5% after; the months past due are in the delinquency status); the bankruptcy cramdown costs (filled only from October 2025, at the disposition).
-        - Features at origination: every field of the origination file but the loan id, the pre-HARP loan id (an identifier; the HARP indicator stays; 40 of the 1,871 HARP loans among the credit events and defects have their pre-HARP loan in the sample, none of those itself a credit event or defect), the maturity date (the first payment date plus the term less one month on every loan), the amortization type and the interest-only indicator (FRM and N on every loan) and VantageScore 4.0 (reported only for loans originated in 2026).
+        - Features at origination: every field of the origination file but the loan id, the pre-HARP loan id (an identifier; the HARP indicator stays; 25 of the 61,684 HARP loans among the credit events and defects have their pre-HARP loan among them too), the maturity date (the first payment date plus the term less one month on every loan), the amortization type and the interest-only indicator (FRM and N on every loan) and VantageScore 4.0 (reported only for loans originated in 2026).
         - Proxy missing values from the user guide's codes become missing (9999 credit scores, 999 LTV, CLTV, DTI, MI percentage and ELTV, 99 units and borrowers, 9, 99 and 7 category codes, postal code 000, delinquency XX), and the category codes become the user guide's words (CLEAN-12); an empty monthly flag means not modified, no deferral, no plan. Coding changes in the origination fields: LTVs above 105% appear only for HARP refinances from 2010 (the DTI of HARP loans is 999), counts of 3 or more borrowers only from 2018, and the property valuation method only from 2017 originations (7 before).
-        - Files left out: the full Standard Dataset (historical_data_YYYYQn.zip, the same fields for about 56 million loans; a larger version of the same task, for the curator), the Non-Standard Dataset (historical_data_excl_*, other products in another layout, last refreshed in release 30) and the CRT dashboards.
+        - Files left out: the sample files (sample_YYYY.zip, 50,000 loans per origination year; the task was first built on them: 19,141 rows, 97-220 in the 2020-2022 windows), the Non-Standard Dataset (historical_data_excl_*, other products in another layout, last refreshed in release 30) and the CRT dashboards.
         - Note: Baesens et al. 2026 (arXiv 2605.18147) use this release as LGD1 (16,002 loans, 20 features, LGD clipped to [0, 1], ranked on R²); their recipe is not public, so this is our own construction.
         - Note: the terms (version of 2025-11-03) allow internal and noncommercial research use and bar redistributing the data or derived products, so only this definition ships, built from each user's own download.
     """
@@ -474,14 +535,13 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         (the zero-balance month plus three months) before the window starts, the deployed model's own position
         (SPLIT-10); no further gap. The defaults of the last one to two years before a window therefore train only
         when they were disposed fast and cheaply: in the 2022 window the 2020-2021 defaults that train have a mean
-        LGD of 0.10, against 0.25 for the same default months read in 2026; such rows are 0.3% to 9.7% of each train
-        side. Nine consecutive years walking back from
-        2022, the newest year whose defaults are mostly resolved at the June 2026 cutoff (12.5% still open), the
-        count an IID split of these rows would get (SPLIT-15): 2014 to 2022 hold the end of the crisis wave, the
-        calm years and the COVID forbearance years 2020-2022 (most of whose 90-day defaults cured: 222 credit events
-        out of 11,867 loans whose last spell began in 2020). The newest windows hold few rows (97 to 220 for
-        2020-2022) and a lower mean LGD (0.24 to 0.28, against 0.49 on their train sides). An earlier window
-        (2013, 2012) would keep 74% and 64% of the rows before it but only about 50% and 36% with the label known. 13 defaults of 2013 or earlier
+        LGD of 0.14, against 0.28 for the same default months read in 2026; such rows are 0.3% to 9.6% of each train
+        side. Nine consecutive years walking back from 2022, the newest year whose defaults are mostly resolved at the
+        June 2026 cutoff (12.5% still open in the sample files), the count an IID split of these rows would get
+        (SPLIT-15): 2014 to 2022 hold the end of the crisis wave, the calm years and the COVID forbearance years
+        2020-2022. The windows hold 29,876 test rows (2014) down to 3,213 and 3,238 (2021, 2022), and the newest have
+        a lower mean LGD (0.27 to 0.29, against 0.49 on their train sides). An earlier window (2013, 2012) would keep
+        73% and 63% of the rows before it but only 49% and 35% with the label known. 411 defaults of 2013 or earlier
         whose loss was disclosed only after January 2022 train no window and are tested in none.
     """
     temporal = Temporal(
@@ -490,60 +550,56 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         label_known_on="loss_known_month",  # train only on losses disclosed before the window
     )
 
-    # The monthly performance files are too large for pandas (tens of millions of loan-months): `_prepare_raw_files`
-    # keeps, per vintage with polars, the records of the loans that ended in a credit event or a defect, and the first
-    # 90-day month and final outcome of every loan that reached 90 days past due.
+    # The monthly performance files are too large for pandas (about 350 GB unpacked, billions of loan-months):
+    # `_prepare_raw_files` unpacks one origination quarter at a time and keeps, with polars, the records of the loans
+    # that ended in a credit event or a defect, and the first 90-day month and final outcome of every loan that
+    # reached 90 days past due. The quarters run in parallel processes; each writes its two parts to `_parts/`, so an
+    # interrupted run resumes.
     prepared_raw_files = ("credit_event_loans.parquet", "default_outcomes.parquet")
 
     def _prepare_raw_files(self, raw_dir: Path) -> None:
-        import polars as pl
+        import os
+        import shutil
+        import zipfile
+        from multiprocessing import get_context
 
-        read = {"separator": "|", "has_header": False, "infer_schema": False}
-        loans, outcomes = [], []
-        for orig_path in sorted(raw_dir.glob("sample_orig_*.txt")):
-            vintage = orig_path.stem.removeprefix("sample_orig_")
-            # Release 48 files: 31 origination and 35 monthly fields on every line (earlier releases had fewer).
-            perf = pl.scan_csv(raw_dir / f"sample_perf_{vintage}.txt", new_columns=PERF_COLUMNS, **read)
-            status = pl.col("delinquency_status").str.strip_chars()
-            perf = perf.with_columns(
-                pl.when(status == "RA")
-                .then(REO_ACQUISITION)
-                .otherwise(status.cast(pl.Int32, strict=False))
-                .alias("dq"),
-                pl.col("zero_balance_code").str.strip_chars().cast(pl.Int32, strict=False),
-            )
-            final = perf.filter(pl.col("zero_balance_code").is_not_null()).collect(engine="streaming")
-            first_default = (
-                perf.filter(pl.col("dq") >= DEFAULT_MONTHS_PAST_DUE)
-                .group_by("loan_id", maintain_order=True)
-                .agg(pl.col("period").min().alias("first_default_period"))
-                .collect(engine="streaming")
-            )
-            outcomes.append(
-                first_default.join(
-                    final.select("loan_id", "zero_balance_code", "zero_balance_date"), on="loan_id", how="left"
-                )
-                .with_columns(pl.lit(vintage).alias("vintage"))
-                .to_pandas()
-            )
-            events = final.filter(pl.col("zero_balance_code").is_in([*CREDIT_EVENT_CODES, DEFECT_CODE]))
-            history = (
-                perf.join(events.lazy().select("loan_id"), on="loan_id", how="semi")
-                .select("loan_id", "zero_balance_code", "dq", *STATE_FIELDS)
-                .collect(engine="streaming")
-                .to_pandas()
-            )
-            state = default_state(history).drop(columns=["zero_balance_code", "dq"])
-            state = state.rename(columns={c: f"{c}_at_default" for c in STATE_FIELDS})
-            orig = pl.read_csv(orig_path, new_columns=ORIG_COLUMNS, **read).to_pandas()
-            outcome = events.select("loan_id", *OUTCOME_FIELDS).to_pandas()
-            loans.append(orig.merge(outcome, on="loan_id", how="inner").merge(state, on="loan_id", how="left"))
-        pd.concat(loans, ignore_index=True).sort_values("loan_id", kind="stable").to_parquet(
-            raw_dir / "credit_event_loans.parquet"
-        )
-        pd.concat(outcomes, ignore_index=True).sort_values("loan_id", kind="stable").to_parquet(
-            raw_dir / "default_outcomes.parquet"
-        )
+        parts = raw_dir / "_parts"
+        parts.mkdir(exist_ok=True)
+        quarters = [
+            (outer, inner)
+            for outer in sorted(raw_dir.glob("historical_data_[12][0-9][0-9][0-9].zip"))
+            for inner in sorted(zipfile.ZipFile(outer).namelist())
+        ]
+        if not quarters:
+            raise FileNotFoundError(f"no historical_data_YYYY.zip in {raw_dir}")
+        cpus = len(os.sched_getaffinity(0))
+        workers = max(1, min(len(quarters), cpus // 4))
+        # Forked workers take quarters from a queue (a forked process inherits `prepare_quarter`, which the loader's
+        # module name keeps from being pickled); polars starts its threads only in them, never in this process.
+        os.environ["POLARS_MAX_THREADS"] = str(max(1, cpus // workers))
+        context = get_context("fork")
+        tasks = context.Queue()
+        for task in [*quarters, *[None] * workers]:
+            tasks.put(task)
+
+        def work() -> None:
+            while (task := tasks.get()) is not None:
+                prepare_quarter(*task, parts)
+
+        processes = [context.Process(target=work) for _ in range(workers)]
+        for process in processes:
+            process.start()
+        for process in processes:
+            process.join()
+        failed = [process.exitcode for process in processes if process.exitcode != 0]
+        if failed:
+            raise RuntimeError(f"{len(failed)} of {workers} workers failed (their tracebacks are above)")
+        for name in self.prepared_raw_files:
+            stem = name.removesuffix(".parquet")
+            pd.concat(
+                [pd.read_parquet(f) for f in sorted(parts.glob(f"*_{stem}.parquet"))], ignore_index=True
+            ).sort_values("loan_id", kind="stable").to_parquet(raw_dir / name)
+        shutil.rmtree(parts)
 
     def _load_raw(self, raw_dir: Path) -> dict[str, pd.DataFrame]:
         return {

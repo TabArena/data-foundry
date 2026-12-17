@@ -1,5 +1,17 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-17, freddie_mac_single_family_lgd rebuilt on the full Standard Dataset (no container built)
+
+- Andrej's call on review issue 9 (B): the definition reads the 28 yearly zips of release 48
+  (`historical_data_1999.zip` to `historical_data_2026.zip`, 110 origination quarters, 43.65 GB) instead of the
+  sample files; `_prepare_raw_files` unpacks one quarter at a time in forked worker processes and keeps the same
+  filters. 587,800 credit events with a disclosed loss (19,141 before), the same 41 features and yearly windows
+  2014-2022, now with 3,213-29,876 test rows each and training sides of 61.1-96.8%. LightGBM over the nine windows:
+  RMSE 0.428 against 0.501 for the training mean (R² 0.22, five seeds); training from 2005 or 2008 instead of 1999
+  moves it by at most 0.0005. The open review issues are measured again on the full data; issue 3 now recommends
+  winsorising the target at [-1, 2] (1,205 rows outside [-2, 2] give 70% of the squared error in the 2022 window).
+  `dataset check`: 0 errors, the warning of issues 5 and 6.
+
 ## 2026-12-16, prosper_loan_data trains as deployed; freddie_mac_single_family_lgd built on the sample files (no container built)
 
 - `prosper_loan_data`, Andrej's horizon decision (review H, row F, the second answer's option c): the history runs
