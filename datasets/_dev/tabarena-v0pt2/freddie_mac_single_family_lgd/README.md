@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: freddie_mac_single_family_lgd
 container_format: 2
-checksum: v2:03325fd3b893d11d31fb76050407bed6a1b43fd79efd6e3072c6c7b1f95b8852
+checksum: v2:03c79062fabcd4bfe060bd142c5f6989e8b7a65e60f5daaa0a54fcb8a1f44c4d
 build: null
 build_stale: false
 raw_files:
@@ -59,7 +59,7 @@ task:
   group_time_on: null
   grouping: null
 splits:
-  n_repeats: 9
+  n_repeats: 3
   n_folds: 1
   random_state: 4267
   time_horizon: 1
@@ -93,31 +93,40 @@ splits:
     LGD of 0.13, against 0.27 for the same default months read in 2026; such rows
     are 0.3% to 9.6% of each train
 
-    side. Nine consecutive years walking back from 2022, the newest year whose defaults
-    are mostly resolved at the
+    side. Three windows, the count an IID split of these rows would get (SPLIT-33:
+    a train side of about 391,000
 
-    June 2026 cutoff (12.5% still open in the sample files), the count an IID split
-    of these rows would get
+    rows, over 250,000, gets one repeat of 3 folds; SPLIT-15), spread over the history
+    (Andrej, 2026-12-17):
 
-    (SPLIT-15): 2014 to 2022 hold the end of the crisis wave, the calm years and the
-    COVID forbearance years
+    2022, the newest year whose defaults are mostly resolved at the June 2026 cutoff
+    (12.5% still open in the
 
-    2020-2022. The windows hold 29,821 test rows (2014) down to 3,207 and 3,237 (2021,
-    2022), and the newest have
+    sample files) and the COVID forbearance years'' end; 2018, the calm years; 2014,
+    the end of the crisis wave
 
-    a lower mean LGD (0.26 to 0.28, against 0.49 on their train sides). An earlier
-    window (2013, 2012) would keep
+    and the oldest year whose train side keeps over half of the rows. They hold 29,821,
+    10,891 and 3,237 test
 
-    73% and 63% of the rows before it but only 49% and 35% with the label known. 411
-    defaults of 2013 or earlier
+    rows and train on 61.1%, 89.1% and 96.8% of the rows; mean LGD 0.47, 0.36 and
+    0.27 in test against 0.46,
 
-    whose loss was disclosed only after January 2022 train no window and are tested
-    in none.'
+    0.49 and 0.49 on their train sides. An earlier window (2013, 2012) would keep
+    73% and 63% of the rows before
+
+    it but only 49% and 35% with the label known. The default years 2015-2017 and
+    2019-2021 are tested in no
+
+    window and train the later ones once their losses are disclosed; 13,969 rows (2.4%),
+    defaults outside the test
+
+    years whose loss was disclosed only after January 2022, train no window and are
+    tested in none.'
   n_train:
     min: 358934
     max: 568339
   n_test:
-    min: 3207
+    min: 3237
     max: 29821
 bundle_checks:
   ok: true
@@ -142,7 +151,7 @@ decisions: []
 
 Regression of `lgd`, scored with `rmse` on temporal splits by `default_month`. 587,200 rows and 42 features. Source: Other (2026).
 
-Not built yet. The current definition gives checksum `v2:03325fd3b893d11d31fb76050407bed6a1b43fd79efd6e3072c6c7b1f95b8852`.
+Not built yet. The current definition gives checksum `v2:03c79062fabcd4bfe060bd142c5f6989e8b7a65e60f5daaa0a54fcb8a1f44c4d`.
 
 ## In brief
 
@@ -156,7 +165,7 @@ Not built yet. The current definition gives checksum `v2:03325fd3b893d11d31fb760
 
 **Known at prediction time.** The loan's terms and borrower at origination (credit score, LTV, debt-to-income, rate, purpose, property, state and area, seller) and its state in the default month: balance, age, rate, modification, deferral and assistance flags, servicer, from April 2017 Freddie Mac's estimated current LTV, and a current LTV updated with FHFA's house price index of the loan's ZIP area.
 
-**What the test data stands for.** Each of the default years 2014 to 2022, trained on the earlier defaults whose losses were disclosed when the year began.
+**What the test data stands for.** Each of the default years 2014, 2018 and 2022, trained on the earlier defaults whose losses were disclosed when the year began.
 
 **Our changes to the source.** We build the task from the monthly records: the default month and the loan's state then, the target as Actual Loss over the removal balance, winsorised to [-1, 2]; we add a current LTV from FHFA's house price index; loans repurchased for defects, loans whose default month is the REO acquisition and defaults too recent to be resolved are left out.
 
@@ -376,7 +385,7 @@ We start with the full Standard Dataset of Freddie Mac's Single-Family Loan-Leve
 
 ## Splits
 
-Expanding-window temporal splits: 9 test window(s) of 1 year, walking back from the newest data, newest first; train is all earlier data. Each train side keeps only the rows whose label was known (by `loss_known_month`) before its window starts. The test windows by `default_month`, as listed: 2022-01-01 to 2022-12-01 (3,237 test, 568,339 train rows); 2021-01-01 to 2021-12-01 (3,207 test, 562,741 train rows); 2020-01-01 to 2020-12-01 (6,878 test, 553,941 train rows); 2019-01-01 to 2019-12-01 (9,430 test, 539,383 train rows); 2018-01-01 to 2018-12-01 (10,891 test, 523,461 train rows); 2017-01-01 to 2017-12-01 (13,665 test, 500,396 train rows); 2016-01-01 to 2016-12-01 (17,430 test, 463,385 train rows); 2015-01-01 to 2015-12-01 (22,544 test, 415,583 train rows); 2014-01-01 to 2014-12-01 (29,821 test, 358,934 train rows).
+Expanding-window temporal splits: 3 test window(s) of 1 year, starting at 2022, 2018, 2014, newest first; train is all earlier data. Each train side keeps only the rows whose label was known (by `loss_known_month`) before its window starts. The test windows by `default_month`, as listed: 2022-01-01 to 2022-12-01 (3,237 test, 568,339 train rows); 2018-01-01 to 2018-12-01 (10,891 test, 523,461 train rows); 2014-01-01 to 2014-12-01 (29,821 test, 358,934 train rows).
 
 A credit-risk holder refits its LGD model once a year and estimates the loss of each loan that defaults in
 the next year, knowing the losses disclosed before the refit (PAN.when: after the panel; PAN.units: the same
@@ -387,29 +396,26 @@ none, for the curator's sign-off, SPLIT-12). Each train side keeps only the defa
 (SPLIT-10); no further gap. The defaults of the last one to two years before a window therefore train only
 when they were disposed fast and cheaply: in the 2022 window the 2020-2021 defaults that train have a mean
 LGD of 0.13, against 0.27 for the same default months read in 2026; such rows are 0.3% to 9.6% of each train
-side. Nine consecutive years walking back from 2022, the newest year whose defaults are mostly resolved at the
-June 2026 cutoff (12.5% still open in the sample files), the count an IID split of these rows would get
-(SPLIT-15): 2014 to 2022 hold the end of the crisis wave, the calm years and the COVID forbearance years
-2020-2022. The windows hold 29,821 test rows (2014) down to 3,207 and 3,237 (2021, 2022), and the newest have
-a lower mean LGD (0.26 to 0.28, against 0.49 on their train sides). An earlier window (2013, 2012) would keep
-73% and 63% of the rows before it but only 49% and 35% with the label known. 411 defaults of 2013 or earlier
-whose loss was disclosed only after January 2022 train no window and are tested in none.
+side. Three windows, the count an IID split of these rows would get (SPLIT-33: a train side of about 391,000
+rows, over 250,000, gets one repeat of 3 folds; SPLIT-15), spread over the history (Andrej, 2026-12-17):
+2022, the newest year whose defaults are mostly resolved at the June 2026 cutoff (12.5% still open in the
+sample files) and the COVID forbearance years' end; 2018, the calm years; 2014, the end of the crisis wave
+and the oldest year whose train side keeps over half of the rows. They hold 29,821, 10,891 and 3,237 test
+rows and train on 61.1%, 89.1% and 96.8% of the rows; mean LGD 0.47, 0.36 and 0.27 in test against 0.46,
+0.49 and 0.49 on their train sides. An earlier window (2013, 2012) would keep 73% and 63% of the rows before
+it but only 49% and 35% with the label known. The default years 2015-2017 and 2019-2021 are tested in no
+window and train the later ones once their losses are disclosed; 13,969 rows (2.4%), defaults outside the test
+years whose loss was disclosed only after January 2022, train no window and are tested in none.
 
-9 repeat(s) x 1 fold(s) with seed 4267; train 358,934 to 568,339 rows, test 3,207 to 29,821 rows. Prediction horizon: 1 years.
+3 repeat(s) x 1 fold(s) with seed 4267; train 358,934 to 568,339 rows, test 3,237 to 29,821 rows. Prediction horizon: 1 years.
 
 A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 568339 | 3237 | 1999-05-01 00:00:00 | 2021-08-01 00:00:00 | 2022-01-01 00:00:00 | 2022-12-01 00:00:00 |
-| 1 | 0 | 562741 | 3207 | 1999-05-01 00:00:00 | 2020-07-01 00:00:00 | 2021-01-01 00:00:00 | 2021-12-01 00:00:00 |
-| 2 | 0 | 553941 | 6878 | 1999-05-01 00:00:00 | 2019-08-01 00:00:00 | 2020-01-01 00:00:00 | 2020-12-01 00:00:00 |
-| 3 | 0 | 539383 | 9430 | 1999-05-01 00:00:00 | 2018-07-01 00:00:00 | 2019-01-01 00:00:00 | 2019-12-01 00:00:00 |
-| 4 | 0 | 523461 | 10891 | 1999-05-01 00:00:00 | 2017-08-01 00:00:00 | 2018-01-01 00:00:00 | 2018-12-01 00:00:00 |
-| 5 | 0 | 500396 | 13665 | 1999-05-01 00:00:00 | 2016-08-01 00:00:00 | 2017-01-01 00:00:00 | 2017-12-01 00:00:00 |
-| 6 | 0 | 463385 | 17430 | 1999-05-01 00:00:00 | 2015-08-01 00:00:00 | 2016-01-01 00:00:00 | 2016-12-01 00:00:00 |
-| 7 | 0 | 415583 | 22544 | 1999-05-01 00:00:00 | 2014-08-01 00:00:00 | 2015-01-01 00:00:00 | 2015-12-01 00:00:00 |
-| 8 | 0 | 358934 | 29821 | 1999-05-01 00:00:00 | 2013-08-01 00:00:00 | 2014-01-01 00:00:00 | 2014-12-01 00:00:00 |
+| 1 | 0 | 523461 | 10891 | 1999-05-01 00:00:00 | 2017-08-01 00:00:00 | 2018-01-01 00:00:00 | 2018-12-01 00:00:00 |
+| 2 | 0 | 358934 | 29821 | 1999-05-01 00:00:00 | 2013-08-01 00:00:00 | 2014-01-01 00:00:00 | 2014-12-01 00:00:00 |
 
 
 ### The test windows
@@ -419,22 +425,16 @@ Each test window against its train side, by statistics of the data, never of a m
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
 | 0 | Jan 2022 - Dec 2022 | 3237 | 0.968 | mean 0.2684, median 0.1325, p10 0.006205, p90 0.7898 | mean 0.4854, median 0.4562, p10 0.0347, p90 0.9484 | 9.43 | disaster_delinquency_at_default (9.43), borrower_assistance_plan_at_default (9.… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1304 |
-| 1 | Jan 2021 - Dec 2021 | 3207 | 0.958 | mean 0.2754, median 0.1093, p10 -0.02368, p90 0.8506 | mean 0.4869, median 0.4615, p10 0.0387, p90 0.9422 | 9.996 | disaster_delinquency_at_default (10.00), borrower_assistance_plan_at_default (9… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.0677 |
-| 2 | Jan 2020 - Dec 2020 | 6878 | 0.943 | mean 0.2597, median 0.1105, p10 0.0008832, p90 0.7391 | mean 0.4903, median 0.4624, p10 0.03406, p90 0.9541 | 10.22 | disaster_delinquency_at_default (10.22), borrower_assistance_plan_at_default (9… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.0869 |
-| 3 | Jan 2019 - Dec 2019 | 9430 | 0.919 | mean 0.3029, median 0.1684, p10 0.01032, p90 0.7909 | mean 0.4875, median 0.4619, p10 0.0372, p90 0.9406 | 9.667 | borrower_assistance_plan_at_default (9.67), disaster_delinquency_at_default (9.… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1984 |
-| 4 | Jan 2018 - Dec 2018 | 10891 | 0.891 | mean 0.3632, median 0.2515, p10 0.02189, p90 0.8796 | mean 0.4902, median 0.4637, p10 0.03726, p90 0.9417 | 10.138 | disaster_delinquency_at_default (10.14), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1189 |
-| 5 | Jan 2017 - Dec 2017 | 13665 | 0.852 | mean 0.3887, median 0.3093, p10 0.0262, p90 0.8789 | mean 0.4918, median 0.4678, p10 0.03583, p90 0.9473 | 10.88 | disaster_delinquency_at_default (10.88), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.0975 |
-| 6 | Jan 2016 - Dec 2016 | 17430 | 0.789 | mean 0.4216, median 0.3545, p10 0.02922, p90 0.9174 | mean 0.4871, median 0.4694, p10 0.03148, p90 0.9331 | 12.102 | borrower_assistance_plan_at_default (12.10), disaster_delinquency_at_default (1… | 5: n_units, original_loan_term, delinquency_status_at_default, ... | 0.0771 |
-| 7 | Jan 2015 - Dec 2015 | 22544 | 0.708 | mean 0.4464, median 0.3859, p10 0.04002, p90 0.9379 | mean 0.471, median 0.4544, p10 0.02343, p90 0.9056 | 14.64 | disaster_delinquency_at_default (14.64), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.0558 |
-| 8 | Jan 2014 - Dec 2014 | 29821 | 0.611 | mean 0.465, median 0.4107, p10 0.06724, p90 0.9315 | mean 0.4661, median 0.4501, p10 0.01894, p90 0.8969 | 18.419 | disaster_delinquency_at_default (18.42), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 1 |
+| 1 | Jan 2018 - Dec 2018 | 10891 | 0.891 | mean 0.3632, median 0.2515, p10 0.02189, p90 0.8796 | mean 0.4875, median 0.4644, p10 0.03476, p90 0.94 | 10.121 | disaster_delinquency_at_default (10.12), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 0.1189 |
+| 2 | Jan 2014 - Dec 2014 | 29821 | 0.611 | mean 0.4675, median 0.4118, p10 0.06842, p90 0.9344 | mean 0.4649, median 0.4526, p10 0.01824, p90 0.8853 | 18.419 | disaster_delinquency_at_default (18.42), borrower_assistance_plan_at_default (1… | 4: n_units, delinquency_status_at_default, non_interest_bearing_upb_at_default,… | 1 |
 
 ## Bundle checks
 
 0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 151 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
-- **info** `splits_rows_unused`: 411 row(s) (0.1%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
-- **info** `splits_feature_rare_rate_shift`: 9 feature(s) mostly one value whose other values become much rarer or more common in a test window: `first_time_homebuyer` (r0f0 9.60% of the train rows other than no, 21.87% of the test rows); `harp_indicator` (r0f0 8.31% of the train rows other than not relief refinance, 16.81% of the test rows); `non_interest_bearing_upb_at_default` (r0f0 1.68% of the train rows other than 0.0, 16.90% of the test rows); `cumulative_modification_cost_at_default` (r0f0 9.76% of the train rows other than 0.0, 23.32% of the test rows); `disaster_delinquency_at_default` (r0f0 1.22% of the train rows other than no, 23.94% of the test rows); and 4 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
+- **info** `splits_rows_unused`: 13,969 row(s) (2.4%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 8 feature(s) mostly one value whose other values become much rarer or more common in a test window: `first_time_homebuyer` (r0f0 9.60% of the train rows other than no, 21.87% of the test rows); `harp_indicator` (r0f0 8.31% of the train rows other than not relief refinance, 16.81% of the test rows); `non_interest_bearing_upb_at_default` (r0f0 1.68% of the train rows other than 0.0, 16.90% of the test rows); `cumulative_modification_cost_at_default` (r0f0 9.76% of the train rows other than 0.0, 23.32% of the test rows); `disaster_delinquency_at_default` (r0f0 1.22% of the train rows other than no, 23.94% of the test rows); and 3 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 

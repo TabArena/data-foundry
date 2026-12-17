@@ -444,8 +444,8 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         ),
         known_at_scoring="",
         split=(
-            "Each of the default years 2014 to 2022, trained on the earlier defaults whose losses were disclosed when "
-            "the year began."
+            "Each of the default years 2014, 2018 and 2022, trained on the earlier defaults whose losses were disclosed "
+            "when the year began."
         ),
         changes=(
             "We build the task from the monthly records: the default month and the loan's state then, the target as "
@@ -619,17 +619,20 @@ class FreddieMacSingleFamilyLgd(AbstractCuratedDataset):
         (SPLIT-10); no further gap. The defaults of the last one to two years before a window therefore train only
         when they were disposed fast and cheaply: in the 2022 window the 2020-2021 defaults that train have a mean
         LGD of 0.13, against 0.27 for the same default months read in 2026; such rows are 0.3% to 9.6% of each train
-        side. Nine consecutive years walking back from 2022, the newest year whose defaults are mostly resolved at the
-        June 2026 cutoff (12.5% still open in the sample files), the count an IID split of these rows would get
-        (SPLIT-15): 2014 to 2022 hold the end of the crisis wave, the calm years and the COVID forbearance years
-        2020-2022. The windows hold 29,821 test rows (2014) down to 3,207 and 3,237 (2021, 2022), and the newest have
-        a lower mean LGD (0.26 to 0.28, against 0.49 on their train sides). An earlier window (2013, 2012) would keep
-        73% and 63% of the rows before it but only 49% and 35% with the label known. 411 defaults of 2013 or earlier
-        whose loss was disclosed only after January 2022 train no window and are tested in none.
+        side. Three windows, the count an IID split of these rows would get (SPLIT-33: a train side of about 391,000
+        rows, over 250,000, gets one repeat of 3 folds; SPLIT-15), spread over the history (Andrej, 2026-12-17):
+        2022, the newest year whose defaults are mostly resolved at the June 2026 cutoff (12.5% still open in the
+        sample files) and the COVID forbearance years' end; 2018, the calm years; 2014, the end of the crisis wave
+        and the oldest year whose train side keeps over half of the rows. They hold 29,821, 10,891 and 3,237 test
+        rows and train on 61.1%, 89.1% and 96.8% of the rows; mean LGD 0.47, 0.36 and 0.27 in test against 0.46,
+        0.49 and 0.49 on their train sides. An earlier window (2013, 2012) would keep 73% and 63% of the rows before
+        it but only 49% and 35% with the label known. The default years 2015-2017 and 2019-2021 are tested in no
+        window and train the later ones once their losses are disclosed; 13,969 rows (2.4%), defaults outside the test
+        years whose loss was disclosed only after January 2022, train no window and are tested in none.
     """
     temporal = Temporal(
         on="default_month",
-        splits=TemporalSplits(window=1, unit="years", n_windows=9),
+        splits=TemporalSplits(window=1, unit="years", cutoffs=(2014, 2018, 2022)),
         label_known_on="loss_known_month",  # train only on losses disclosed before the window
     )
 

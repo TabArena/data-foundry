@@ -12,6 +12,10 @@
   by the default month; FHFA's `hpi_at_3zip.xlsx` and `hpi_at_state.csv` (2026Q3 release) are a new `part` source.
   LightGBM over the nine windows: RMSE 0.333 against 0.413 for the training mean (R² 0.25); the new input adds 0.0007.
   FHFA's revisions of past quarters are review issue 12. `dataset check`: 0 errors.
+- Later the same day, Andrej's change of the windows: three test years spread over the history, 2014, 2018 and 2022
+  (`cutoffs=(2014, 2018, 2022)`), the count SPLIT-33 gives an IID split of 587,200 rows (one repeat of 3 folds) instead
+  of the sample files' 9; 29,821, 10,891 and 3,237 test rows. LightGBM RMSE 0.349 against 0.406 (R² 0.16); on these
+  windows the HPI-updated LTV costs 0.003 (issue 12).
 
 ## 2026-12-17, freddie_mac_single_family_lgd rebuilt on the full Standard Dataset (no container built)
 
