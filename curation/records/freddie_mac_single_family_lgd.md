@@ -225,7 +225,8 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
    * **Problem:**
      - In the 2022 window, 48 of the 3,238 test rows (1.5%) lie outside [-2, 2] and give 70% of the training mean's squared error; over the nine windows such rows give a third of it (10% in 2014, 34-43% in 2018-2021), so the newest windows' RMSE ranks models mostly on a few dozen loans.
      - The target is kept as published, from -23.13 to 34.42: 4.0% of the rows are below 0 (sales above the balance), 8.0% above 1 (carry and disposition costs above the balance) and 1,205 outside [-2, 2]; the extreme rows are small balances (removal balance median $12,990 for |LGD| > 3).
-     - The rows outside [0, 1] give 63% of the training mean's squared error on average; Baesens et al. 2026 clip to [0, 1] (their LGD1). The balance at default as denominator (issue 7) leaves the tail as it is (-23.13 to 30.29, 1,156 rows outside [-2, 2]).
+     - The rows outside [0, 1] give 63% of the training mean's squared error on average; Baesens et al. 2026 clip to [0, 1] (their LGD1).
+     - The balance at default as denominator (issue 7) leaves the tail as it is (-23.13 to 30.29, 1,156 rows outside [-2, 2]).
    * **Experiments:** mean over the nine shipped windows, untuned LightGBM, one seed, RMSE (lower is better) on each target; skill = 1 − LightGBM RMSE / training-mean RMSE:
 
      | Target | Training-mean RMSE | LightGBM RMSE | R² | Skill | Squared error of the training mean from rows outside [-2, 2] |
