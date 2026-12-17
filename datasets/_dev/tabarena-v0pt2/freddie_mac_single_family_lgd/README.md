@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: freddie_mac_single_family_lgd
 container_format: 2
-checksum: v2:8d67ec4cdb85e5c6597b79233da5820916ca852724329d22eac811ddc7dcda0a
+checksum: v2:0b8b395a2ce6c2a8f02186b208a58d4b9583c476da33e64d4caddebff354b4f5
 build: null
 build_stale: false
 raw_files:
@@ -136,7 +136,7 @@ decisions: []
 
 Regression of `lgd`, scored with `rmse` on temporal splits by `default_month`. 587,800 rows and 41 features. Source: Other (2026).
 
-Not built yet. The current definition gives checksum `v2:8d67ec4cdb85e5c6597b79233da5820916ca852724329d22eac811ddc7dcda0a`.
+Not built yet. The current definition gives checksum `v2:0b8b395a2ce6c2a8f02186b208a58d4b9583c476da33e64d4caddebff354b4f5`.
 
 ## In brief
 
@@ -332,7 +332,7 @@ The first 5 of 587,800 rows of the final frame (the oldest rows: the frame is so
 
 ## Curation notes
 
-We start with the full Standard Dataset of Freddie Mac's Single-Family Loan-Level Dataset (release 48, performance cutoff June 2026): orig_YYYYQn.txt and perf_YYYYQn.txt for every origination quarter from 1999Q1 to 2026Q2, every fixed-rate loan Freddie Mac acquired (about 56 million), with every monthly record up to the loan's termination or the cutoff. 2,187,233 of them reached 90 days past due at least once.
+We start with the full Standard Dataset of Freddie Mac's Single-Family Loan-Level Dataset (release 48, performance cutoff June 2026): orig_YYYYQn.txt and perf_YYYYQn.txt for every origination quarter from 1999Q1 to 2026Q2, every fixed-rate loan Freddie Mac acquired (49,483,298 loans; the release's "approximately 56 million" counts the Non-Standard Dataset too), with every monthly record up to the loan's termination or the cutoff. 2,187,233 of them reached 90 days past due at least once.
 
 - Prediction point: the default month, the month a loan's last spell of 90 or more days past due begins before its disposition (delinquency status 03 or more). The holder of the credit risk then estimates the loss for reserves, capital and the pricing of risk transfer (user guide: the data is to "help investors build more accurate credit performance models in support of ongoing credit risk-sharing initiatives"). Nothing from the months between the default and the disposition is a feature (LEAK-10).
 - The default month is the start of the last spell: 144,015 of the 638,629 credit events with a spell (22.6%) had more than one 90-day spell (median 23 months between the first and the last), and the last one is the spell that led to the loss. In 578,932 of the 587,800 rows the delinquency status in the default month is 03; 8,268 enter the spell at 4 or more months past due (a gap in the monthly reports) and 600 at REO acquisition. Open for the curator (record's review).
