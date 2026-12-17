@@ -226,7 +226,6 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
      - In the 2022 window, 48 of the 3,238 test rows (1.5%) lie outside [-2, 2] and give 70% of the training mean's squared error; over the nine windows such rows give a third of it (10% in 2014, 34-43% in 2018-2021), so the newest windows' RMSE ranks models mostly on a few dozen loans.
      - The target is kept as published, from -23.13 to 34.42: 4.0% of the rows are below 0 (sales above the balance), 8.0% above 1 (carry and disposition costs above the balance) and 1,205 outside [-2, 2]; the extreme rows are small balances (removal balance median $12,990 for |LGD| > 3).
      - The rows outside [0, 1] give 63% of the training mean's squared error on average; Baesens et al. 2026 clip to [0, 1] (their LGD1).
-     - The balance at default as denominator (issue 7) leaves the tail as it is (-23.13 to 30.29, 1,156 rows outside [-2, 2]).
    * **Experiments:** mean over the nine shipped windows, untuned LightGBM, one seed, RMSE (lower is better) on each target; skill = 1 − LightGBM RMSE / training-mean RMSE:
 
      | Target | Training-mean RMSE | LightGBM RMSE | R² | Skill | Squared error of the training mean from rows outside [-2, 2] |
@@ -235,7 +234,7 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
      | Winsorised to [-1, 2] | 0.413 | 0.333 | 0.254 | 19% | 0 |
      | Clipped to [0, 1] | 0.339 | 0.261 | 0.246 | 23% | 0 |
 
-   * **Effect on the task:** clipping hides the losses above the balance, which a reserve most underestimates, and the gains on sale; keeping them lets a few rows weigh heavily in each window's score. Freddie Mac applies no cap, so no published cap is undone either way[^i3leak26].
+   * **Effect on the task:** the balance at default as denominator (issue 7) leaves the tail as it is (-23.13 to 30.29, 1,156 rows outside [-2, 2]); clipping hides the losses above the balance, which a reserve most underestimates, and the gains on sale; keeping them lets a few rows weigh heavily in each window's score. Freddie Mac applies no cap, so no published cap is undone either way[^i3leak26].
    * **Panel:** the domain practitioner, the advocate and the critic keep the raw values (reserves need the mean; the tails are real); the blind reviewer asks for a clip or a robust metric; the task gamer's training on [-1, 2] gained 0.003 on the sample files.
    * **Options:**
 
