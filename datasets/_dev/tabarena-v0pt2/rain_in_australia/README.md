@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: rain_in_australia
 container_format: 2
-checksum: v2:e943e7b661d7685f38923108b3b87efd1d9a6278758b94a476be98d0afb4cbf7
+checksum: v2:cda18ffa06d011e4b7207c4327ee1189d6730316189fb7955710ef586e5a9a99
 build:
-  uuid: 01a217fe-1c51-7ed2-ba2a-fb178121d6f9
-  checksum: v2:e943e7b661d7685f38923108b3b87efd1d9a6278758b94a476be98d0afb4cbf7
-  built_at: '2026-11-26T13:14:46+00:00'
-  path: rain_in_australia/01a217fe-1c51-7ed2-ba2a-fb178121d6f9
+  uuid: 01a27285-62b3-7d93-8c88-cce343630053
+  checksum: v2:cda18ffa06d011e4b7207c4327ee1189d6730316189fb7955710ef586e5a9a99
+  built_at: '2026-12-14T03:08:26+00:00'
+  path: rain_in_australia/01a27285-62b3-7d93-8c88-cce343630053
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -107,7 +107,15 @@ splits:
     missing far more often after it; training from 2017-03 gives ROC AUC 0.842 against
     0.847 with the full history
 
-    (on the 9 windows shipped until 2026-10-26), so the old years do no harm.'
+    (on the 9 windows shipped until 2026-10-26), so the old years do no harm.
+
+    Protocol: a station''s next-day row, which carries the label, is in the same test
+    window for 92.1% of the test
+
+    rows; each test row is predicted from the training rows and its own features only,
+    and no feature or model
+
+    step may use other test rows (CC 2026-11-27).'
   n_train:
     min: 137157
     max: 263940
@@ -121,7 +129,9 @@ bundle_checks:
   infos: []
   accepted:
     splits_feature_missing_in_test: 'Decided (Lennart, 2026-11-11): 12 station readings
-      missing in a test fortnight while a station''s instrument is offline (curation_comments).'
+      missing in a test fortnight while a station''s instrument is offline (curation_comments).
+      Three whole stations also stop reporting (Andrej, 2026-11-27): Katherine on
+      2019-03-22, Adelaide on 2020-07-30 and Newcastle on 2021-04-15.'
 decisions:
 - Ten columns of day D are recorded inside the label's window and replaced by their
   values of D-1
@@ -137,7 +147,7 @@ decisions:
 
 Binary classification of `RainTomorrow`, scored with `roc_auc` on temporal splits by `Date`. 264,562 rows and 165 features. Source: GOV Website (2026).
 
-Built as `01a217fe-1c51-7ed2-ba2a-fb178121d6f9` on 2026-11-26. See [Build](#build).
+Built as `01a27285-62b3-7d93-8c88-cce343630053` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -341,7 +351,8 @@ to 2026-01-30, with the target RainTomorrow.
 - Ordinal scales (2026-10-30, the curator's marks of 2026-10-31 and 2026-11-01, CLEAN-14): 3 columns are ordered
   categories in the order of the source's codebook (`ORDINAL_LEVELS`); 3 are calendar or compass cycles, in
   their usual order (the wrap is not shown); codes that mean unknown are missing (CLEAN-10).
-- Columns recorded on one side of a window only (Lennart, 2026-11-11): 12 station readings are missing in a test fortnight and recorded on its train side, as a station's instrument goes offline: Newcastle's rainfall and 9 am humidity (recorded on half the days or more only up to 2020), Sale's 9 am pressure (up to 2017), Launceston's 9 am pressure (up to 2013), and gaps of weeks at Coffs Harbour, Badgerys Creek, Mount Ginini, Nhil and Wagga Wagga. Kept: a deployed model meets the same outages.
+- Columns recorded on one side of a window only (Lennart, 2026-11-11): 12 station readings are missing in a test fortnight and recorded on its train side, as a station's instrument goes offline: Newcastle's rainfall and 9 am humidity (recorded on half the days or more only up to 2020), Sale's 9 am pressure (up to 2017), Launceston's 9 am pressure (up to 2013), and gaps of weeks at Coffs Harbour, Badgerys Creek, Mount Ginini, Nhil and Wagga Wagga. Kept: a deployed model meets the same outages. Three whole stations also stop reporting inside the evaluation period: Katherine on 2019-03-22, Adelaide on 2020-07-30 and Newcastle on 2021-04-15, so the stations reporting each year fall from 49 to 46, and their neighbour columns go empty in the later windows.
+- Potential leak, kept on purpose (an evaluation channel, Andrej, 2026-11-27): the label is whether the station's next-day row records more than 1 mm of rainfall (all 261,914 rows), and for 92.1% of the 16,484 test rows that next-day row is in the same test window. A model that reads each row on its own gains nothing, so the score is honest; a method that looks a station up on the next date, or a nearest-neighbour method over the test rows, reads about 92% of the labels. Protocol: each test row is predicted from the training rows and its own features only; no feature or model step may use other test rows, and a method that reads another test row of the same station is called out and not benchmarked.
 
 ## Splits
 
@@ -368,8 +379,13 @@ label of the last training day is read at 9 am on the first test day, before the
 has a break (no rows from 2016-01-27 to 2017-02-28), before every window, and Sunshine and Evaporation are
 missing far more often after it; training from 2017-03 gives ROC AUC 0.842 against 0.847 with the full history
 (on the 9 windows shipped until 2026-10-26), so the old years do no harm.
+Protocol: a station's next-day row, which carries the label, is in the same test window for 92.1% of the test
+rows; each test row is predicted from the training rows and its own features only, and no feature or model
+step may use other test rows (CC 2026-11-27).
 
 26 repeat(s) x 1 fold(s) with seed 4267; train 137,157 to 263,940 rows, test 606 to 669 rows. Prediction horizon: 14 days.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 <details>
 <summary>Show all 26 splits</summary>
@@ -408,36 +424,36 @@ missing far more often after it; training from 2017-03 gives ROC AUC 0.842 again
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows rain_in_australia`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows rain_in_australia`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2026 | 622 | 0.998 | Yes 13.3% (about 83) | Yes 22.0% (about 57,961) | 7.101 | Humidity9am_at_Albury (7.10), Pressure9am_at_NorfolkIsland (6.83), Humidity9am_… | 0 |
-| 1 | Sep 2025 - Oct 2025 | 640 | 0.979 | Yes 18.0% (about 115) | Yes 21.3% (about 55,159) | 5.933 | Rainfall_at_Newcastle (5.93), Humidity9am_at_Penrith (4.70), Humidity9am_at_New… | 0 |
-| 2 | Jun 2025 | 633 | 0.959 | Yes 20.7% (about 131) | Yes 21.8% (about 55,218) | 8.818 | Humidity9am_at_CoffsHarbour (8.82), Rainfall_at_Newcastle (6.09), Humidity9am_a… | 0 |
-| 3 | Feb 2025 | 625 | 0.94 | Yes 10.1% (about 63) | Yes 22.0% (about 54,723) | 6.178 | Rainfall_at_Newcastle (6.18), Humidity9am_at_Newcastle (4.85), Humidity9am_at_B… | 0 |
-| 4 | Oct 2024 - Nov 2024 | 623 | 0.921 | Yes 12.7% (about 79) | Yes 22.1% (about 53,941) | 6.385 | Rainfall_at_Newcastle (6.38), Humidity9am_at_Newcastle (4.98), Rainfall_at_Rich… | 0 |
-| 5 | Jul 2024 | 641 | 0.902 | Yes 30.6% (about 196) | Yes 22.2% (about 52,891) | 6.892 | Humidity9am_at_Moree (6.89), Rainfall_at_Newcastle (6.51), Humidity9am_at_Watso… | 0 |
-| 6 | Mar 2024 | 625 | 0.883 | Yes 17.0% (about 106) | Yes 21.8% (about 51,011) | 6.756 | Rainfall_at_Newcastle (6.76), Humidity9am_at_Newcastle (5.32), Humidity9am_at_W… | 0 |
-| 7 | Nov 2023 - Dec 2023 | 641 | 0.865 | Yes 24.6% (about 158) | Yes 22.5% (about 51,532) | 6.939 | Rainfall_at_Newcastle (6.94), Humidity9am_at_Newcastle (5.45), Pressure9am_at_N… | 0 |
-| 8 | Aug 2023 | 628 | 0.846 | Yes 21.2% (about 133) | Yes 21.7% (about 48,449) | 7.169 | Rainfall_at_Newcastle (7.17), Humidity9am_at_Newcastle (5.63), Pressure9am_at_C… | 0 |
-| 9 | Apr 2023 | 612 | 0.827 | Yes 26.1% (about 160) | Yes 21.6% (about 47,271) | 8.07 | Humidity9am_at_NorahHead (8.07), Rainfall_at_Newcastle (7.47), Humidity9am_at_N… | 0 |
-| 10 | Dec 2022 - Jan 2023 | 609 | 0.808 | Yes 18.9% (about 115) | Yes 22.1% (about 47,184) | 9.837 | Rainfall_at_BadgerysCreek (9.84), Rainfall_at_Newcastle (7.69), Humidity9am_at_… | 0 |
-| 11 | Sep 2022 | 615 | 0.789 | Yes 32.8% (about 202) | Yes 21.9% (about 45,783) | 7.889 | Rainfall_at_Newcastle (7.89), Humidity9am_at_MountGinini (7.05), Humidity9am_at… | 0 |
-| 12 | May 2022 | 617 | 0.77 | Yes 27.6% (about 170) | Yes 21.6% (about 43,970) | 8.23 | Rainfall_at_Newcastle (8.23), Humidity9am_at_MountGinini (7.25), Humidity9am_at… | 0 |
-| 13 | Jan 2022 - Feb 2022 | 606 | 0.751 | Yes 28.4% (about 172) | Yes 21.4% (about 42,613) | 8.551 | Rainfall_at_Newcastle (8.55), Humidity9am_at_Newcastle (6.78), Pressure9am_at_N… | 0 |
-| 14 | Oct 2021 | 617 | 0.733 | Yes 30.1% (about 186) | Yes 21.6% (about 41,970) | 9.01 | Rainfall_at_Newcastle (9.01), Rainfall_at_MountGinini (8.78), Humidity9am_at_Sa… | 0 |
-| 15 | Jun 2021 | 606 | 0.715 | Yes 29.9% (about 181) | Yes 21.6% (about 40,807) | 9.382 | Rainfall_at_Newcastle (9.38), Rainfall_at_MountGinini (9.25), Humidity9am_at_Ne… | 0 |
-| 16 | Feb 2021 - Mar 2021 | 635 | 0.696 | Yes 18.3% (about 116) | Yes 21.4% (about 39,444) | 6.428 | Pressure9am_at_Moree (6.43), Pressure9am_at_Sale (4.66), Pressure9am_at_Mildura… | 0 |
-| 17 | Oct 2020 - Nov 2020 | 627 | 0.677 | Yes 22.8% (about 143) | Yes 21.0% (about 37,636) | 4.927 | Pressure9am_at_Sale (4.93), Humidity9am_at_Moree (4.20), Humidity9am_at_Hobart … | 0 |
-| 18 | Jul 2020 | 664 | 0.657 | Yes 19.4% (about 129) | Yes 21.5% (about 37,389) | 6.716 | Humidity9am_at_WaggaWagga (6.72), Humidity9am_at_Dartmoor (6.18), Humidity9am_a… | 0 |
-| 19 | Mar 2020 - Apr 2020 | 656 | 0.638 | Yes 27.0% (about 177) | Yes 21.2% (about 35,767) | 5.406 | Pressure9am_at_Sale (5.41), Humidity9am_at_Penrith (4.90), Humidity9am_at_Launc… | 0 |
-| 20 | Nov 2019 - Dec 2019 | 663 | 0.618 | Yes 8.3% (about 55) | Yes 21.1% (about 34,524) | 5.591 | Pressure9am_at_Sale (5.59), Humidity9am_at_Canberra (5.14), Humidity9am_at_More… | 0 |
-| 21 | Aug 2019 | 660 | 0.598 | Yes 19.2% (about 127) | Yes 21.1% (about 33,396) | 5.789 | Pressure9am_at_Sale (5.79), Humidity9am_at_BadgerysCreek (5.02), Humidity9am_at… | 0 |
-| 22 | Apr 2019 - May 2019 | 652 | 0.578 | Yes 18.3% (about 119) | Yes 21.6% (about 33,039) | 10.031 | Rainfall_at_WaggaWagga (10.03), Pressure9am_at_Sale (6.20), Pressure9am_at_More… | 0 |
-| 23 | Dec 2018 - Jan 2019 | 655 | 0.558 | Yes 13.6% (about 89) | Yes 21.7% (about 31,988) | 9.852 | Rainfall_at_BadgerysCreek (9.85), Humidity9am_at_BadgerysCreek (8.82), Pressure… | 0 |
-| 24 | Sep 2018 | 669 | 0.538 | Yes 12.9% (about 86) | Yes 21.5% (about 30,680) | 7.244 | Humidity9am_at_Launceston (7.24), Pressure9am_at_Sale (6.95), Humidity9am_at_Co… | 0 |
-| 25 | May 2018 - Jun 2018 | 643 | 0.518 | Yes 17.1% (about 110) | Yes 21.7% (about 29,736) | 7.383 | Pressure9am_at_Sale (7.38), Pressure9am_at_Mildura (4.88), Pressure9am_at_Moree… | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jan 2026 | 622 | 0.998 | Yes 13.3% (about 83) | Yes 22.0% (about 57,961) | 7.101 | Humidity9am_at_Albury (7.10), Pressure9am_at_NorfolkIsland (6.83), Humidity9am_… |  | 0 |
+| 1 | Sep 2025 - Oct 2025 | 640 | 0.979 | Yes 18.0% (about 115) | Yes 21.3% (about 55,159) | 5.933 | Rainfall_at_Newcastle (5.93), Humidity9am_at_Penrith (4.70), Humidity9am_at_New… |  | 0 |
+| 2 | Jun 2025 | 633 | 0.959 | Yes 20.7% (about 131) | Yes 21.8% (about 55,218) | 8.818 | Humidity9am_at_CoffsHarbour (8.82), Rainfall_at_Newcastle (6.09), Humidity9am_a… |  | 0 |
+| 3 | Feb 2025 | 625 | 0.94 | Yes 10.1% (about 63) | Yes 22.0% (about 54,723) | 6.178 | Rainfall_at_Newcastle (6.18), Humidity9am_at_Newcastle (4.85), Humidity9am_at_B… |  | 0 |
+| 4 | Oct 2024 - Nov 2024 | 623 | 0.921 | Yes 12.7% (about 79) | Yes 22.1% (about 53,941) | 6.385 | Rainfall_at_Newcastle (6.38), Humidity9am_at_Newcastle (4.98), Rainfall_at_Rich… |  | 0 |
+| 5 | Jul 2024 | 641 | 0.902 | Yes 30.6% (about 196) | Yes 22.2% (about 52,891) | 6.892 | Humidity9am_at_Moree (6.89), Rainfall_at_Newcastle (6.51), Humidity9am_at_Watso… | 1: Rainfall_at_AliceSprings | 0 |
+| 6 | Mar 2024 | 625 | 0.883 | Yes 17.0% (about 106) | Yes 21.8% (about 51,011) | 6.756 | Rainfall_at_Newcastle (6.76), Humidity9am_at_Newcastle (5.32), Humidity9am_at_W… |  | 0 |
+| 7 | Nov 2023 - Dec 2023 | 641 | 0.865 | Yes 24.6% (about 158) | Yes 22.5% (about 51,532) | 6.939 | Rainfall_at_Newcastle (6.94), Humidity9am_at_Newcastle (5.45), Pressure9am_at_N… |  | 0 |
+| 8 | Aug 2023 | 628 | 0.846 | Yes 21.2% (about 133) | Yes 21.7% (about 48,449) | 7.169 | Rainfall_at_Newcastle (7.17), Humidity9am_at_Newcastle (5.63), Pressure9am_at_C… | 1: Rainfall_at_Uluru | 0 |
+| 9 | Apr 2023 | 612 | 0.827 | Yes 26.1% (about 160) | Yes 21.6% (about 47,271) | 8.07 | Humidity9am_at_NorahHead (8.07), Rainfall_at_Newcastle (7.47), Humidity9am_at_N… |  | 0 |
+| 10 | Dec 2022 - Jan 2023 | 609 | 0.808 | Yes 18.9% (about 115) | Yes 22.1% (about 47,184) | 9.837 | Rainfall_at_BadgerysCreek (9.84), Rainfall_at_Newcastle (7.69), Humidity9am_at_… | 1: Rainfall_at_AliceSprings | 0 |
+| 11 | Sep 2022 | 615 | 0.789 | Yes 32.8% (about 202) | Yes 21.9% (about 45,783) | 7.889 | Rainfall_at_Newcastle (7.89), Humidity9am_at_MountGinini (7.05), Humidity9am_at… | 2: Rainfall_at_AliceSprings, Rainfall_at_Uluru | 0 |
+| 12 | May 2022 | 617 | 0.77 | Yes 27.6% (about 170) | Yes 21.6% (about 43,970) | 8.23 | Rainfall_at_Newcastle (8.23), Humidity9am_at_MountGinini (7.25), Humidity9am_at… | 2: Rainfall_at_AliceSprings, Rainfall_at_Uluru | 0 |
+| 13 | Jan 2022 - Feb 2022 | 606 | 0.751 | Yes 28.4% (about 172) | Yes 21.4% (about 42,613) | 8.551 | Rainfall_at_Newcastle (8.55), Humidity9am_at_Newcastle (6.78), Pressure9am_at_N… | 2: Rainfall_at_AliceSprings, Rainfall_at_Uluru | 0 |
+| 14 | Oct 2021 | 617 | 0.733 | Yes 30.1% (about 186) | Yes 21.6% (about 41,970) | 9.01 | Rainfall_at_Newcastle (9.01), Rainfall_at_MountGinini (8.78), Humidity9am_at_Sa… | 2: Rainfall_at_AliceSprings, Rainfall_at_Uluru | 0 |
+| 15 | Jun 2021 | 606 | 0.715 | Yes 29.9% (about 181) | Yes 21.6% (about 40,807) | 9.382 | Rainfall_at_Newcastle (9.38), Rainfall_at_MountGinini (9.25), Humidity9am_at_Ne… | 1: Rainfall_at_AliceSprings | 0 |
+| 16 | Feb 2021 - Mar 2021 | 635 | 0.696 | Yes 18.3% (about 116) | Yes 21.4% (about 39,444) | 6.428 | Pressure9am_at_Moree (6.43), Pressure9am_at_Sale (4.66), Pressure9am_at_Mildura… | 2: Rainfall_at_AliceSprings, Rainfall_at_Uluru | 0 |
+| 17 | Oct 2020 - Nov 2020 | 627 | 0.677 | Yes 22.8% (about 143) | Yes 21.0% (about 37,636) | 4.927 | Pressure9am_at_Sale (4.93), Humidity9am_at_Moree (4.20), Humidity9am_at_Hobart … | 2: Rainfall_at_AliceSprings, Rainfall_at_Uluru | 0 |
+| 18 | Jul 2020 | 664 | 0.657 | Yes 19.4% (about 129) | Yes 21.5% (about 37,389) | 6.716 | Humidity9am_at_WaggaWagga (6.72), Humidity9am_at_Dartmoor (6.18), Humidity9am_a… | 2: Rainfall_at_AliceSprings, Rainfall_at_Uluru | 0 |
+| 19 | Mar 2020 - Apr 2020 | 656 | 0.638 | Yes 27.0% (about 177) | Yes 21.2% (about 35,767) | 5.406 | Pressure9am_at_Sale (5.41), Humidity9am_at_Penrith (4.90), Humidity9am_at_Launc… | 2: Rainfall_at_AliceSprings, Rainfall_at_Uluru | 0 |
+| 20 | Nov 2019 - Dec 2019 | 663 | 0.618 | Yes 8.3% (about 55) | Yes 21.1% (about 34,524) | 5.591 | Pressure9am_at_Sale (5.59), Humidity9am_at_Canberra (5.14), Humidity9am_at_More… | 1: Rainfall_at_Uluru | 0 |
+| 21 | Aug 2019 | 660 | 0.598 | Yes 19.2% (about 127) | Yes 21.1% (about 33,396) | 5.789 | Pressure9am_at_Sale (5.79), Humidity9am_at_BadgerysCreek (5.02), Humidity9am_at… | 2: Rainfall_at_AliceSprings, Rainfall_at_Uluru | 0 |
+| 22 | Apr 2019 - May 2019 | 652 | 0.578 | Yes 18.3% (about 119) | Yes 21.6% (about 33,039) | 10.031 | Rainfall_at_WaggaWagga (10.03), Pressure9am_at_Sale (6.20), Pressure9am_at_More… | 1: Rainfall_at_AliceSprings | 0 |
+| 23 | Dec 2018 - Jan 2019 | 655 | 0.558 | Yes 13.6% (about 89) | Yes 21.7% (about 31,988) | 9.852 | Rainfall_at_BadgerysCreek (9.85), Humidity9am_at_BadgerysCreek (8.82), Pressure… |  | 0 |
+| 24 | Sep 2018 | 669 | 0.538 | Yes 12.9% (about 86) | Yes 21.5% (about 30,680) | 7.244 | Humidity9am_at_Launceston (7.24), Pressure9am_at_Sale (6.95), Humidity9am_at_Co… |  | 0 |
+| 25 | May 2018 - Jun 2018 | 643 | 0.518 | Yes 17.1% (about 110) | Yes 21.7% (about 29,736) | 7.383 | Pressure9am_at_Sale (7.38), Pressure9am_at_Mildura (4.88), Pressure9am_at_Moree… | 1: Rainfall_at_Uluru | 0 |
 
 ## Decisions
 
@@ -515,12 +531,12 @@ Rainfall, Pressure9am and Humidity9am of the same day at every other location wh
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
 
-- `splits_feature_missing_in_test`: Decided (Lennart, 2026-11-11): 12 station readings missing in a test fortnight while a station's instrument is offline (curation_comments).
+- `splits_feature_missing_in_test`: Decided (Lennart, 2026-11-11): 12 station readings missing in a test fortnight while a station's instrument is offline (curation_comments). Three whole stations also stop reporting (Andrej, 2026-11-27): Katherine on 2019-03-22, Adelaide on 2020-07-30 and Newcastle on 2021-04-15.
 
 ## Data checks
 
@@ -718,10 +734,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fe-1c51-7ed2-ba2a-fb178121d6f9 |
-| checksum | v2:e943e7b661d7685f38923108b3b87efd1d9a6278758b94a476be98d0afb4cbf7 |
-| built_at | 2026-11-26T13:14:46+00:00 |
-| path | rain_in_australia/01a217fe-1c51-7ed2-ba2a-fb178121d6f9 |
+| uuid | 01a27285-62b3-7d93-8c88-cce343630053 |
+| checksum | v2:cda18ffa06d011e4b7207c4327ee1189d6730316189fb7955710ef586e5a9a99 |
+| built_at | 2026-12-14T03:08:26+00:00 |
+| path | rain_in_australia/01a27285-62b3-7d93-8c88-cce343630053 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

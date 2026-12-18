@@ -4,12 +4,12 @@ unique_name: allstate_claims_severity
 container_format: 2
 checksum: v2:aadc44958322597c26a47e9f83f58203048ebdc3ec6aebefb66417b9f8c7f4f8
 build:
-  uuid: 01a21800-3447-7ce7-aaf7-dc2a35d9566d
+  uuid: 01a2727d-a385-7990-8bb8-eae4d711135f
   checksum: v2:aadc44958322597c26a47e9f83f58203048ebdc3ec6aebefb66417b9f8c7f4f8
-  built_at: '2026-11-26T13:16:39+00:00'
-  path: allstate_claims_severity/01a21800-3447-7ce7-aaf7-dc2a35d9566d
+  built_at: '2026-12-14T02:59:29+00:00'
+  path: allstate_claims_severity/01a2727d-a385-7990-8bb8-eae4d711135f
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -68,7 +68,7 @@ decisions: []
 
 Regression of `loss`, scored with `mae` on IID splits. 188,317 rows and 130 features. Source: Kaggle (2016).
 
-Built as `01a21800-3447-7ce7-aaf7-dc2a35d9566d` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-a385-7990-8bb8-eae4d711135f` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -206,6 +206,8 @@ Repeated 3-fold cross-validation over the rows: 3 repeat(s) x 3 folds, 9 splits,
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 125,544 to 125,545 rows, test 62,772 to 62,773 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 125544 | 62773 |
@@ -220,7 +222,7 @@ Repeated 3-fold cross-validation over the rows: 3 repeat(s) x 3 folds, 9 splits,
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -404,10 +406,10 @@ Repeated 3-fold cross-validation over the rows: 3 repeat(s) x 3 folds, 9 splits,
 
 | field | value |
 |---|---|
-| uuid | 01a21800-3447-7ce7-aaf7-dc2a35d9566d |
+| uuid | 01a2727d-a385-7990-8bb8-eae4d711135f |
 | checksum | v2:aadc44958322597c26a47e9f83f58203048ebdc3ec6aebefb66417b9f8c7f4f8 |
-| built_at | 2026-11-26T13:16:39+00:00 |
-| path | allstate_claims_severity/01a21800-3447-7ce7-aaf7-dc2a35d9566d |
+| built_at | 2026-12-14T02:59:29+00:00 |
+| path | allstate_claims_severity/01a2727d-a385-7990-8bb8-eae4d711135f |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

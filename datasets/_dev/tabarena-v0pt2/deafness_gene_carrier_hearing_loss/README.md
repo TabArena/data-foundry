@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: deafness_gene_carrier_hearing_loss
 container_format: 2
 checksum: v2:0c2b005dc07cf5d6af645f387ca43aceaf100784bf60deb1f634c73650217755
-build: null
+build:
+  uuid: 01a2727e-20b7-7f3e-9c46-2cd513e79516
+  checksum: v2:0c2b005dc07cf5d6af645f387ca43aceaf100784bf60deb1f634c73650217755
+  built_at: '2026-12-14T02:59:58+00:00'
+  path: deafness_gene_carrier_hearing_loss/01a2727e-20b7-7f3e-9c46-2cd513e79516
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   Discovery Set.xlsx: 20c1fc58e174cef411d29192d9b2b4e8643ae2a404d03f350fd8ee9a02d84e37
@@ -101,7 +114,7 @@ decisions: []
 
 Binary classification of `HearingLoss`, scored with `roc_auc` on IID splits. 1,725 rows and 123 features. Source: Other (2021).
 
-Not built yet. The current definition gives checksum `v2:0c2b005dc07cf5d6af645f387ca43aceaf100784bf60deb1f634c73650217755`.
+Built as `01a2727e-20b7-7f3e-9c46-2cd513e79516` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -261,6 +274,8 @@ genotype, untuned models fall to ROC AUC 0.38-0.47, below the textbook rule (0.6
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 1,150 rows, test 575 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 30 splits</summary>
 
@@ -301,7 +316,7 @@ genotype, untuned models fall to ROC AUC 0.38-0.47, below the textbook rule (0.6
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -472,4 +487,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a2727e-20b7-7f3e-9c46-2cd513e79516 |
+| checksum | v2:0c2b005dc07cf5d6af645f387ca43aceaf100784bf60deb1f634c73650217755 |
+| built_at | 2026-12-14T02:59:58+00:00 |
+| path | deafness_gene_carrier_hearing_loss/01a2727e-20b7-7f3e-9c46-2cd513e79516 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -4,12 +4,12 @@ unique_name: spanish_motor_insurance_coverage_level_2022_2024
 container_format: 2
 checksum: v2:8e862e9f77e3dcaf788efd6f3e25bed616c0bf9dc6d92fdbcafbdbfd7025a2d9
 build:
-  uuid: 01a21800-2bd9-7b26-9020-b0efdd7a21fb
+  uuid: 01a27286-691b-76cd-a538-35ed8126fe06
   checksum: v2:8e862e9f77e3dcaf788efd6f3e25bed616c0bf9dc6d92fdbcafbdbfd7025a2d9
-  built_at: '2026-11-26T13:16:38+00:00'
-  path: spanish_motor_insurance_coverage_level_2022_2024/01a21800-2bd9-7b26-9020-b0efdd7a21fb
+  built_at: '2026-12-14T03:09:05+00:00'
+  path: spanish_motor_insurance_coverage_level_2022_2024/01a27286-691b-76cd-a538-35ed8126fe06
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -194,7 +194,7 @@ decisions:
 
 Regression of `log1p_incurred_per_exposure_year`, scored with `normalized_weighted_gini` on grouped splits by `insured_id`. 354,091 rows and 23 features. Source: Other (2026).
 
-Built as `01a21800-2bd9-7b26-9020-b0efdd7a21fb` on 2026-11-26. See [Build](#build).
+Built as `01a27286-691b-76cd-a538-35ed8126fe06` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -422,6 +422,8 @@ years or dates should get a temporal split. Shipped forced on the curator's call
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 235,823 to 236,294 rows, test 117,797 to 118,268 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 235823 | 118268 |
@@ -521,7 +523,7 @@ The premiums are earned pro rata: the earned total premium follows the time on r
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `groups_not_clustered`: Rows are no closer to their own group than chance (1.1% of nearest neighbours vs 0.0%), and the group explains no more of the label than shuffled groups (0.53 vs 0.52). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
 
@@ -641,10 +643,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-2bd9-7b26-9020-b0efdd7a21fb |
+| uuid | 01a27286-691b-76cd-a538-35ed8126fe06 |
 | checksum | v2:8e862e9f77e3dcaf788efd6f3e25bed616c0bf9dc6d92fdbcafbdbfd7025a2d9 |
-| built_at | 2026-11-26T13:16:38+00:00 |
-| path | spanish_motor_insurance_coverage_level_2022_2024/01a21800-2bd9-7b26-9020-b0efdd7a21fb |
+| built_at | 2026-12-14T03:09:05+00:00 |
+| path | spanish_motor_insurance_coverage_level_2022_2024/01a27286-691b-76cd-a538-35ed8126fe06 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

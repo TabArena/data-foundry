@@ -8,6 +8,7 @@ import pandas.testing as pdt
 import pydantic
 import pytest
 
+from data_foundry._parquet import WIDE_FOOTER
 from data_foundry.checks import verify_saved_container
 from data_foundry.curation_container import CuratedContainer, non_feature_columns
 from data_foundry.row_table import ROWS_FILE, SPLITS_TABLE_TYPE, splits_from_row_table, splits_to_row_table
@@ -124,6 +125,26 @@ def test_save_and_load_with_test_dataset(make_toy_objects, toy_test_dataset, tmp
     loaded = CuratedContainer.load(save_path, load_test_data=True)
     assert loaded.test_dataset is not None
     pdt.assert_frame_equal(loaded.test_dataset, toy_test_dataset)
+
+
+@pytest.mark.parametrize(("load_dataset", "load_test_data"), [(True, False), (False, True)])
+def test_load_reads_data_files_with_the_wide_footer_limit(
+    make_toy_objects, toy_test_dataset, tmp_path, monkeypatch, load_dataset, load_test_data
+):
+    # a frame of 473,035 columns stores a 109 MB schema in its footer, above pyarrow's default limit of 100 MB;
+    # a limit of one byte shows that both reads pass the shared limit on
+    df, dataset_metadata, task_metadata, splits_metadata = make_toy_objects
+    curated = CuratedContainer(
+        dataset=df,
+        test_dataset=toy_test_dataset,
+        dataset_metadata=dataset_metadata,
+        task_metadata=task_metadata,
+        experiment_metadata=splits_metadata,
+    )
+    save_path = curated.save(save_dir=tmp_path)
+    monkeypatch.setitem(WIDE_FOOTER, "thrift_string_size_limit", 1)
+    with pytest.raises(OSError, match="size limit"):
+        CuratedContainer.load(save_path, load_dataset=load_dataset, load_test_data=load_test_data)
 
 
 @pytest.mark.parametrize(

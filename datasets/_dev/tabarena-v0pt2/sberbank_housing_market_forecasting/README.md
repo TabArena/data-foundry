@@ -4,12 +4,12 @@ unique_name: sberbank_housing_market_forecasting
 container_format: 2
 checksum: v2:7a7d99420a9b7a80146738e44a08debb9b78439e475db65ac6fc67c6beed7c26
 build:
-  uuid: 01a21800-0ccc-7c5e-8046-df2c8f33cff1
+  uuid: 01a27286-0186-7607-8bea-e4122d0f450c
   checksum: v2:7a7d99420a9b7a80146738e44a08debb9b78439e475db65ac6fc67c6beed7c26
-  built_at: '2026-11-26T13:16:31+00:00'
-  path: sberbank_housing_market_forecasting/01a21800-0ccc-7c5e-8046-df2c8f33cff1
+  built_at: '2026-12-14T03:08:42+00:00'
+  path: sberbank_housing_market_forecasting/01a27286-0186-7607-8bea-e4122d0f450c
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -89,6 +89,7 @@ bundle_checks:
   infos:
   - dataset_duplicate_rows
   - dataset_conflicting_duplicate_rows
+  - splits_feature_rare_rate_shift
   accepted:
     splits_feature_missing_in_test: 'Decided (Lennart, 2026-11-11): three one-year
       lags of macro columns the source gives for some years only (curation_comments).'
@@ -105,7 +106,7 @@ decisions: []
 
 Regression of `price_doc`, scored with `rmse` on temporal splits by `timestamp`. 28,321 rows and 386 features. Source: Kaggle (2017).
 
-Built as `01a21800-0ccc-7c5e-8046-df2c8f33cff1` on 2026-11-26. See [Build](#build).
+Built as `01a27286-0186-7607-8bea-e4122d0f450c` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -280,6 +281,8 @@ back for their release delay.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 14,407 to 27,927 rows, test 394 to 1,583 rows. Prediction horizon: 1 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 27927 | 394 | 2011-08-20 00:00:00 | 2015-05-30 00:00:00 | 2015-06-01 00:00:00 | 2015-06-30 00:00:00 |
@@ -295,26 +298,27 @@ back for their release delay.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows sberbank_housing_market_forecasting`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows sberbank_housing_market_forecasting`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jun 2015 | 394 | 0.986 | mean 11.8, median 11.83, p10 11.33, p90 12.26 | mean 11.78, median 11.85, p10 11.3, p90 12.19 | 9.938 | sewerage_share_lag_1y (9.94), gdp_quart_growth_lag_1q (9.84), divorce_rate_lag_… | 0 |
-| 1 | Apr 2015 | 724 | 0.942 | mean 11.8, median 11.86, p10 11.3, p90 12.25 | mean 11.77, median 11.85, p10 11.29, p90 12.19 | 10.984 | sewerage_share_lag_1y (10.98), divorce_rate_lag_1y (10.88), marriages_per_1000_… | 0 |
-| 2 | Feb 2015 | 451 | 0.906 | mean 11.86, median 11.94, p10 11.35, p90 12.27 | mean 11.77, median 11.85, p10 11.3, p90 12.19 | 12.66 | sewerage_share_lag_1y (12.66), divorce_rate_lag_1y (12.55), incidence_populatio… | 0.0022 |
-| 3 | Dec 2014 | 1583 | 0.836 | mean 11.86, median 11.92, p10 11.4, p90 12.27 | mean 11.77, median 11.85, p10 11.29, p90 12.18 | 9.095 | oil_urals_lag_1m (9.09), rent_price_1room_eco_lag_1m (9.02), mortgage_growth_la… | 0.0019 |
-| 4 | Oct 2014 | 1044 | 0.758 | mean 11.79, median 11.84, p10 11.3, p90 12.22 | mean 11.76, median 11.85, p10 11.28, p90 12.17 | 8.807 | rent_price_1room_eco_lag_1m (8.81), gdp_quart_growth_lag_1q (8.77), deposits_gr… | 0 |
-| 5 | Aug 2014 | 771 | 0.694 | mean 11.82, median 11.89, p10 11.27, p90 12.23 | mean 11.76, median 11.84, p10 11.28, p90 12.17 | 10.132 | gdp_quart_growth_lag_1q (10.13), mortgage_rate_lag_1m (8.80), deposits_rate_lag… | 0.0013 |
-| 6 | Jun 2014 | 1179 | 0.628 | mean 11.8, median 11.85, p10 11.35, p90 12.19 | mean 11.75, median 11.84, p10 11.28, p90 12.17 | 9.269 | deposits_rate_lag_1m (9.27), rent_price_4+room_bus_lag_1m (9.04), rent_price_1r… | 0 |
-| 7 | Apr 2014 | 1214 | 0.548 | mean 11.83, median 11.89, p10 11.37, p90 12.22 | mean 11.74, median 11.83, p10 11.28, p90 12.15 | 9.334 | rent_price_1room_eco_lag_1m (9.33), deposits_rate_lag_1m (8.72), rent_price_2ro… | 0 |
-| 8 | Mar 2014 | 1117 | 0.509 | mean 11.79, median 11.85, p10 11.33, p90 12.2 | mean 11.73, median 11.83, p10 11.27, p90 12.15 | 9.667 | modern_education_share_lag_1y (9.67), old_education_build_share_lag_1y (9.67), … | 0.0018 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jun 2015 | 394 | 0.986 | mean 11.8, median 11.83, p10 11.33, p90 12.26 | mean 11.78, median 11.85, p10 11.3, p90 12.19 | 9.938 | sewerage_share_lag_1y (9.94), gdp_quart_growth_lag_1q (9.84), divorce_rate_lag_… | 15: school_education_centers_top_20_raion, university_top_20_raion, culture_obj… | 0 |
+| 1 | Apr 2015 | 724 | 0.942 | mean 11.8, median 11.86, p10 11.3, p90 12.25 | mean 11.77, median 11.85, p10 11.29, p90 12.19 | 10.984 | sewerage_share_lag_1y (10.98), divorce_rate_lag_1y (10.88), marriages_per_1000_… | 18: school_education_centers_top_20_raion, university_top_20_raion, culture_obj… | 0 |
+| 2 | Feb 2015 | 451 | 0.906 | mean 11.86, median 11.94, p10 11.35, p90 12.27 | mean 11.77, median 11.85, p10 11.3, p90 12.19 | 12.66 | sewerage_share_lag_1y (12.66), divorce_rate_lag_1y (12.55), incidence_populatio… | 18: school_education_centers_top_20_raion, university_top_20_raion, culture_obj… | 0.0022 |
+| 3 | Dec 2014 | 1583 | 0.836 | mean 11.86, median 11.92, p10 11.4, p90 12.27 | mean 11.77, median 11.85, p10 11.29, p90 12.18 | 9.095 | oil_urals_lag_1m (9.09), rent_price_1room_eco_lag_1m (9.02), mortgage_growth_la… | 18: school_education_centers_top_20_raion, university_top_20_raion, culture_obj… | 0.0019 |
+| 4 | Oct 2014 | 1044 | 0.758 | mean 11.79, median 11.84, p10 11.3, p90 12.22 | mean 11.76, median 11.85, p10 11.28, p90 12.17 | 8.807 | rent_price_1room_eco_lag_1m (8.81), gdp_quart_growth_lag_1q (8.77), deposits_gr… | 18: school_education_centers_top_20_raion, university_top_20_raion, culture_obj… | 0 |
+| 5 | Aug 2014 | 771 | 0.694 | mean 11.82, median 11.89, p10 11.27, p90 12.23 | mean 11.76, median 11.84, p10 11.28, p90 12.17 | 10.132 | gdp_quart_growth_lag_1q (10.13), mortgage_rate_lag_1m (8.80), deposits_rate_lag… | 18: school_education_centers_top_20_raion, university_top_20_raion, culture_obj… | 0.0013 |
+| 6 | Jun 2014 | 1179 | 0.628 | mean 11.8, median 11.85, p10 11.35, p90 12.19 | mean 11.75, median 11.84, p10 11.28, p90 12.17 | 9.269 | deposits_rate_lag_1m (9.27), rent_price_4+room_bus_lag_1m (9.04), rent_price_1r… | 18: school_education_centers_top_20_raion, university_top_20_raion, culture_obj… | 0 |
+| 7 | Apr 2014 | 1214 | 0.548 | mean 11.83, median 11.89, p10 11.37, p90 12.22 | mean 11.74, median 11.83, p10 11.28, p90 12.15 | 9.334 | rent_price_1room_eco_lag_1m (9.33), deposits_rate_lag_1m (8.72), rent_price_2ro… | 18: school_education_centers_top_20_raion, university_top_20_raion, culture_obj… | 0 |
+| 8 | Mar 2014 | 1117 | 0.509 | mean 11.79, median 11.85, p10 11.33, p90 12.2 | mean 11.73, median 11.83, p10 11.27, p90 12.15 | 9.101 | share_own_revenues_lag_1y (9.10), mortality_lag_1y (9.10), gas_share_lag_1y (9.… | 18: school_education_centers_top_20_raion, university_top_20_raion, culture_obj… | 0.0018 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 9 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 11 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+- **info** `splits_feature_rare_rate_shift`: 5 feature(s) mostly one value whose other values become much rarer or more common in a test window: `incineration_raion` (r0f0 8.32% of the train rows other than no, 3.81% of the test rows); `culture_objects_top_25` (r1f0 4.08% of the train rows other than no, 7.04% of the test rows); `culture_objects_top_25_raion` (r1f0 4.08% of the train rows other than 0.0, 7.04% of the test rows); `mosque_count_1500` (r1f0 3.82% of the train rows other than 0.0, 1.80% of the test rows); `leisure_count_500` (r7f0 4.64% of the train rows other than 0.0, 8.73% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -549,10 +553,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-0ccc-7c5e-8046-df2c8f33cff1 |
+| uuid | 01a27286-0186-7607-8bea-e4122d0f450c |
 | checksum | v2:7a7d99420a9b7a80146738e44a08debb9b78439e475db65ac6fc67c6beed7c26 |
-| built_at | 2026-11-26T13:16:31+00:00 |
-| path | sberbank_housing_market_forecasting/01a21800-0ccc-7c5e-8046-df2c8f33cff1 |
+| built_at | 2026-12-14T03:08:42+00:00 |
+| path | sberbank_housing_market_forecasting/01a27286-0186-7607-8bea-e4122d0f450c |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

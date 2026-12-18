@@ -4,12 +4,12 @@ unique_name: sf_permit_time
 container_format: 2
 checksum: v2:092052048c445a134bcfdda4adf8e5342bffe053a9786ff7233424e4b98e9edb
 build:
-  uuid: 01a218c6-0298-71e1-bd77-a05c2da9b4a7
+  uuid: 01a27286-6578-79ce-9296-53a5a1dd55b9
   checksum: v2:092052048c445a134bcfdda4adf8e5342bffe053a9786ff7233424e4b98e9edb
-  built_at: '2026-11-26T16:52:42+00:00'
-  path: sf_permit_time/01a218c6-0298-71e1-bd77-a05c2da9b4a7
+  built_at: '2026-12-14T03:09:04+00:00'
+  path: sf_permit_time/01a27286-6578-79ce-9296-53a5a1dd55b9
   data_foundry_version: 0.0.5
-  git_sha: 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -71,6 +71,7 @@ bundle_checks:
   infos:
   - dataset_conflicting_duplicate_rows
   - splits_rows_unused
+  - splits_feature_rare_rate_shift
   accepted:
     splits_dimensions_off_protocol: 'Eight windows against the nine an IID split of
       99,847 permits would get (SPLIT-33): with half-year windows and the six-month
@@ -91,7 +92,7 @@ decisions:
 
 Regression of `DaysToIssue`, scored with `rmsle` on temporal splits by `Filed Date`. 99,847 rows and 37 features. Source: GOV Website (2026).
 
-Built as `01a218c6-0298-71e1-bd77-a05c2da9b4a7` on 2026-11-26. See [Build](#build).
+Built as `01a27286-6578-79ce-9296-53a5a1dd55b9` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -245,6 +246,8 @@ A model refit at the start of each half-year predicts the days to issue of the p
 
 8 repeat(s) x 1 fold(s) with seed 4267; train 52,851 to 89,314 rows, test 3,758 to 6,878 rows. Prediction horizon: 6 months. Gap between train and test: 6 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 89314 | 4356 | 2015-01-02 09:19:47 | 2022-12-30 15:53:43 | 2023-07-03 07:45:23 | 2023-12-29 14:27:45 |
@@ -259,18 +262,18 @@ A model refit at the start of each half-year predicts the days to issue of the p
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows sf_permit_time`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows sf_permit_time`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jul 2023 - Dec 2023 | 4356 | 0.895 | mean 3.065, median 3.04, p10 0.7834, p90 5.4 | mean 3.305, median 3.293, p10 1.084, p90 5.653 | 0.1 | Existing Units (0.10), Proposed Units (0.10), neighborhoods_analysis_boundaries… | 0 |
-| 1 | Jan 2023 - Jun 2023 | 4707 | 0.848 | mean 2.984, median 2.839, p10 0.7483, p90 5.313 | mean 3.277, median 3.251, p10 1.068, p90 5.66 | 0.088 | Existing Units (0.09), neighborhoods_analysis_boundaries (0.08), Proposed Units… | 0.0011 |
-| 2 | Jul 2022 - Dec 2022 | 4704 | 0.799 | mean 3.395, median 3.333, p10 1.095, p90 5.758 | mean 3.293, median 3.292, p10 1.077, p90 5.652 | 0.047 | neighborhoods_analysis_boundaries (0.05), Existing Units (0.04), Proposed Units… | 0 |
-| 3 | Jan 2022 - Jun 2022 | 4745 | 0.752 | mean 3.259, median 3.176, p10 1.073, p90 5.676 | mean 3.281, median 3.257, p10 1.079, p90 5.635 | 0.097 | Proposed Units (0.10), Existing Units (0.09), neighborhoods_analysis_boundaries… | 0.0002 |
-| 4 | Jul 2021 - Dec 2021 | 4572 | 0.696 | mean 3.328, median 3.334, p10 1.104, p90 5.604 | mean 3.206, median 3.098, p10 1.039, p90 5.614 | 0.12 | Proposed Units (0.12), Existing Units (0.11), neighborhoods_analysis_boundaries… | 0 |
-| 5 | Jan 2021 - Jun 2021 | 5343 | 0.628 | mean 3.927, median 3.911, p10 2.083, p90 5.802 | mean 3.156, median 3.045, p10 1.014, p90 5.602 | 0.265 | Fire Only Permit (0.26), Estimated Cost (0.06), Proposed Construction Type Desc… | 0 |
-| 6 | Jul 2020 - Dec 2020 | 6878 | 0.588 | mean 3.811, median 3.871, p10 1.751, p90 5.605 | mean 3.14, median 3.039, p10 1.021, p90 5.579 | 0.222 | Fire Only Permit (0.22), Plansets (0.08), reroof (0.06) | 0 |
-| 7 | Jan 2020 - Jun 2020 | 3758 | 0.529 | mean 3.235, median 2.996, p10 0.6971, p90 5.842 | mean 3.139, median 3.009, p10 1.013, p90 5.595 | 0.413 | Plansets (0.41), reroof (0.16), Proposed Units (0.08) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jul 2023 - Dec 2023 | 4356 | 0.895 | mean 3.065, median 3.04, p10 0.7834, p90 5.4 | mean 3.305, median 3.293, p10 1.084, p90 5.653 | 0.1 | Existing Units (0.10), Proposed Units (0.10), neighborhoods_analysis_boundaries… | 1: Plansets | 0 |
+| 1 | Jan 2023 - Jun 2023 | 4707 | 0.848 | mean 2.984, median 2.839, p10 0.7483, p90 5.313 | mean 3.277, median 3.251, p10 1.068, p90 5.66 | 0.088 | Existing Units (0.09), neighborhoods_analysis_boundaries (0.08), Proposed Units… | 1: Plansets | 0.0011 |
+| 2 | Jul 2022 - Dec 2022 | 4704 | 0.799 | mean 3.395, median 3.333, p10 1.095, p90 5.758 | mean 3.293, median 3.292, p10 1.077, p90 5.652 | 0.047 | neighborhoods_analysis_boundaries (0.05), Existing Units (0.04), Proposed Units… | 1: Plansets | 0 |
+| 3 | Jan 2022 - Jun 2022 | 4745 | 0.752 | mean 3.259, median 3.176, p10 1.073, p90 5.676 | mean 3.281, median 3.257, p10 1.079, p90 5.635 | 0.097 | Proposed Units (0.10), Existing Units (0.09), neighborhoods_analysis_boundaries… | 1: Plansets | 0.0002 |
+| 4 | Jul 2021 - Dec 2021 | 4572 | 0.696 | mean 3.328, median 3.334, p10 1.104, p90 5.604 | mean 3.206, median 3.098, p10 1.039, p90 5.614 | 0.12 | Proposed Units (0.12), Existing Units (0.11), neighborhoods_analysis_boundaries… | 1: Plansets | 0 |
+| 5 | Jan 2021 - Jun 2021 | 5343 | 0.628 | mean 3.927, median 3.911, p10 2.083, p90 5.802 | mean 3.156, median 3.045, p10 1.014, p90 5.602 | 0.265 | Fire Only Permit (0.26), Estimated Cost (0.06), Proposed Construction Type Desc… | 1: Plansets | 0 |
+| 6 | Jul 2020 - Dec 2020 | 6878 | 0.588 | mean 3.811, median 3.871, p10 1.751, p90 5.605 | mean 3.14, median 3.039, p10 1.021, p90 5.579 | 0.222 | Fire Only Permit (0.22), reroof (0.06), Estimated Cost (0.05) | 1: Plansets | 0 |
+| 7 | Jan 2020 - Jun 2020 | 3758 | 0.529 | mean 3.235, median 2.996, p10 0.6971, p90 5.842 | mean 3.139, median 3.009, p10 1.013, p90 5.595 | 0.161 | reroof (0.16), Proposed Units (0.08), Estimated Cost (0.08) | 1: Plansets | 0 |
 
 ## Decisions
 
@@ -291,10 +294,11 @@ The days to issue are known only once a permit is issued, and many permits filed
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 18 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 - **info** `splits_rows_unused`: 193 row(s) (0.2%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `Plansets` (r0f0 9.80% of the train rows other than 2.0, 16.21% of the test rows); `DescriptionIsStandardPhrase` (r0f0 0.63% of the train rows other than False, 1.17% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -447,10 +451,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a218c6-0298-71e1-bd77-a05c2da9b4a7 |
+| uuid | 01a27286-6578-79ce-9296-53a5a1dd55b9 |
 | checksum | v2:092052048c445a134bcfdda4adf8e5342bffe053a9786ff7233424e4b98e9edb |
-| built_at | 2026-11-26T16:52:42+00:00 |
-| path | sf_permit_time/01a218c6-0298-71e1-bd77-a05c2da9b4a7 |
+| built_at | 2026-12-14T03:09:04+00:00 |
+| path | sf_permit_time/01a27286-6578-79ce-9296-53a5a1dd55b9 |
 | data_foundry_version | 0.0.5 |
-| git_sha | 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

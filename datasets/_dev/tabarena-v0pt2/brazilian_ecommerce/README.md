@@ -4,12 +4,12 @@ unique_name: brazilian_ecommerce
 container_format: 2
 checksum: v2:865b58e639e1cc8c5c8d987d75cb7380b82902802f3a5a17c3a65b2f335d3773
 build:
-  uuid: 01a218c5-cbe6-79b2-9ceb-919987cd2b8f
+  uuid: 01a2727d-cce9-7793-b4e1-4b83220d1153
   checksum: v2:865b58e639e1cc8c5c8d987d75cb7380b82902802f3a5a17c3a65b2f335d3773
-  built_at: '2026-11-26T16:52:27+00:00'
-  path: brazilian_ecommerce/01a218c5-cbe6-79b2-9ceb-919987cd2b8f
+  built_at: '2026-12-14T02:59:39+00:00'
+  path: brazilian_ecommerce/01a2727d-cce9-7793-b4e1-4b83220d1153
   data_foundry_version: 0.0.5
-  git_sha: 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -91,7 +91,7 @@ decisions:
 
 Regression of `log_delivery_days`, scored with `rmsle` on temporal splits by `order_purchase_timestamp`. 88,721 rows and 24 features. Source: Kaggle (2018).
 
-Built as `01a218c5-cbe6-79b2-9ceb-919987cd2b8f` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-cce9-7793-b4e1-4b83220d1153` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -241,6 +241,8 @@ A model refit at the start of each month predicts the delivery time of the order
 
 5 repeat(s) x 1 fold(s) with seed 4267; train 49,981 to 76,876 rows, test 5,828 to 6,913 rows. Prediction horizon: 1 months. Gap between train and test: 1 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 76876 | 5828 | 2016-09-15 12:16:38 | 2018-05-31 23:51:24 | 2018-07-01 00:25:07 | 2018-07-31 23:54:20 |
@@ -252,15 +254,15 @@ A model refit at the start of each month predicts the delivery time of the order
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows brazilian_ecommerce`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows brazilian_ecommerce`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jul 2018 | 5828 | 0.866 | mean 1.985, median 2.001, p10 1.14, p90 2.741 | mean 2.385, median 2.412, p10 1.538, p90 3.208 | 0.458 | estimated_delivery_days (0.46), seller_id (0.31), freight_value (0.29) | 0.1259 |
-| 1 | Jun 2018 | 5985 | 0.791 | mean 2.029, median 2.076, p10 1.161, p90 2.768 | mean 2.406, median 2.432, p10 1.577, p90 3.22 | 0.331 | freight_value (0.33), seller_id (0.27), estimated_delivery_days (0.26) | 0.1387 |
-| 2 | May 2018 | 6641 | 0.714 | mean 2.208, median 2.215, p10 1.264, p90 3.072 | mean 2.418, median 2.457, p10 1.603, p90 3.215 | 0.291 | freight_value (0.29), seller_id (0.28), seller_city (0.20) | 0.1427 |
-| 3 | Apr 2018 | 6670 | 0.635 | mean 2.221, median 2.234, p10 1.344, p90 3.069 | mean 2.398, median 2.424, p10 1.608, p90 3.171 | 0.29 | freight_value (0.29), seller_id (0.25), seller_city (0.14) | 0.1124 |
-| 4 | Mar 2018 | 6913 | 0.563 | mean 2.55, median 2.598, p10 1.568, p90 3.474 | mean 2.378, median 2.409, p10 1.592, p90 3.143 | 0.226 | seller_id (0.23), freight_value (0.19), estimated_delivery_days (0.18) | 0.0767 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jul 2018 | 5828 | 0.866 | mean 1.985, median 2.001, p10 1.14, p90 2.741 | mean 2.385, median 2.412, p10 1.538, p90 3.208 | 0.458 | estimated_delivery_days (0.46), seller_id (0.31), freight_value (0.29) | 2: n_items, n_products | 0.1259 |
+| 1 | Jun 2018 | 5985 | 0.791 | mean 2.029, median 2.076, p10 1.161, p90 2.768 | mean 2.406, median 2.432, p10 1.577, p90 3.22 | 0.331 | freight_value (0.33), seller_id (0.27), estimated_delivery_days (0.26) | 2: n_items, n_products | 0.1387 |
+| 2 | May 2018 | 6641 | 0.714 | mean 2.208, median 2.215, p10 1.264, p90 3.072 | mean 2.418, median 2.457, p10 1.603, p90 3.215 | 0.291 | freight_value (0.29), seller_id (0.28), seller_city (0.20) | 2: n_items, n_products | 0.1427 |
+| 3 | Apr 2018 | 6670 | 0.635 | mean 2.221, median 2.234, p10 1.344, p90 3.069 | mean 2.398, median 2.424, p10 1.608, p90 3.171 | 0.29 | freight_value (0.29), seller_id (0.25), seller_city (0.14) | 2: n_items, n_products | 0.1124 |
+| 4 | Mar 2018 | 6913 | 0.563 | mean 2.55, median 2.598, p10 1.568, p90 3.474 | mean 2.378, median 2.409, p10 1.592, p90 3.143 | 0.226 | seller_id (0.23), freight_value (0.19), estimated_delivery_days (0.18) | 2: n_items, n_products | 0.0767 |
 
 ## Decisions
 
@@ -289,7 +291,7 @@ At the start of a window many orders of the last month are still in transit, and
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 29 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 - **info** `splits_rows_unused`: 4 row(s) (0.0%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
@@ -422,10 +424,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a218c5-cbe6-79b2-9ceb-919987cd2b8f |
+| uuid | 01a2727d-cce9-7793-b4e1-4b83220d1153 |
 | checksum | v2:865b58e639e1cc8c5c8d987d75cb7380b82902802f3a5a17c3a65b2f335d3773 |
-| built_at | 2026-11-26T16:52:27+00:00 |
-| path | brazilian_ecommerce/01a218c5-cbe6-79b2-9ceb-919987cd2b8f |
+| built_at | 2026-12-14T02:59:39+00:00 |
+| path | brazilian_ecommerce/01a2727d-cce9-7793-b4e1-4b83220d1153 |
 | data_foundry_version | 0.0.5 |
-| git_sha | 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

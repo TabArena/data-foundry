@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: ames_housing
 container_format: 2
-checksum: v2:bc581d789f1c7a7273743c1f4edc959b97b71350c7abe978d946a1ecb0ebd5b2
+checksum: v2:c4c7ea8f52dbab91d0cedfc1c2f8bb61f12dcfdfb108f83258a344d3e20b1f72
 build:
-  uuid: 01a218c5-c1ba-7052-8431-2fb172b4b8d7
-  checksum: v2:bc581d789f1c7a7273743c1f4edc959b97b71350c7abe978d946a1ecb0ebd5b2
-  built_at: '2026-11-26T16:52:25+00:00'
-  path: ames_housing/01a218c5-c1ba-7052-8431-2fb172b4b8d7
+  uuid: 01a2727d-92ec-7195-8067-0390f3cd73c3
+  checksum: v2:c4c7ea8f52dbab91d0cedfc1c2f8bb61f12dcfdfb108f83258a344d3e20b1f72
+  built_at: '2026-12-14T02:59:24+00:00'
+  path: ames_housing/01a2727d-92ec-7195-8067-0390f3cd73c3
   data_foundry_version: 0.0.5
-  git_sha: 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -79,15 +79,17 @@ bundle_checks:
   - dataset_conflicting_duplicate_rows
   accepted:
     splits_dimensions_off_protocol: 'Thirteen windows against the 30 an IID split
-      of 2,837 sales would get (SPLIT-33): a fourteenth two-month window (March-April
-      2008) would train on 47% of the sales, below the floor of half the data, and
-      monthly windows would hold only 19 to 109 sales. The splits comment names the
-      target, the count reached and what stops more (SPLIT-15; Lennart, 2026-11-26).'
+      of 2,837 sales would get (SPLIT-33): the next five two-month windows, March-April
+      2008 back to July-August 2007, would train on 46.8% down to 33.6% of the sales,
+      below the floor of half the data, and monthly windows would hold only 19 to
+      109 sales. The splits comment names the target, the count reached and what stops
+      more (SPLIT-15; Lennart, 2026-11-26). Every window kept clears both floors;
+      the curator keeps the 13 and the exception stays untaken (Andrej, 2026-11-27).'
 decisions:
 - 'Sales of July 2010 dropped: the extract cut the month'
 - Two-month test windows
 - The 3 partial sales over 4,000 sq ft dropped, the 2 market sales kept
-- Sales whose price is not a market value dropped
+- Sales that are not an ordinary sale of the house dropped
 ---
 
 # ames_housing
@@ -96,23 +98,23 @@ decisions:
 
 Regression of `log_SalePrice`, scored with `rmse` on temporal splits by `Month Sold`. 2,837 rows and 78 features. Source: Other (2011).
 
-Built as `01a218c5-c1ba-7052-8431-2fb172b4b8d7` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-92ec-7195-8067-0390f3cd73c3` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
-**Question.** What price will a house in Ames, Iowa sell for?
+**Question.** What price will a house in Ames, Iowa sell for, given the type and condition of its sale?
 
-**Use case.** For example, the city assessor of Ames values residential properties from recent sales: a model refit every two months, as new sales arrive, estimates what each house would sell for from its record.
+**Use case.** For example, a valuation model refit every two months, as new sales arrive, estimates the price a house sells for, given the type and condition of the sale (a foreclosure, a short sale or a house not yet finished among them), from the assessor's record of the property.
 
-**One row.** One sale of residential property in Ames, Iowa, January 2006 to June 2010, from the city assessor's office, at market value (2,837 sales).
+**One row.** One sale of residential property in Ames, Iowa, January 2006 to June 2010, from the city assessor's office, without sales between family members, allocations of linked properties and purchases of adjoining land (2,837 sales).
 
-**Predicted.** The sale price in US dollars, on a log scale.
+**Predicted.** The price of the sale in US dollars, on a log scale, as recorded: foreclosures, short sales and sales of unfinished new houses are included at the price they reached.
 
 **Known at prediction time.** The assessor's record of the property (neighbourhood, lot, building type, areas, rooms, quality and condition grades, year built and remodelled, basement, garage) and the sale's month, type and condition.
 
 **What the test data stands for.** Each test window is two calendar months, 13 windows from May-June 2008 to May-June 2010; training is every earlier sale.
 
-**Our changes to the source.** We use De Cock's full file instead of the Kaggle competition's random half, split by sale month instead of at random, drop the sales whose price is not this house's market value (sales between family members, allocations, adjoining land, and his three partial sales of very large new houses), and write out the text codes.
+**Our changes to the source.** We use De Cock's full file instead of the Kaggle competition's random half, split by sale month instead of at random, drop the sales that are not an ordinary sale of this house (sales between family members, allocations, adjoining land, and his three partial sales of very large new houses), and write out the text codes.
 
 > **Use case fit: direct (the rows, features and split mirror the use case).** The assessor's file of about 2010 describes the house at the sale: no remodel year postdates its sale except one new house (2008, sold 2007), set to missing. Whether a grade was revised after the sale cannot be checked. The windows follow time. De Cock kept only the latest sale of a home sold twice, so the older months miss about 100 sales.
 
@@ -222,7 +224,7 @@ The first 5 of 2,837 rows of the final frame (the oldest rows: the frame is sort
 
 We start with AmesHousing.txt, the data file of De Cock (2011): 2,930 sales of residential property in Ames, Iowa, January 2006 to July 2010, from the Ames City Assessor's Office.
 
-- Prediction point: a house sells, and a valuation model refit every two months on all earlier sales predicts its price from the assessor's record of the property and the sale's type and condition.
+- Prediction point: a house sells, and a valuation model refit every two months on all earlier sales predicts the price of that recorded transaction from the assessor's record of the property and the sale's type and condition (Andrej, 2026-11-27). The sale's condition is also the row filter for the three non-ordinary codes below, so the field both screens rows and feeds the model, as on house_sales; foreclosures and short sales stay with their condition as a feature.
 - Source: we use this file rather than the Kaggle competition (OpenML 42165; its record house_prices_nominal is now a `Duplicate` of this one, CC 2026-10-26), whose 1,460 labelled rows it holds: twice the labelled rows, values as published.
 - Anomaly: De Cock kept only the latest sale of a home sold more than once (p. 4), so the older months miss about 100 sales.
 - We drop the 8 sales of July 2010: the extract cut the month (decision table).
@@ -234,7 +236,7 @@ We start with AmesHousing.txt, the data file of De Cock (2011): 2,930 sales of r
 - The 23 nominal and 21 text-coded ordinal variables are categorical; the rest is numeric. The text codes of the 43 other than `MS SubClass` become the documentation's labels too (`TA` "Typical/Average", `GLQ` "Good Living Quarters", `Gtl` "Gentle slope"; CLEAN-12, CC 2026-10-26), with five codes the file spells unlike the documentation matched by hand and the documentation's typos corrected (`CODE_LABELS`). The 21 graded columns stay unordered categories (CLEAN-14). Total and part areas are kept as published.
 - The target is the natural log of `SalePrice`, renamed to `log_SalePrice`, the scale the competition scored on.
 - CLEAN-11 as amended (Lennart, 2026-10-21: a row whose target the source names as not the task's quantity may leave, with the source's words): we drop De Cock's three "true outliers" (p. 4), partial sales of new houses over 4,000 sq ft that "likely don't represent actual market values" ($28-$40 per sq ft against a median of $150 for partial sales), and keep his two other houses over 4,000 sq ft (decision table). The three would only train, yet without them the task probe's linear model goes from RMSE 0.125 to 0.119 (13 windows). It was the third drop of target-outlier rows, after mercedes_benz_greener_manufacturing and qsar_tid_11, and prompted that amendment. With the non-market sales below, the drop rests on USE-5 as well.
-- USE-5 (CC 2026-10-26): we drop the 82 sales whose price is not this house's market value by the file's `Sale Condition`: 46 between family members (`Family`), 24 allocations of two linked properties with separate deeds, such as a condo and its garage unit (`Alloca`), and 12 purchases of adjoining land (`AdjLand`) (DataDocumentation.txt). The assessor values a house at its market value, and assessors' sales-ratio studies leave such sales out (IAAO standards). house_sales drops its related-party sales and its sales of several parcels on the same reasons (CC 2026-10-22 and 2026-10-26). 34 of them were test rows, where they carried large errors (RMSE 0.291 for Family and 0.228 for Alloca against 0.095 for normal sales, 500-tree LightGBM, 3 seeds, 13 windows). Foreclosures and short sales (`Abnorml`, 190) are sales on the market and stay (decision table).
+- USE-5 (CC 2026-10-26): we drop the 82 sales that are not an ordinary sale of this house by the file's `Sale Condition`: 46 between family members (`Family`), 24 allocations of two linked properties with separate deeds, such as a condo and its garage unit (`Alloca`), and 12 purchases of adjoining land (`AdjLand`) (DataDocumentation.txt). The target is the price of the recorded transaction, as on house_sales, which drops its related-party sales and its sales of several parcels the same way (CC 2026-10-22 and 2026-10-26). The standard the first version cited for this (assessors' sales-ratio studies) does not support the line: it forbids forced sales for model calibration, which stay, and forbids excluding adjoining-owner sales for that reason alone; the 12 adjoining-land sales sell above the model, not below (mean residual +0.057, none below -0.3), so the drop of those 12 rests on the curator's call, kept on 2026-11-27, and not on the standard. The family and allocation sales are the ones that carried the large errors. 34 of them were test rows, where they carried large errors (RMSE 0.291 for Family and 0.228 for Alloca against 0.095 for normal sales, 500-tree LightGBM, 3 seeds, 13 windows). Foreclosures and short sales (`Abnorml`, 190) are sales on the market and stay (decision table).
 - The records describe the house at the sale: no house built two or more years before its sale has a remodel year after it. One new house (built 2007, sold in June 2007) shows a remodel in 2008, a value from after the sale, and one house shows a remodel in 2001 before it was built in 2002, impossible by the documentation; both remodel years become missing. Whether the grades were revised after a sale cannot be checked from the file.
 - Anomaly: `Year Remod/Add` starts at 1950: 337 of the 629 houses built before 1950 show 1950, where the documentation gives the construction year for no remodel. Kept as recorded.
 - No duplicate rows. Two pairs of neighbouring parcels share every feature and sold in one month at different prices; kept.
@@ -255,6 +257,8 @@ Expanding-window temporal splits: 13 test window(s) of 2 months, walking back fr
 A price model refit every two months predicts the sales of the next two months: 13 test windows of two calendar months, from May-June 2010 back to May-June 2008, newest first, each trained on all earlier sales. The windows stop where the training side would fall below half of the rows (a March-April 2008 window would train on 47% of them). An IID task of this size would get 10 x 3 splits; monthly windows would hold 19-109 sales, so we use two months (46-187 sales per window). Sales reach the file with a delay: the extract's last full month, June 2010, holds 82 sales against 97-112 in the Junes of 2006-2009, about 78% of a usual June. Its 73 normal sales show no price selection (mean residual -0.001 of a 500-tree LightGBM), and June 2010 is only ever tested, never trained on. A one-month gap changes LightGBM's RMSE by +0.0004 to +0.0010 and a two-month gap by +0.0016 to +0.0026 (500-tree LightGBM, 3 seeds, 13 windows), within noise. Exception to SPLIT-10 (2026-10-26, Lennart): no gap. The only visible recording shortfall is the extract's last month, and its normal sales show no price selection; sales are dated by month, so the smallest possible gap is a whole month, longer than the delay. The windows train on every recorded sale before them, as a valuation model refit each month on all earlier sales would (P4).
 
 13 repeat(s) x 1 fold(s) with seed 4267; train 1,421 to 2,679 rows, test 46 to 187 rows. Prediction horizon: 2 months.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 <details>
 <summary>Show all 13 splits</summary>
@@ -280,23 +284,23 @@ A price model refit every two months predicts the sales of the next two months: 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ames_housing`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ames_housing`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | May 2010 - Jun 2010 | 158 | 0.944 | mean 11.98, median 11.94, p10 11.51, p90 12.51 | mean 12.03, median 12, p10 11.58, p90 12.56 | 0.291 | Neighborhood (0.29), Condition 1 (0.18), Foundation (0.11) | 0 |
-| 1 | Mar 2010 - Apr 2010 | 119 | 0.902 | mean 11.99, median 11.98, p10 11.55, p90 12.47 | mean 12.03, median 12, p10 11.58, p90 12.56 | 0.285 | Neighborhood (0.29), Kitchen Qual (0.19), Lot Shape (0.17) | 0 |
-| 2 | Jan 2010 - Feb 2010 | 51 | 0.884 | mean 12.01, median 11.98, p10 11.54, p90 12.46 | mean 12.03, median 12, p10 11.59, p90 12.56 | 0.51 | Neighborhood (0.51), MS SubClass (0.48), Exterior 2nd (0.47) | 0.0196 |
-| 3 | Nov 2009 - Dec 2009 | 57 | 0.864 | mean 11.92, median 11.94, p10 11.42, p90 12.47 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.695 | MS SubClass (0.70), Neighborhood (0.52), Garage Area (0.32) | 0 |
-| 4 | Sep 2009 - Oct 2009 | 96 | 0.83 | mean 12.01, median 11.95, p10 11.54, p90 12.55 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.446 | Neighborhood (0.45), MS SubClass (0.30), Exterior 2nd (0.26) | 0 |
-| 5 | Jul 2009 - Aug 2009 | 170 | 0.771 | mean 12.05, median 11.99, p10 11.61, p90 12.56 | mean 12.03, median 12.01, p10 11.59, p90 12.57 | 0.247 | Neighborhood (0.25), Condition 1 (0.23), MS SubClass (0.15) | 0 |
-| 6 | May 2009 - Jun 2009 | 170 | 0.711 | mean 12.03, median 12.03, p10 11.56, p90 12.51 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.274 | Neighborhood (0.27), Exterior 2nd (0.18), Sale Type (0.17) | 0 |
-| 7 | Mar 2009 - Apr 2009 | 90 | 0.679 | mean 12.02, median 12.03, p10 11.6, p90 12.52 | mean 12.03, median 12, p10 11.59, p90 12.58 | 0.833 | Sale Type (0.83), Sale Condition (0.75), Neighborhood (0.51) | 0 |
-| 8 | Jan 2009 - Feb 2009 | 46 | 0.663 | mean 12.06, median 12.08, p10 11.53, p90 12.6 | mean 12.03, median 12, p10 11.59, p90 12.57 | 1.147 | Neighborhood (1.15), MS SubClass (0.43), Exterior 2nd (0.41) | 0.0217 |
-| 9 | Nov 2008 - Dec 2008 | 59 | 0.642 | mean 12.03, median 12, p10 11.59, p90 12.46 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.693 | Neighborhood (0.69), MS SubClass (0.65), Year Remod/Add (0.49) | 0 |
-| 10 | Sep 2008 - Oct 2008 | 64 | 0.619 | mean 12, median 11.97, p10 11.58, p90 12.51 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.735 | Neighborhood (0.74), Exterior 2nd (0.49), Exterior 1st (0.38) | 0 |
-| 11 | Jul 2008 - Aug 2008 | 149 | 0.567 | mean 12.05, median 12.09, p10 11.49, p90 12.6 | mean 12.03, median 12, p10 11.6, p90 12.57 | 0.188 | Year Built (0.19), Sale Type (0.18), Year Remod/Add (0.16) | 0.0067 |
-| 12 | May 2008 - Jun 2008 | 187 | 0.501 | mean 12.04, median 12, p10 11.63, p90 12.58 | mean 12.03, median 11.99, p10 11.59, p90 12.56 | 0.336 | Sale Type (0.34), Neighborhood (0.26), Sale Condition (0.22) | 0.016 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | May 2010 - Jun 2010 | 158 | 0.944 | mean 11.98, median 11.94, p10 11.51, p90 12.51 | mean 12.03, median 12, p10 11.58, p90 12.56 | 0.291 | Neighborhood (0.29), Condition 1 (0.18), Foundation (0.11) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0 |
+| 1 | Mar 2010 - Apr 2010 | 119 | 0.902 | mean 11.99, median 11.98, p10 11.55, p90 12.47 | mean 12.03, median 12, p10 11.58, p90 12.56 | 0.285 | Neighborhood (0.29), Kitchen Qual (0.19), Lot Shape (0.17) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0 |
+| 2 | Jan 2010 - Feb 2010 | 51 | 0.884 | mean 12.01, median 11.98, p10 11.54, p90 12.46 | mean 12.03, median 12, p10 11.59, p90 12.56 | 0.51 | Neighborhood (0.51), MS SubClass (0.48), Exterior 2nd (0.47) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0.0196 |
+| 3 | Nov 2009 - Dec 2009 | 57 | 0.864 | mean 11.92, median 11.94, p10 11.42, p90 12.47 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.695 | MS SubClass (0.70), Neighborhood (0.52), Garage Area (0.32) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0 |
+| 4 | Sep 2009 - Oct 2009 | 96 | 0.83 | mean 12.01, median 11.95, p10 11.54, p90 12.55 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.446 | Neighborhood (0.45), MS SubClass (0.30), Exterior 2nd (0.26) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0 |
+| 5 | Jul 2009 - Aug 2009 | 170 | 0.771 | mean 12.05, median 11.99, p10 11.61, p90 12.56 | mean 12.03, median 12.01, p10 11.59, p90 12.57 | 0.247 | Neighborhood (0.25), Condition 1 (0.23), MS SubClass (0.15) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0 |
+| 6 | May 2009 - Jun 2009 | 170 | 0.711 | mean 12.03, median 12.03, p10 11.56, p90 12.51 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.274 | Neighborhood (0.27), Exterior 2nd (0.18), Sale Type (0.17) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0 |
+| 7 | Mar 2009 - Apr 2009 | 90 | 0.679 | mean 12.02, median 12.03, p10 11.6, p90 12.52 | mean 12.03, median 12, p10 11.59, p90 12.58 | 0.833 | Sale Type (0.83), Sale Condition (0.75), Neighborhood (0.51) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0 |
+| 8 | Jan 2009 - Feb 2009 | 46 | 0.663 | mean 12.06, median 12.08, p10 11.53, p90 12.6 | mean 12.03, median 12, p10 11.59, p90 12.57 | 1.147 | Neighborhood (1.15), MS SubClass (0.43), Exterior 2nd (0.41) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0.0217 |
+| 9 | Nov 2008 - Dec 2008 | 59 | 0.642 | mean 12.03, median 12, p10 11.59, p90 12.46 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.693 | Neighborhood (0.69), MS SubClass (0.65), Year Remod/Add (0.49) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0 |
+| 10 | Sep 2008 - Oct 2008 | 64 | 0.619 | mean 12, median 11.97, p10 11.58, p90 12.51 | mean 12.03, median 12, p10 11.59, p90 12.57 | 0.735 | Neighborhood (0.74), Exterior 2nd (0.49), Exterior 1st (0.38) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0 |
+| 11 | Jul 2008 - Aug 2008 | 149 | 0.567 | mean 12.05, median 12.09, p10 11.49, p90 12.6 | mean 12.03, median 12, p10 11.6, p90 12.57 | 0.188 | Year Built (0.19), Sale Type (0.18), Year Remod/Add (0.16) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0.0067 |
+| 12 | May 2008 - Jun 2008 | 187 | 0.501 | mean 12.04, median 12, p10 11.63, p90 12.58 | mean 12.03, median 11.99, p10 11.59, p90 12.56 | 0.336 | Sale Type (0.34), Neighborhood (0.26), Sale Condition (0.22) | 7: Low Qual Fin SF, Bsmt Half Bath, Kitchen AbvGr, ... | 0.016 |
 
 ## Decisions
 
@@ -334,9 +338,9 @@ De Cock (p. 4) names the five houses over 4,000 sq ft: three are "true outliers 
 | 4676 | Edwards | 2007 | 10 | Partial | 184750 | 39.5 | False |
 | 5642 | Edwards | 2008 | 1 | Partial | 160000 | 28.4 | False |
 
-### 4. Sales whose price is not a market value dropped
+### 4. Sales that are not an ordinary sale of the house dropped
 
-The assessor values a house at its market value. Sales between family members, allocations of two linked properties with separate deeds and purchases of adjoining land are not market sales of this house (DataDocumentation.txt) and are dropped; foreclosures and short sales (Abnorml) are sold on the market and stay. All sales before the July 2010 cut, by Sale Condition.
+Sales between family members, allocations of two linked properties with separate deeds and purchases of adjoining land (DataDocumentation.txt) are not ordinary sales of this house and are dropped, by the curator's call; foreclosures and short sales (Abnorml) are recorded transactions and stay, their condition a feature. All sales before the July 2010 cut, by Sale Condition.
 
 | Sale Condition | sales | in_test_windows | median_price | median_price_per_sq_ft | kept |
 |---|---|---|---|---|---|
@@ -349,13 +353,13 @@ The assessor values a house at its market value. Sales between family members, a
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 2 row(s) (0.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 
 Accepted on purpose:
 
-- `splits_dimensions_off_protocol`: Thirteen windows against the 30 an IID split of 2,837 sales would get (SPLIT-33): a fourteenth two-month window (March-April 2008) would train on 47% of the sales, below the floor of half the data, and monthly windows would hold only 19 to 109 sales. The splits comment names the target, the count reached and what stops more (SPLIT-15; Lennart, 2026-11-26).
+- `splits_dimensions_off_protocol`: Thirteen windows against the 30 an IID split of 2,837 sales would get (SPLIT-33): the next five two-month windows, March-April 2008 back to July-August 2007, would train on 46.8% down to 33.6% of the sales, below the floor of half the data, and monthly windows would hold only 19 to 109 sales. The splits comment names the target, the count reached and what stops more (SPLIT-15; Lennart, 2026-11-26). Every window kept clears both floors; the curator keeps the 13 and the exception stays untaken (Andrej, 2026-11-27).
 
 ## Data checks
 
@@ -555,10 +559,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a218c5-c1ba-7052-8431-2fb172b4b8d7 |
-| checksum | v2:bc581d789f1c7a7273743c1f4edc959b97b71350c7abe978d946a1ecb0ebd5b2 |
-| built_at | 2026-11-26T16:52:25+00:00 |
-| path | ames_housing/01a218c5-c1ba-7052-8431-2fb172b4b8d7 |
+| uuid | 01a2727d-92ec-7195-8067-0390f3cd73c3 |
+| checksum | v2:c4c7ea8f52dbab91d0cedfc1c2f8bb61f12dcfdfb108f83258a344d3e20b1f72 |
+| built_at | 2026-12-14T02:59:24+00:00 |
+| path | ames_housing/01a2727d-92ec-7195-8067-0390f3cd73c3 |
 | data_foundry_version | 0.0.5 |
-| git_sha | 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

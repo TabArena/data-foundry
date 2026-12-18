@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: danish_ed_triage_30day_mortality
 container_format: 2
 checksum: v2:9d1547bd27ccaac450c287f4427837f06036128c3e9858bb6fe57947ea273d1c
-build: null
+build:
+  uuid: 01a27692-e3bc-74cf-92f2-19d66a5ec6a0
+  checksum: v2:9d1547bd27ccaac450c287f4427837f06036128c3e9858bb6fe57947ea273d1c
+  built_at: '2026-12-14T22:01:07+00:00'
+  path: danish_ed_triage_30day_mortality/01a27692-e3bc-74cf-92f2-19d66a5ec6a0
+  data_foundry_version: 0.0.5
+  git_sha: 740c5653a0e5519511b944ccd624f89652ce1712
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 data:
   n_rows: 11471
@@ -98,7 +111,7 @@ decisions:
 
 Binary classification of `death_within_30_days`, scored with `log_loss` on IID splits. 11,471 rows and 16 features. Source: Other (2017).
 
-Not built yet. The current definition gives checksum `v2:9d1547bd27ccaac450c287f4427837f06036128c3e9858bb6fe57947ea273d1c`.
+Built as `01a27692-e3bc-74cf-92f2-19d66a5ec6a0` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -393,4 +406,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a27692-e3bc-74cf-92f2-19d66a5ec6a0 |
+| checksum | v2:9d1547bd27ccaac450c287f4427837f06036128c3e9858bb6fe57947ea273d1c |
+| built_at | 2026-12-14T22:01:07+00:00 |
+| path | danish_ed_triage_30day_mortality/01a27692-e3bc-74cf-92f2-19d66a5ec6a0 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 740c5653a0e5519511b944ccd624f89652ce1712 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

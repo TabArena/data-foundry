@@ -4,12 +4,12 @@ unique_name: lung_cancer_epithelial_genexp
 container_format: 2
 checksum: v2:086bfe607fcb3795ab40c0f3cc35d6596f8e9abe3eb6a9402d91339dd83965d9
 build:
-  uuid: 01a217fe-3143-7d8b-b224-200a8d708916
+  uuid: 01a27282-ff32-7ec0-811e-cd1c201300f9
   checksum: v2:086bfe607fcb3795ab40c0f3cc35d6596f8e9abe3eb6a9402d91339dd83965d9
-  built_at: '2026-11-26T13:14:48+00:00'
-  path: lung_cancer_epithelial_genexp/01a217fe-3143-7d8b-b224-200a8d708916
+  built_at: '2026-12-14T03:05:41+00:00'
+  path: lung_cancer_epithelial_genexp/01a27282-ff32-7ec0-811e-cd1c201300f9
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -112,7 +112,7 @@ decisions: []
 
 Binary classification of `DiagnosedCancer`, scored with `roc_auc` on grouped splits by `scan_period`. 163 rows and 22,223 features. Source: GOV Website (2006).
 
-Built as `01a217fe-3143-7d8b-b224-200a8d708916` on 2026-11-26. See [Build](#build).
+Built as `01a27282-ff32-7ec0-811e-cd1c201300f9` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -257,6 +257,8 @@ random folds scored 0.05 to 0.14 ROC AUC higher than held-out periods at equal t
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 108 to 109 rows, test 54 to 55 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -359,7 +361,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -552,10 +554,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fe-3143-7d8b-b224-200a8d708916 |
+| uuid | 01a27282-ff32-7ec0-811e-cd1c201300f9 |
 | checksum | v2:086bfe607fcb3795ab40c0f3cc35d6596f8e9abe3eb6a9402d91339dd83965d9 |
-| built_at | 2026-11-26T13:14:48+00:00 |
-| path | lung_cancer_epithelial_genexp/01a217fe-3143-7d8b-b224-200a8d708916 |
+| built_at | 2026-12-14T03:05:41+00:00 |
+| path | lung_cancer_epithelial_genexp/01a27282-ff32-7ec0-811e-cd1c201300f9 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

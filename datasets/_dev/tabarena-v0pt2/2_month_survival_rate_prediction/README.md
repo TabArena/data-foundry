@@ -4,12 +4,12 @@ unique_name: 2_month_survival_rate_prediction
 container_format: 2
 checksum: v2:18a194021fd95d57ced68c0645ef469e54aa7b3f926eee75ab2f726fa5993b00
 build:
-  uuid: 01a21800-a9c4-7d44-b598-691b6d7fc366
+  uuid: 01a2727d-9491-7b80-8a5e-5db7cfd2708e
   checksum: v2:18a194021fd95d57ced68c0645ef469e54aa7b3f926eee75ab2f726fa5993b00
-  built_at: '2026-11-26T13:17:07+00:00'
-  path: 2_month_survival_rate_prediction/01a21800-a9c4-7d44-b598-691b6d7fc366
+  built_at: '2026-12-14T02:59:24+00:00'
+  path: 2_month_survival_rate_prediction/01a2727d-9491-7b80-8a5e-5db7cfd2708e
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -125,7 +125,7 @@ decisions:
 
 Binary classification of `death_within_2_months`, scored with `roc_auc` on temporal splits by `entry_date`. 8,967 rows and 22 features. Source: Other (2003).
 
-Built as `01a21800-a9c4-7d44-b598-691b6d7fc366` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-9491-7b80-8a5e-5db7cfd2708e` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -323,6 +323,8 @@ Until 2026-11-19 the split was random patients (`ForcedIIDFromTemporal`).
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 5,029 to 7,369 rows, test 1,099 to 1,247 rows. Prediction horizon: 6 months. Gap between train and test: 60 days. The time column `entry_date` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 7369 | 1216 | 1989-06-11 00:00:00 | 1993-05-01 00:00:00 | 1993-07-01 00:00:00 | 1994-01-21 00:00:00 |
@@ -332,7 +334,7 @@ Until 2026-11-19 the split was random patients (`ForcedIIDFromTemporal`).
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows 2_month_survival_rate_prediction`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows 2_month_survival_rate_prediction`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -470,7 +472,7 @@ The file has no entry date. Within each of its ten blocks the rows are in entry 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -590,10 +592,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-a9c4-7d44-b598-691b6d7fc366 |
+| uuid | 01a2727d-9491-7b80-8a5e-5db7cfd2708e |
 | checksum | v2:18a194021fd95d57ced68c0645ef469e54aa7b3f926eee75ab2f726fa5993b00 |
-| built_at | 2026-11-26T13:17:07+00:00 |
-| path | 2_month_survival_rate_prediction/01a21800-a9c4-7d44-b598-691b6d7fc366 |
+| built_at | 2026-12-14T02:59:24+00:00 |
+| path | 2_month_survival_rate_prediction/01a2727d-9491-7b80-8a5e-5db7cfd2708e |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

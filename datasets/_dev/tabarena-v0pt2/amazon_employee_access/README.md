@@ -4,12 +4,12 @@ unique_name: amazon_employee_access
 container_format: 2
 checksum: v2:51649a3f145efa38d102d0860f86c964ddad32348dabc179cc1b43c9737dcb1a
 build:
-  uuid: 01a21800-b2b6-7828-ae07-851c6d27b8fb
+  uuid: 01a2727d-9b58-71e3-984b-e6849698ad46
   checksum: v2:51649a3f145efa38d102d0860f86c964ddad32348dabc179cc1b43c9737dcb1a
-  built_at: '2026-11-26T13:17:08+00:00'
-  path: amazon_employee_access/01a21800-b2b6-7828-ae07-851c6d27b8fb
+  built_at: '2026-12-14T02:59:24+00:00'
+  path: amazon_employee_access/01a2727d-9b58-71e3-984b-e6849698ad46
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -68,7 +68,7 @@ decisions: []
 
 Binary classification of `ResourceApproved`, scored with `roc_auc` on IID splits. 32,769 rows and 8 features. Source: Kaggle (2013).
 
-Built as `01a21800-b2b6-7828-ae07-851c6d27b8fb` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-9b58-71e3-984b-e6849698ad46` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -193,6 +193,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `ResourceApproved`
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 21,846 rows, test 10,923 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 21846 | 10923 |
@@ -207,7 +209,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `ResourceApproved`
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_pure_feature_value`: 1 feature value(s) determine the class on their own: RESOURCE = 4675: 839 rows, 99.6% ResourceApproved=Yes (overall 94.2%). (hint: Often a leak: a column derived from the outcome or recorded after it. Check the column's documentation; drop it if so, otherwise accept the warning with the reason.)
 
@@ -294,10 +296,10 @@ No numeric features to summarize.
 
 | field | value |
 |---|---|
-| uuid | 01a21800-b2b6-7828-ae07-851c6d27b8fb |
+| uuid | 01a2727d-9b58-71e3-984b-e6849698ad46 |
 | checksum | v2:51649a3f145efa38d102d0860f86c964ddad32348dabc179cc1b43c9737dcb1a |
-| built_at | 2026-11-26T13:17:08+00:00 |
-| path | amazon_employee_access/01a21800-b2b6-7828-ae07-851c6d27b8fb |
+| built_at | 2026-12-14T02:59:24+00:00 |
+| path | amazon_employee_access/01a2727d-9b58-71e3-984b-e6849698ad46 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

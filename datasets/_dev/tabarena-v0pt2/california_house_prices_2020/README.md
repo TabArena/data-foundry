@@ -4,12 +4,12 @@ unique_name: california_house_prices_2020
 container_format: 2
 checksum: v2:08afd671a3f70a4f67a747cd82fd74295284ec81d0122e5f7f1d6278f5da3416
 build:
-  uuid: 01a21800-27cb-7351-b30f-92b3082feb62
+  uuid: 01a2727d-e3dc-7d3a-a92a-7b1d9343f3e7
   checksum: v2:08afd671a3f70a4f67a747cd82fd74295284ec81d0122e5f7f1d6278f5da3416
-  built_at: '2026-11-26T13:16:35+00:00'
-  path: california_house_prices_2020/01a21800-27cb-7351-b30f-92b3082feb62
+  built_at: '2026-12-14T02:59:46+00:00'
+  path: california_house_prices_2020/01a2727d-e3dc-7d3a-a92a-7b1d9343f3e7
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -88,7 +88,8 @@ bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions: []
 ---
@@ -99,7 +100,7 @@ decisions: []
 
 Regression of `Sold Price`, scored with `rmsle` on temporal splits by `time_index`. 38,986 rows and 40 features. Source: Kaggle (2021).
 
-Built as `01a21800-27cb-7351-b30f-92b3082feb62` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-e3dc-7d3a-a92a-7b1d9343f3e7` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -259,6 +260,8 @@ the fast sellers.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 19,501 to 36,821 rows, test 2,165 rows. Prediction horizon: 2165 steps. The time column `time_index` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 36821 | 2165 | 0 | 39206 | 39207 | 41536 |
@@ -274,24 +277,25 @@ the fast sellers.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows california_house_prices_2020`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows california_house_prices_2020`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 39207 - 41536 | 2165 | 0.944 | mean 13.56, median 13.53, p10 12.57, p90 14.54 | mean 13.81, median 13.84, p10 12.85, p90 14.7 | 0.397 | Zip Region (0.40), Listed Price (0.16), Annual tax amount (0.09) | 0 |
-| 1 | 36903 - 39206 | 2165 | 0.889 | mean 13.62, median 13.61, p10 12.64, p90 14.56 | mean 13.82, median 13.86, p10 12.9, p90 14.71 | 0.251 | Zip Region (0.25), Listed Price (0.09), Annual tax amount (0.07) | 0 |
-| 2 | 34599 - 36902 | 2165 | 0.833 | mean 13.68, median 13.7, p10 12.68, p90 14.57 | mean 13.83, median 13.86, p10 12.9, p90 14.72 | 0.161 | Zip Region (0.16), Listed Price (0.05), Tax assessed value (0.03) | 0 |
-| 3 | 32280 - 34598 | 2165 | 0.778 | mean 13.73, median 13.75, p10 12.73, p90 14.65 | mean 13.83, median 13.86, p10 12.91, p90 14.71 | 0.121 | Zip Region (0.12), Listed Price (0.03), Elementary School Distance (0.02) | 0 |
-| 4 | 29980 - 32279 | 2165 | 0.722 | mean 13.79, median 13.83, p10 12.77, p90 14.72 | mean 13.84, median 13.87, p10 12.93, p90 14.72 | 0.075 | Zip Region (0.08), Elementary School Distance (0.02), Annual tax amount (0.02) | 0 |
-| 5 | 27685 - 29979 | 2165 | 0.667 | mean 13.76, median 13.8, p10 12.77, p90 14.68 | mean 13.84, median 13.87, p10 12.94, p90 14.71 | 0.063 | Zip Region (0.06), Elementary School Distance (0.02), Annual tax amount (0.02) | 0 |
-| 6 | 25390 - 27684 | 2165 | 0.611 | mean 13.82, median 13.86, p10 12.81, p90 14.69 | mean 13.86, median 13.88, p10 12.96, p90 14.73 | 0.062 | Zip Region (0.06), Lot (0.02), High School Distance (0.02) | 0 |
-| 7 | 23086 - 25389 | 2165 | 0.556 | mean 13.85, median 13.88, p10 12.9, p90 14.73 | mean 13.85, median 13.88, p10 12.96, p90 14.73 | 0.03 | Zip Region (0.03), Lot (0.02), High School Score (0.01) | 0 |
-| 8 | 20801 - 23085 | 2165 | 0.5 | mean 13.82, median 13.85, p10 12.87, p90 14.71 | mean 13.85, median 13.88, p10 12.96, p90 14.73 | 0.017 | High School Score (0.02), Zip Region (0.02), Elementary School Distance (0.01) | 0 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 39207 - 41536 | 2165 | 0.944 | mean 13.56, median 13.53, p10 12.57, p90 14.54 | mean 13.81, median 13.84, p10 12.85, p90 14.7 | 0.397 | Zip Region (0.40), Listed Price (0.16), Annual tax amount (0.09) | 1: Extra Space | 0 |
+| 1 | 36903 - 39206 | 2165 | 0.889 | mean 13.62, median 13.61, p10 12.64, p90 14.56 | mean 13.82, median 13.86, p10 12.9, p90 14.71 | 0.251 | Zip Region (0.25), Listed Price (0.09), Annual tax amount (0.07) | 1: Extra Space | 0 |
+| 2 | 34599 - 36902 | 2165 | 0.833 | mean 13.68, median 13.7, p10 12.68, p90 14.57 | mean 13.83, median 13.86, p10 12.9, p90 14.72 | 0.161 | Zip Region (0.16), Listed Price (0.05), Tax assessed value (0.03) | 1: Extra Space | 0 |
+| 3 | 32280 - 34598 | 2165 | 0.778 | mean 13.73, median 13.75, p10 12.73, p90 14.65 | mean 13.83, median 13.86, p10 12.91, p90 14.71 | 0.121 | Zip Region (0.12), Listed Price (0.03), Elementary School Distance (0.02) | 1: Extra Space | 0 |
+| 4 | 29980 - 32279 | 2165 | 0.722 | mean 13.79, median 13.83, p10 12.77, p90 14.72 | mean 13.84, median 13.87, p10 12.93, p90 14.72 | 0.075 | Zip Region (0.08), Elementary School Distance (0.02), Annual tax amount (0.02) | 1: Extra Space | 0 |
+| 5 | 27685 - 29979 | 2165 | 0.667 | mean 13.76, median 13.8, p10 12.77, p90 14.68 | mean 13.84, median 13.87, p10 12.94, p90 14.71 | 0.063 | Zip Region (0.06), Elementary School Distance (0.02), Annual tax amount (0.02) | 1: Extra Space | 0 |
+| 6 | 25390 - 27684 | 2165 | 0.611 | mean 13.82, median 13.86, p10 12.81, p90 14.69 | mean 13.86, median 13.88, p10 12.96, p90 14.73 | 0.062 | Zip Region (0.06), Lot (0.02), High School Distance (0.02) | 1: Extra Space | 0 |
+| 7 | 23086 - 25389 | 2165 | 0.556 | mean 13.85, median 13.88, p10 12.9, p90 14.73 | mean 13.85, median 13.88, p10 12.96, p90 14.73 | 0.03 | Zip Region (0.03), Lot (0.02), High School Score (0.01) | 1: Extra Space | 0 |
+| 8 | 20801 - 23085 | 2165 | 0.5 | mean 13.82, median 13.85, p10 12.87, p90 14.71 | mean 13.85, median 13.88, p10 12.96, p90 14.73 | 0.017 | High School Score (0.02), Zip Region (0.02), Elementary School Distance (0.01) | 1: Extra Space | 0 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `Extra Space` (r0f0 2.37% of the train rows other than 0.0, 3.95% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -458,10 +462,10 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | field | value |
 |---|---|
-| uuid | 01a21800-27cb-7351-b30f-92b3082feb62 |
+| uuid | 01a2727d-e3dc-7d3a-a92a-7b1d9343f3e7 |
 | checksum | v2:08afd671a3f70a4f67a747cd82fd74295284ec81d0122e5f7f1d6278f5da3416 |
-| built_at | 2026-11-26T13:16:35+00:00 |
-| path | california_house_prices_2020/01a21800-27cb-7351-b30f-92b3082feb62 |
+| built_at | 2026-12-14T02:59:46+00:00 |
+| path | california_house_prices_2020/01a2727d-e3dc-7d3a-a92a-7b1d9343f3e7 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

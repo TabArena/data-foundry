@@ -4,12 +4,12 @@ unique_name: heloc
 container_format: 2
 checksum: v2:ccf05e0d63e0c5c89f3c1833ec1830c2a3826b8fbe11e01321b5ec3cf652a905
 build:
-  uuid: 01a21800-fd07-7328-a4fc-71a224cfa9b8
+  uuid: 01a2727f-ec5e-7d20-8693-a08f7839b6c1
   checksum: v2:ccf05e0d63e0c5c89f3c1833ec1830c2a3826b8fbe11e01321b5ec3cf652a905
-  built_at: '2026-11-26T13:17:27+00:00'
-  path: heloc/01a21800-fd07-7328-a4fc-71a224cfa9b8
+  built_at: '2026-12-14T03:01:56+00:00'
+  path: heloc/01a2727f-ec5e-7d20-8693-a08f7839b6c1
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -71,7 +71,7 @@ decisions: []
 
 Binary classification of `RiskPerformance`, scored with `roc_auc` on IID splits. 9,871 rows and 22 features. Source: Other (2018).
 
-Built as `01a21800-fd07-7328-a4fc-71a224cfa9b8` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-ec5e-7d20-8693-a08f7839b6c1` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -217,6 +217,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `RiskPerformance`:
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 6,580 to 6,581 rows, test 3,290 to 3,291 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 6580 | 3291 |
@@ -231,7 +233,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `RiskPerformance`:
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 1 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 
@@ -337,10 +339,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-fd07-7328-a4fc-71a224cfa9b8 |
+| uuid | 01a2727f-ec5e-7d20-8693-a08f7839b6c1 |
 | checksum | v2:ccf05e0d63e0c5c89f3c1833ec1830c2a3826b8fbe11e01321b5ec3cf652a905 |
-| built_at | 2026-11-26T13:17:27+00:00 |
-| path | heloc/01a21800-fd07-7328-a4fc-71a224cfa9b8 |
+| built_at | 2026-12-14T03:01:56+00:00 |
+| path | heloc/01a2727f-ec5e-7d20-8693-a08f7839b6c1 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

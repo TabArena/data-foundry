@@ -4,12 +4,12 @@ unique_name: kick
 container_format: 2
 checksum: v2:ea8c0299151f91d95aa2b85580dad1294d6fe71445f8372527b5144ea651eccf
 build:
-  uuid: 01a21800-3851-7c64-8e4c-53182b3e9f39
+  uuid: 01a27281-e3c6-7c1c-be0f-fed12649977a
   checksum: v2:ea8c0299151f91d95aa2b85580dad1294d6fe71445f8372527b5144ea651eccf
-  built_at: '2026-11-26T13:16:40+00:00'
-  path: kick/01a21800-3851-7c64-8e4c-53182b3e9f39
+  built_at: '2026-12-14T03:04:07+00:00'
+  path: kick/01a27281-e3c6-7c1c-be0f-fed12649977a
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8-dirty
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -82,6 +82,7 @@ bundle_checks:
   warnings: []
   infos:
   - dataset_duplicate_rows
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions:
 - The competition's split is neither temporal nor grouped
@@ -95,7 +96,7 @@ decisions:
 
 Binary classification of `IsBadBuy`, scored with `roc_auc` on temporal splits by `PurchDate`. 72,983 rows and 24 features. Source: Kaggle (2011).
 
-Built as `01a21800-3851-7c64-8e4c-53182b3e9f39` on 2026-11-26. See [Build](#build).
+Built as `01a27281-e3c6-7c1c-be0f-fed12649977a` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -248,6 +249,8 @@ windows of 28 purchase dates without a gap trained the oldest window on 48.7% of
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 38,371 to 68,012 rows, test 3,028 to 4,515 rows. Prediction horizon: 35 days. Gap between train and test: 14 days.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 68012 | 3088 | 2009-01-05 00:00:00 | 2010-11-11 00:00:00 | 2010-11-26 00:00:00 | 2010-12-30 00:00:00 |
@@ -263,7 +266,7 @@ windows of 28 purchase dates without a gap trained the oldest window on 48.7% of
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows kick`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows kick`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -308,9 +311,10 @@ Most locations are seen on many purchase dates, so there is no clean set of unse
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 1 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `Transmission` (r0f0 3.43% of the train rows other than AUTO, 5.28% of the test rows); `IsOnlineSale` (r1f0 2.31% of the train rows other than 0, 5.27% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -446,10 +450,10 @@ Most locations are seen on many purchase dates, so there is no clean set of unse
 
 | field | value |
 |---|---|
-| uuid | 01a21800-3851-7c64-8e4c-53182b3e9f39 |
+| uuid | 01a27281-e3c6-7c1c-be0f-fed12649977a |
 | checksum | v2:ea8c0299151f91d95aa2b85580dad1294d6fe71445f8372527b5144ea651eccf |
-| built_at | 2026-11-26T13:16:40+00:00 |
-| path | kick/01a21800-3851-7c64-8e4c-53182b3e9f39 |
+| built_at | 2026-12-14T03:04:07+00:00 |
+| path | kick/01a27281-e3c6-7c1c-be0f-fed12649977a |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8-dirty |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

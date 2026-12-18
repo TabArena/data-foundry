@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: house_sales
 container_format: 2
-checksum: v2:dc8ac7f397e1181ed48681721d033dac7d99f04ccabf96e9f213e89adb29a5e0
+checksum: v2:5db5d48af6e0be7c8d62a47a688b83efcbb597ddd01d4362c11e10abdc77b95e
 build:
-  uuid: 01a217fa-3e0b-71e4-8f48-4a3c328c8f55
-  checksum: v2:dc8ac7f397e1181ed48681721d033dac7d99f04ccabf96e9f213e89adb29a5e0
-  built_at: '2026-11-26T13:10:07+00:00'
-  path: house_sales/01a217fa-3e0b-71e4-8f48-4a3c328c8f55
+  uuid: 01a27280-68ba-752a-b746-8e495cbff833
+  checksum: v2:5db5d48af6e0be7c8d62a47a688b83efcbb597ddd01d4362c11e10abdc77b95e
+  built_at: '2026-12-14T03:02:30+00:00'
+  path: house_sales/01a27280-68ba-752a-b746-8e495cbff833
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -52,7 +52,7 @@ splits:
     price: from the deed date to the recording date the delay has a median of 6 days,
     and 91% of sales are recorded within 14 days. The window length follows the window
     count, not a refit cadence the source states: nine windows are the 3 x 3 splits
-    an IID task of this size gets; they hold 649 to 1,534 sales each, and the oldest
+    an IID task of this size gets; they hold 643 to 1,518 sales each, and the oldest
     trains on 52% of the rows. Calendar months (a monthly refit) would give 6 windows
     of 953 to 2,189 sales. With one year of data the windows cover late October to
     April only, and the training history is under one year.'
@@ -68,6 +68,7 @@ bundle_checks:
   warnings: []
   infos:
   - dataset_conflicting_duplicate_rows
+  - splits_feature_rare_rate_shift
   accepted:
     meta_license_unknown: The course repository, the first distribution of kc_house_data,
       states no licence; the Kaggle copy we download and OpenML 42731 are CC0.
@@ -87,25 +88,25 @@ decisions:
 
 Regression of `log_price`, scored with `rmsle` on temporal splits by `date`. 20,499 rows and 20 features. Source: GOV Website (2015).
 
-Built as `01a217fa-3e0b-71e4-8f48-4a3c328c8f55` on 2026-11-26. See [Build](#build).
+Built as `01a27280-68ba-752a-b746-8e495cbff833` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
 **Question.** What price will a house in King County, Washington, sell for?
 
-**Use case.** The county assessor's mass appraisal, or an automated valuation model that works from public records, estimates the price a house sells for, given the conditions of the sale the parties declare (such as a short sale or a sale between relatives), from the assessor's record of the house on the sale day and its location, before the sale is recorded, trained on the sales recorded earlier.
+**Use case.** The county assessor's mass appraisal, or an automated valuation model that works from public records, estimates the price a house sells for, given the county's sale warnings that name a fact of the sale the parties know (such as a short sale), from the assessor's record of the house on the sale day and its location, before the sale is recorded, trained on the sales recorded earlier.
 
-**One row.** One recorded sale of a house in King County, Washington (the Seattle area), May 2014 to April 2015 (20,607 sales).
+**One row.** One recorded sale of a house in King County, Washington (the Seattle area), May 2014 to April 2015 (20,499 sales).
 
 **Predicted.** The sale price, on a log scale; prices range from $75,000 to $7.7 million.
 
-**Known at prediction time.** The sale date, the location (coordinates and ZIP code), the assessor's record of the house on the sale day (areas, rooms, floors, year built and renovated, grade, condition) and the sale's declared condition from the county's sale warnings, such as a short sale. A view index, waterfront and the neighbours' areas are as of July 2015. The assessed value and the previous sale price are not included.
+**Known at prediction time.** The sale date, the location (coordinates and ZIP code), the assessor's record of the house on the sale day (areas, rooms, floors, year built and renovated, grade, condition) and the sale's condition from the county's sale warnings, such as a short sale. A view index, waterfront and the neighbours' areas are as of July 2015. The assessed value and the previous sale price are not included.
 
 **What the test data stands for.** Each test window is three weeks of sales, nine windows from late October 2014 to April 2015, newest first; training is all sales up to a week before the window.
 
-**Our changes to the source.** We rebuild each house as of its sale day from the county's change log (the file holds the record of July 2015), add the sale's declared condition, drop the 360 sales the appraiser judged non-representative or questionable with the price in view and May 2015, which the extract cut short, and split by sale date with a one-week gap for the recording of a sale.
+**Our changes to the source.** We rebuild each house as of its sale day from the county's change log (the file holds the record of July 2015), add the sale's condition from the county's sale warnings, drop the 360 sales the appraiser judged non-representative or questionable with the price in view and May 2015, which the extract cut short, and split by sale date with a one-week gap for the recording of a sale.
 
-> **Use case fit: direct (the rows, features and split mirror the use case).** The features are the assessor's record on the sale day, which a mass appraisal works from, and the conditions declared at the sale. A small remnant from July 2015 stays: view, waterfront and the neighbours' areas changed after the sale for about 145 rows (masking them: RMSE 0.2147 against 0.2132), and the 1,206 sales the county flags as changed since the sale stay as noise.
+> **Use case fit: direct (the rows, features and split mirror the use case).** The features are the assessor's record on the sale day, which a mass appraisal works from, and the conditions the county's sale warnings name. A small remnant from July 2015 stays: view, waterfront and the neighbours' areas changed after the sale for about 145 rows (masking them: RMSE 0.2147 against 0.2132), and the 1,206 sales the county flags as changed since the sale stay as noise.
 
 ## Files in this folder
 
@@ -232,10 +233,10 @@ The first 5 of 20,499 rows of the final frame (the oldest rows: the frame is sor
 
 We start with kc_house_data.csv from Kaggle: 21,613 sales of houses in King County, Washington, dated 2014-05-02 to 2015-05-27. Three extracts of the King County Department of Assessments give the house as it stood at each sale and the county's flags on each sale.
 
-- Prediction point: a house sells, and the assessor's mass appraisal or a public-record valuation model estimates its price from the assessor's record on the sale day and its location, trained on the sales recorded earlier. The assessed value and the previous sale price are not in the file; the conditions the parties declare at the sale are (`sale_condition`).
-- The target is the price of this sale, given its declared conditions (USE-5; Lennart, 2026-10-22). We keep the sales the county flags as not at market value and add `sale_condition`, one categorical from the county's sale warnings (lookup type 7 of EXTR_LookUp) that name a fact of the transaction the parties know before the price: a lender or an agent knows a short sale or an estate sale. Levels, the first match wins: short sale (60), bankruptcy or forced sale (13, 23), estate (12), other pre-price code (11, 14, 16, 17, 18, 19, 20, 21, 22, 24, 25, 33, 34, 36: the transactions WAC 458-53-080(2) excludes from the ratio study, and 54 affordable housing), no market exposure (15, last: 65 of its sales also carry a more specific code), none (decision table).
+- Prediction point: a house sells, and the assessor's mass appraisal or a public-record valuation model estimates its price from the assessor's record on the sale day and its location, trained on the sales recorded earlier. The assessed value and the previous sale price are not in the file; the sale's condition from the county's sale warnings is (`sale_condition`).
+- The target is the price of this sale, given its sale condition (USE-5; Lennart, 2026-10-22). We keep the sales the county flags as not at market value and add `sale_condition`, one categorical from the county's sale warnings (lookup type 7 of EXTR_LookUp) that name a fact of the transaction the parties know before the price: a lender or an agent knows a short sale or an estate sale. Levels, the first match wins: short sale (60), bankruptcy or forced sale (13, 23), estate (12), other pre-price code (11, 14, 16, 17, 18, 19, 20, 21, 22, 24, 25, 33, 34, 36: the transactions WAC 458-53-080(2) excludes from the ratio study, and 54 affordable housing), no market exposure (15, last: 65 of its sales also carry a more specific code), none (decision table).
 - We drop the related-party sales (warning 51; Lennart, 2026-10-26): a price between related parties is not a market price, and the assessor's ratio study leaves them out (WAC 458-53-080). This reopens the decision of 2026-10-22, which kept them with a `sale_condition` level, so that they are treated as the family sales of ames_housing.
-- The county sets every warning after the deed is recorded, while it verifies the sale, and codes only the sales it checks, so `none` is not proof of a market sale. Sales are matched on parcel, deed date and price (20,742 of the 20,967 sales before May 2015); the other 225 are `none`. The Kaggle file holds these sales without a warning column.
+- The county sets every warning after the deed is recorded, while it verifies the sale, and codes only the sales it checks, so `none` is not proof of a market sale. The extract carries no timestamp or setter for any code, so when each code was set cannot be shown from the files: the levels name facts the parties know, not a declaration they make. Sales are matched on parcel, deed date and price (20,742 of the 20,967 sales before May 2015); the other 225 are `none`. The Kaggle file holds these sales without a warning column.
 - We drop the 360 sales (1.7%) with warning 46 (non-representative sale, 357) or 8 (questionable per appraisal, 4; 7, questionable per sales identification, has none). These are the appraiser's judgments, made with the price in view (46 has no WAC 458-53-080 category): the residuals of the 46 sales lie only on the low side (untuned LightGBM without an indicator: none above +0.3, 29% below -0.3), so as a feature 46 leaks the label (`_judged`).
 - Neither feature nor filter: 26 (below), 10 teardown and 29 segregation or merger (priced like market sales of the land or the changed lot: mean residual +0.00 and +0.05), 32 ($1,000 or less: defined by the price; its one sale is recorded at $385,000) and the codes outside the WAC list (56 builder sale 31 sales, 40 and 41 relocation 32, 3 contract or cash sale 10, and the rarer 2, 4, 30, 31, 44, 52).
 - We drop the sales whose recorded price covers more or less than the house (Lennart, 2026-10-22): warning 45 (multi-parcel sale), 5 (full sales price not reported) and 1 (personal property included). The target is the house's price, and no input can explain the difference (USE-5).
@@ -263,9 +264,11 @@ We start with kc_house_data.csv from Kaggle: 21,613 sales of houses in King Coun
 
 Expanding-window temporal splits: 9 test window(s) of 3 weeks, walking back from the newest data, newest first; train is all earlier data up to a gap of 1 weeks. The test windows by `date`, as listed: 2015-04-10 to 2015-04-30 (1,518 test, 18,515 train rows); 2015-03-20 to 2015-04-09 (1,415 test, 17,157 train rows); 2015-02-27 to 2015-03-19 (1,096 test, 16,081 train rows); 2015-02-06 to 2015-02-26 (943 test, 15,297 train rows); 2015-01-16 to 2015-02-05 (688 test, 14,626 train rows); 2014-12-26 to 2015-01-15 (643 test, 13,987 train rows); 2014-12-05 to 2014-12-24 (923 test, 12,938 train rows); 2014-11-14 to 2014-12-04 (1,028 test, 11,857 train rows); 2014-10-24 to 2014-11-13 (1,185 test, 10,653 train rows).
 
-The gap is the delay before a sale is recorded and a refit can learn its price: from the deed date to the recording date the delay has a median of 6 days, and 91% of sales are recorded within 14 days. The window length follows the window count, not a refit cadence the source states: nine windows are the 3 x 3 splits an IID task of this size gets; they hold 649 to 1,534 sales each, and the oldest trains on 52% of the rows. Calendar months (a monthly refit) would give 6 windows of 953 to 2,189 sales. With one year of data the windows cover late October to April only, and the training history is under one year.
+The gap is the delay before a sale is recorded and a refit can learn its price: from the deed date to the recording date the delay has a median of 6 days, and 91% of sales are recorded within 14 days. The window length follows the window count, not a refit cadence the source states: nine windows are the 3 x 3 splits an IID task of this size gets; they hold 643 to 1,518 sales each, and the oldest trains on 52% of the rows. Calendar months (a monthly refit) would give 6 windows of 953 to 2,189 sales. With one year of data the windows cover late October to April only, and the training history is under one year.
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 10,653 to 18,515 rows, test 643 to 1,518 rows. Prediction horizon: 3 weeks. Gap between train and test: 1 weeks.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -282,19 +285,19 @@ The gap is the delay before a sale is recorded and a refit can learn its price: 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows house_sales`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows house_sales`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Apr 2015 | 1518 | 0.903 | mean 13.1, median 13.07, p10 12.51, p90 13.74 | mean 13.05, median 13.02, p10 12.42, p90 13.7 | 0.045 | zipcode (0.04), yr_renovated (0.01), sale_condition (0.01) | 0 |
-| 1 | Mar 2015 - Apr 2015 | 1415 | 0.837 | mean 13.1, median 13.09, p10 12.46, p90 13.75 | mean 13.05, median 13.02, p10 12.42, p90 13.69 | 0.041 | zipcode (0.04), sqft_lot (0.01), sale_condition (0.01) | 0 |
-| 2 | Feb 2015 - Mar 2015 | 1096 | 0.784 | mean 13.06, median 13.02, p10 12.41, p90 13.72 | mean 13.05, median 13.02, p10 12.42, p90 13.69 | 0.044 | zipcode (0.04), sqft_lot (0.02), grade (0.02) | 0 |
-| 3 | Feb 2015 | 943 | 0.746 | mean 13.01, median 12.98, p10 12.43, p90 13.65 | mean 13.05, median 13.02, p10 12.42, p90 13.69 | 0.085 | zipcode (0.08), sqft_above (0.03), yr_renovated (0.03) | 0 |
-| 4 | Jan 2015 - Feb 2015 | 688 | 0.713 | mean 13.01, median 12.99, p10 12.39, p90 13.62 | mean 13.05, median 13.02, p10 12.42, p90 13.7 | 0.076 | zipcode (0.08), yr_renovated (0.04), sqft_living (0.04) | 0 |
-| 5 | Dec 2014 - Jan 2015 | 643 | 0.682 | mean 13.02, median 13.01, p10 12.37, p90 13.69 | mean 13.06, median 13.02, p10 12.43, p90 13.7 | 0.123 | zipcode (0.12), condition (0.04), yr_built (0.03) | 0 |
-| 6 | Dec 2014 | 923 | 0.631 | mean 13.03, median 12.97, p10 12.42, p90 13.66 | mean 13.06, median 13.03, p10 12.43, p90 13.7 | 0.072 | zipcode (0.07), lat (0.04), sqft_living15 (0.02) | 0 |
-| 7 | Nov 2014 - Dec 2014 | 1028 | 0.578 | mean 13.02, median 12.99, p10 12.39, p90 13.67 | mean 13.06, median 13.03, p10 12.43, p90 13.7 | 0.062 | zipcode (0.06), lat (0.02), grade (0.02) | 0 |
-| 8 | Oct 2014 - Nov 2014 | 1185 | 0.52 | mean 13.02, median 12.99, p10 12.39, p90 13.68 | mean 13.07, median 13.04, p10 12.43, p90 13.7 | 0.05 | zipcode (0.05), sqft_living15 (0.02), condition (0.01) | 0.0008 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Apr 2015 | 1518 | 0.903 | mean 13.1, median 13.07, p10 12.51, p90 13.74 | mean 13.05, median 13.02, p10 12.42, p90 13.7 | 0.045 | zipcode (0.04), yr_renovated (0.01), sale_condition (0.01) | 1: view | 0 |
+| 1 | Mar 2015 - Apr 2015 | 1415 | 0.837 | mean 13.1, median 13.09, p10 12.46, p90 13.75 | mean 13.05, median 13.02, p10 12.42, p90 13.69 | 0.041 | zipcode (0.04), sqft_lot (0.01), sale_condition (0.01) | 1: view | 0 |
+| 2 | Feb 2015 - Mar 2015 | 1096 | 0.784 | mean 13.06, median 13.02, p10 12.41, p90 13.72 | mean 13.05, median 13.02, p10 12.42, p90 13.69 | 0.044 | zipcode (0.04), sqft_lot (0.02), grade (0.02) | 1: view | 0 |
+| 3 | Feb 2015 | 943 | 0.746 | mean 13.01, median 12.98, p10 12.43, p90 13.65 | mean 13.05, median 13.02, p10 12.42, p90 13.69 | 0.085 | zipcode (0.08), sqft_above (0.03), yr_renovated (0.03) | 1: view | 0 |
+| 4 | Jan 2015 - Feb 2015 | 688 | 0.713 | mean 13.01, median 12.99, p10 12.39, p90 13.62 | mean 13.05, median 13.02, p10 12.42, p90 13.7 | 0.076 | zipcode (0.08), yr_renovated (0.04), sqft_living (0.04) | 1: view | 0 |
+| 5 | Dec 2014 - Jan 2015 | 643 | 0.682 | mean 13.02, median 13.01, p10 12.37, p90 13.69 | mean 13.06, median 13.02, p10 12.43, p90 13.7 | 0.123 | zipcode (0.12), condition (0.04), yr_built (0.03) | 1: view | 0 |
+| 6 | Dec 2014 | 923 | 0.631 | mean 13.03, median 12.97, p10 12.42, p90 13.66 | mean 13.06, median 13.03, p10 12.43, p90 13.7 | 0.072 | zipcode (0.07), lat (0.04), sqft_living15 (0.02) | 1: view | 0 |
+| 7 | Nov 2014 - Dec 2014 | 1028 | 0.578 | mean 13.02, median 12.99, p10 12.39, p90 13.67 | mean 13.06, median 13.03, p10 12.43, p90 13.7 | 0.062 | zipcode (0.06), lat (0.02), grade (0.02) | 1: view | 0 |
+| 8 | Oct 2014 - Nov 2014 | 1185 | 0.52 | mean 13.02, median 12.99, p10 12.39, p90 13.68 | mean 13.07, median 13.04, p10 12.43, p90 13.7 | 0.05 | zipcode (0.05), sqft_living15 (0.02), condition (0.01) | 1: view | 0.0008 |
 
 ## Decisions
 
@@ -427,9 +430,10 @@ A new sale can be the resale of a known house, and under the temporal split a re
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 1 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `sale_condition` (r0f0 3.12% of the train rows other than none, 4.68% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -540,10 +544,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fa-3e0b-71e4-8f48-4a3c328c8f55 |
-| checksum | v2:dc8ac7f397e1181ed48681721d033dac7d99f04ccabf96e9f213e89adb29a5e0 |
-| built_at | 2026-11-26T13:10:07+00:00 |
-| path | house_sales/01a217fa-3e0b-71e4-8f48-4a3c328c8f55 |
+| uuid | 01a27280-68ba-752a-b746-8e495cbff833 |
+| checksum | v2:5db5d48af6e0be7c8d62a47a688b83efcbb597ddd01d4362c11e10abdc77b95e |
+| built_at | 2026-12-14T03:02:30+00:00 |
+| path | house_sales/01a27280-68ba-752a-b746-8e495cbff833 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

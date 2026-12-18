@@ -4,12 +4,12 @@ unique_name: qsar_oral_toxicity
 container_format: 2
 checksum: v2:b68b38fe85a91db879adb2d9fe61f3c826efb6e9cc66b5c80f25965b32964b4d
 build:
-  uuid: 01a217ff-f7b1-7edb-94e3-e344df681143
+  uuid: 01a27285-66b0-7512-85c1-aa400f3d9d3b
   checksum: v2:b68b38fe85a91db879adb2d9fe61f3c826efb6e9cc66b5c80f25965b32964b4d
-  built_at: '2026-11-26T13:16:22+00:00'
-  path: qsar_oral_toxicity/01a217ff-f7b1-7edb-94e3-e344df681143
+  built_at: '2026-12-14T03:07:56+00:00'
+  path: qsar_oral_toxicity/01a27285-66b0-7512-85c1-aa400f3d9d3b
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -83,7 +83,7 @@ decisions:
 
 Binary classification of `very_toxic`, scored with `roc_auc` on grouped splits by `scaffold`. 11,116 rows and 1 features. Source: Other (2019).
 
-Built as `01a217ff-f7b1-7edb-94e3-e344df681143` on 2026-11-26. See [Build](#build).
+Built as `01a27285-66b0-7512-85c1-aa400f3d9d3b` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -259,6 +259,8 @@ Grouped splits on the Bemis-Murcko scaffold: all chemicals of one series stay on
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 7,307 to 7,571 rows, test 3,545 to 3,809 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 7311 | 3805 |
@@ -336,7 +338,7 @@ The InChIKeys of the QSAR-ready structures show compounds in two kept rows whose
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -386,10 +388,10 @@ No numeric features to summarize.
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-f7b1-7edb-94e3-e344df681143 |
+| uuid | 01a27285-66b0-7512-85c1-aa400f3d9d3b |
 | checksum | v2:b68b38fe85a91db879adb2d9fe61f3c826efb6e9cc66b5c80f25965b32964b4d |
-| built_at | 2026-11-26T13:16:22+00:00 |
-| path | qsar_oral_toxicity/01a217ff-f7b1-7edb-94e3-e344df681143 |
+| built_at | 2026-12-14T03:07:56+00:00 |
+| path | qsar_oral_toxicity/01a27285-66b0-7512-85c1-aa400f3d9d3b |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

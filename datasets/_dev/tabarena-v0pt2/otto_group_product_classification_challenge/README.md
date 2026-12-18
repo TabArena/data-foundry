@@ -4,12 +4,12 @@ unique_name: otto_group_product_classification_challenge
 container_format: 2
 checksum: v2:c95f5ac4d1e307a397e1be0ccb0dfa4e8eca1c8b00165645dfcfc65125d9e501
 build:
-  uuid: 01a21800-7d53-7aa7-8196-a70d731aef49
+  uuid: 01a27284-8190-7c69-afba-513f49c0b41c
   checksum: v2:c95f5ac4d1e307a397e1be0ccb0dfa4e8eca1c8b00165645dfcfc65125d9e501
-  built_at: '2026-11-26T13:16:56+00:00'
-  path: otto_group_product_classification_challenge/01a21800-7d53-7aa7-8196-a70d731aef49
+  built_at: '2026-12-14T03:06:57+00:00'
+  path: otto_group_product_classification_challenge/01a27284-8190-7c69-afba-513f49c0b41c
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -68,7 +68,7 @@ decisions: []
 
 Multiclass classification of `target`, scored with `log_loss` on IID splits. 61,878 rows and 93 features. Source: Kaggle (2015).
 
-Built as `01a21800-7d53-7aa7-8196-a70d731aef49` on 2026-11-26. See [Build](#build).
+Built as `01a27284-8190-7c69-afba-513f49c0b41c` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -195,6 +195,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `target`: 3 repeat
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 41,252 rows, test 20,626 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 41252 | 20626 |
@@ -209,7 +211,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `target`: 3 repeat
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -386,10 +388,10 @@ Repeated 3-fold cross-validation over the rows, stratified on `target`: 3 repeat
 
 | field | value |
 |---|---|
-| uuid | 01a21800-7d53-7aa7-8196-a70d731aef49 |
+| uuid | 01a27284-8190-7c69-afba-513f49c0b41c |
 | checksum | v2:c95f5ac4d1e307a397e1be0ccb0dfa4e8eca1c8b00165645dfcfc65125d9e501 |
-| built_at | 2026-11-26T13:16:56+00:00 |
-| path | otto_group_product_classification_challenge/01a21800-7d53-7aa7-8196-a70d731aef49 |
+| built_at | 2026-12-14T03:06:57+00:00 |
+| path | otto_group_product_classification_challenge/01a27284-8190-7c69-afba-513f49c0b41c |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

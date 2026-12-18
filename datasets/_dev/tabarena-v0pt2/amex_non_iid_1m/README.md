@@ -4,12 +4,12 @@ unique_name: amex_non_iid_1m
 container_format: 2
 checksum: v2:68c4b5c57e5d19afaee26a56776fd6eb1f7438c69a4332ac9655f617ad8abe8d
 build:
-  uuid: 01a217f5-68ce-73c3-9062-1a3e5433330a
+  uuid: 01a2727e-5ba1-7fa1-a3e4-cce69d12508b
   checksum: v2:68c4b5c57e5d19afaee26a56776fd6eb1f7438c69a4332ac9655f617ad8abe8d
-  built_at: '2026-11-26T13:07:05+00:00'
-  path: amex_non_iid_1m/01a217f5-68ce-73c3-9062-1a3e5433330a
+  built_at: '2026-12-14T03:02:54+00:00'
+  path: amex_non_iid_1m/01a2727e-5ba1-7fa1-a3e4-cce69d12508b
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -91,7 +91,7 @@ decisions: []
 
 Binary classification of `target`, scored with `gini_top_capture` on grouped splits by `customer_ID`, one prediction per group (last). 5,531,451 rows and 189 features. Source: Kaggle (2022).
 
-Built as `01a217f5-68ce-73c3-9062-1a3e5433330a` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-5ba1-7fa1-a3e4-cce69d12508b` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -230,6 +230,8 @@ Repeated 3-fold cross-validation over the groups of `customer_ID` (one label eac
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 5,031,451 rows, test 500,000 rows. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from at random, as whole groups.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 5031451 | 500000 |
@@ -262,7 +264,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 1,056,507,141 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 1,056,507,141 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
@@ -496,10 +498,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217f5-68ce-73c3-9062-1a3e5433330a |
+| uuid | 01a2727e-5ba1-7fa1-a3e4-cce69d12508b |
 | checksum | v2:68c4b5c57e5d19afaee26a56776fd6eb1f7438c69a4332ac9655f617ad8abe8d |
-| built_at | 2026-11-26T13:07:05+00:00 |
-| path | amex_non_iid_1m/01a217f5-68ce-73c3-9062-1a3e5433330a |
+| built_at | 2026-12-14T03:02:54+00:00 |
+| path | amex_non_iid_1m/01a2727e-5ba1-7fa1-a3e4-cce69d12508b |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

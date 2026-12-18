@@ -4,12 +4,12 @@ unique_name: ieee_fraud_detection
 container_format: 2
 checksum: v2:b839d0903f81c2febde5f89975442729509de57afd7c6019d47460469525b6f6
 build:
-  uuid: 01a217fd-a463-7efa-8d6e-4367b29e09d9
+  uuid: 01a27280-eced-79dd-bc61-bad4430eed07
   checksum: v2:b839d0903f81c2febde5f89975442729509de57afd7c6019d47460469525b6f6
-  built_at: '2026-11-26T13:14:03+00:00'
-  path: ieee_fraud_detection/01a217fd-a463-7efa-8d6e-4367b29e09d9
+  built_at: '2026-12-14T03:03:20+00:00'
+  path: ieee_fraud_detection/01a27280-eced-79dd-bc61-bad4430eed07
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -78,6 +78,7 @@ bundle_checks:
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions: []
 ---
@@ -88,7 +89,7 @@ decisions: []
 
 Binary classification of `isFraud`, scored with `roc_auc` on temporal splits by `Transaction_date`. 590,540 rows and 434 features. Source: Kaggle (2019).
 
-Built as `01a217fd-a463-7efa-8d6e-4367b29e09d9` on 2026-11-26. See [Build](#build).
+Built as `01a27280-eced-79dd-bc61-bad4430eed07` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -242,6 +243,8 @@ Each test window is three weeks (Andrej, 2026-11-19). No source fixes the length
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 312,574 to 447,995 rows, test 58,731 to 61,405 rows. Prediction horizon: 21 days. Gap between train and test: 1 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 447995 | 58731 | 2017-12-01 00:00:00 | 2018-04-10 23:59:55 | 2018-05-11 00:00:14 | 2018-05-31 23:58:51 |
@@ -251,20 +254,21 @@ Each test window is three weeks (Andrej, 2026-11-19). No source fixes the length
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ieee_fraud_detection`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows ieee_fraud_detection`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | May 2018 | 58731 | 0.759 | Yes 3.8% (about 2,217) | Yes 3.6% (about 15,949) | 8.283 | day (8.28), D10 (1.25), id_31 (1.09) | 0.5896 |
-| 1 | Apr 2018 - May 2018 | 59803 | 0.644 | Yes 3.2% (about 1,929) | Yes 3.3% (about 12,391) | 8.283 | day (8.28), D10 (1.30), id_13 (1.19) | 0.58 |
-| 2 | Mar 2018 - Apr 2018 | 61405 | 0.529 | Yes 3.6% (about 2,226) | Yes 3.3% (about 10,424) | 8.283 | day (8.28), id_13 (1.34), D10 (1.33) | 0.5867 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | May 2018 | 58731 | 0.759 | Yes 3.8% (about 2,217) | Yes 3.6% (about 15,949) | 8.283 | day (8.28), D10 (1.25), id_31 (1.09) | 161: C3, V1, V2, ... | 0.5896 |
+| 1 | Apr 2018 - May 2018 | 59803 | 0.644 | Yes 3.2% (about 1,929) | Yes 3.3% (about 12,391) | 8.283 | day (8.28), D10 (1.30), id_13 (1.19) | 175: C3, V1, V2, ... | 0.58 |
+| 2 | Mar 2018 - Apr 2018 | 61405 | 0.529 | Yes 3.6% (about 2,226) | Yes 3.3% (about 10,424) | 8.283 | day (8.28), id_13 (1.34), D10 (1.33) | 176: C3, V1, V2, ... | 0.5867 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 256,884,900 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 256,884,900 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `splits_feature_rare_rate_shift`: 75 feature(s) mostly one value whose other values become much rarer or more common in a test window: `addr2` (r0f0 0.91% of the train rows other than 87.0, 0.33% of the test rows); `C3` (r0f0 0.40% of the train rows other than 0.0, 0.68% of the test rows); `V2` (r0f0 3.41% of the train rows other than 1.0, 5.46% of the test rows); `V8` (r0f0 2.21% of the train rows other than 1.0, 3.65% of the test rows); `V9` (r0f0 3.39% of the train rows other than 1.0, 5.21% of the test rows); and 70 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -495,10 +499,10 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-a463-7efa-8d6e-4367b29e09d9 |
+| uuid | 01a27280-eced-79dd-bc61-bad4430eed07 |
 | checksum | v2:b839d0903f81c2febde5f89975442729509de57afd7c6019d47460469525b6f6 |
-| built_at | 2026-11-26T13:14:03+00:00 |
-| path | ieee_fraud_detection/01a217fd-a463-7efa-8d6e-4367b29e09d9 |
+| built_at | 2026-12-14T03:03:20+00:00 |
+| path | ieee_fraud_detection/01a27280-eced-79dd-bc61-bad4430eed07 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

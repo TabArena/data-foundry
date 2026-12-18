@@ -4,12 +4,12 @@ unique_name: thyroid_discordant_archive
 container_format: 2
 checksum: v2:40f0c01228053b156f51eb4d48c8e12b203dbaf1e25b59ed94909f14b44b5fae
 build:
-  uuid: 01a218c5-c1a9-7339-8fa5-1220fcf4eeed
+  uuid: 01a27286-82d4-78dd-85f8-97b7b2a6dcda
   checksum: v2:40f0c01228053b156f51eb4d48c8e12b203dbaf1e25b59ed94909f14b44b5fae
-  built_at: '2026-11-26T16:52:24+00:00'
-  path: thyroid_discordant_archive/01a218c5-c1a9-7339-8fa5-1220fcf4eeed
+  built_at: '2026-12-14T03:09:08+00:00'
+  path: thyroid_discordant_archive/01a27286-82d4-78dd-85f8-97b7b2a6dcda
   data_foundry_version: 0.0.5
-  git_sha: 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -94,7 +94,8 @@ bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted:
     splits_dimensions_off_protocol: 'Three windows against the nine an IID split of
       9,162 requests would get (SPLIT-33): they follow thyroid_discordant''s split
@@ -113,7 +114,7 @@ decisions: []
 
 Binary classification of `discordant`, scored with `roc_auc` on temporal splits by `request_date`. 9,162 rows and 29 features. Source: UCI (1987).
 
-Built as `01a218c5-c1a9-7339-8fa5-1220fcf4eeed` on 2026-11-26. See [Build](#build).
+Built as `01a27286-82d4-78dd-85f8-97b7b2a6dcda` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -268,6 +269,8 @@ leak.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 5,572 to 7,947 rows, test 1,145 to 1,230 rows. Prediction horizon: 4 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 7947 | 1215 | 1984-08-01 00:00:00 | 1986-09-30 00:00:00 | 1986-10-01 00:00:00 | 1987-01-19 00:00:00 |
@@ -277,7 +280,7 @@ leak.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows thyroid_discordant_archive`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows thyroid_discordant_archive`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -287,8 +290,9 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `TT4_measured` (r1f0 5.40% of the train rows other than t, 2.52% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -420,10 +424,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a218c5-c1a9-7339-8fa5-1220fcf4eeed |
+| uuid | 01a27286-82d4-78dd-85f8-97b7b2a6dcda |
 | checksum | v2:40f0c01228053b156f51eb4d48c8e12b203dbaf1e25b59ed94909f14b44b5fae |
-| built_at | 2026-11-26T16:52:24+00:00 |
-| path | thyroid_discordant_archive/01a218c5-c1a9-7339-8fa5-1220fcf4eeed |
+| built_at | 2026-12-14T03:09:08+00:00 |
+| path | thyroid_discordant_archive/01a27286-82d4-78dd-85f8-97b7b2a6dcda |
 | data_foundry_version | 0.0.5 |
-| git_sha | 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

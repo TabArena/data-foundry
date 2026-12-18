@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: pheochromocytoma_paraganglioma_metastasis
 container_format: 2
 checksum: v2:69ddfc2a68e020630aa31d8c2b435e92c83daabde00aadadab6297e334966857
-build: null
+build:
+  uuid: 01a27284-c61e-7ae5-b775-9123e9b78c23
+  checksum: v2:69ddfc2a68e020630aa31d8c2b435e92c83daabde00aadadab6297e334966857
+  built_at: '2026-12-14T03:07:13+00:00'
+  path: pheochromocytoma_paraganglioma_metastasis/01a27284-c61e-7ae5-b775-9123e9b78c23
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   DataZonodo.xlsx: 1664e87d500e6144e64e843bdb24594c33e4a42c57e1a9d13777ad05069dfef1
@@ -73,7 +86,7 @@ decisions:
 
 Binary classification of `metastatic`, scored with `roc_auc` on IID splits. 567 rows and 9 features. Source: Other (2023).
 
-Not built yet. The current definition gives checksum `v2:69ddfc2a68e020630aa31d8c2b435e92c83daabde00aadadab6297e334966857`.
+Built as `01a27284-c61e-7ae5-b775-9123e9b78c23` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -237,6 +250,8 @@ tumour, 17 of the 221 metastatic); that split was weighed and not taken, as it g
 two cohorts are too few groups to test transfer to a centre.
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 378 rows, test 189 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 <details>
 <summary>Show all 60 splits</summary>
@@ -413,4 +428,12 @@ The cohort flag is no feature; the split is random over both cohorts.
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a27284-c61e-7ae5-b775-9123e9b78c23 |
+| checksum | v2:69ddfc2a68e020630aa31d8c2b435e92c83daabde00aadadab6297e334966857 |
+| built_at | 2026-12-14T03:07:13+00:00 |
+| path | pheochromocytoma_paraganglioma_metastasis/01a27284-c61e-7ae5-b775-9123e9b78c23 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -4,12 +4,12 @@ unique_name: indian_liver_patient_dataset
 container_format: 2
 checksum: v2:b39887194c3a81a048c4c3f59ebcc3b639f4802caaa065826b8a28336788b0a0
 build:
-  uuid: 01a21800-d93a-78d6-94be-cb41adf6dec4
+  uuid: 01a27281-acec-734b-86b9-3091f75fc10f
   checksum: v2:b39887194c3a81a048c4c3f59ebcc3b639f4802caaa065826b8a28336788b0a0
-  built_at: '2026-11-26T13:17:18+00:00'
-  path: indian_liver_patient_dataset/01a21800-d93a-78d6-94be-cb41adf6dec4
+  built_at: '2026-12-14T03:03:50+00:00'
+  path: indian_liver_patient_dataset/01a27281-acec-734b-86b9-3091f75fc10f
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -69,7 +69,7 @@ decisions: []
 
 Binary classification of `Selector`, scored with `roc_auc` on IID splits. 570 rows and 10 features. Source: UCI (2012).
 
-Built as `01a21800-d93a-78d6-94be-cb41adf6dec4` on 2026-11-26. See [Build](#build).
+Built as `01a27281-acec-734b-86b9-3091f75fc10f` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -215,6 +215,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `Selector`: 20 rep
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 380 rows, test 190 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -285,7 +287,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `Selector`: 20 rep
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -345,10 +347,10 @@ Repeated 3-fold cross-validation over the rows, stratified on `Selector`: 20 rep
 
 | field | value |
 |---|---|
-| uuid | 01a21800-d93a-78d6-94be-cb41adf6dec4 |
+| uuid | 01a27281-acec-734b-86b9-3091f75fc10f |
 | checksum | v2:b39887194c3a81a048c4c3f59ebcc3b639f4802caaa065826b8a28336788b0a0 |
-| built_at | 2026-11-26T13:17:18+00:00 |
-| path | indian_liver_patient_dataset/01a21800-d93a-78d6-94be-cb41adf6dec4 |
+| built_at | 2026-12-14T03:03:50+00:00 |
+| path | indian_liver_patient_dataset/01a27281-acec-734b-86b9-3091f75fc10f |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

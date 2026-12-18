@@ -4,12 +4,12 @@ unique_name: pricing_game_2017_french_mtpl
 container_format: 2
 checksum: v2:ccf49aab0d5c9368bb73bf6a9e1667e5db731a11d98b28ac7d532edd8cc145a0
 build:
-  uuid: 01a217f9-9cde-7e96-a316-52a98398e916
+  uuid: 01a27289-b3a7-7fe3-a596-35971019f95b
   checksum: v2:ccf49aab0d5c9368bb73bf6a9e1667e5db731a11d98b28ac7d532edd8cc145a0
-  built_at: '2026-11-26T13:09:25+00:00'
-  path: pricing_game_2017_french_mtpl/01a217f9-9cde-7e96-a316-52a98398e916
+  built_at: '2026-12-14T03:12:38+00:00'
+  path: pricing_game_2017_french_mtpl/01a27289-b3a7-7fe3-a596-35971019f95b
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -146,7 +146,7 @@ decisions:
 
 Regression of `claim_amount`, scored with `mean_tweedie_deviance` on grouped splits by `id_client`. 100,000 rows and 27 features. Source: Other (2017).
 
-Built as `01a217f9-9cde-7e96-a316-52a98398e916` on 2026-11-26. See [Build](#build).
+Built as `01a27289-b3a7-7fe3-a596-35971019f95b` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -341,6 +341,8 @@ training rows of the test rows' communes, against as many random rows, by +0.008
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 66,631 to 66,693 rows, test 33,307 to 33,369 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 66688 | 33312 |
@@ -409,7 +411,7 @@ The rules give 0 as the age of an absent second driver (Sec. 4.15); a licence of
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 1 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `groups_not_clustered`: Rows are no closer to their own group than chance (0.1% of nearest neighbours vs 0.0%), and the group explains no more of the label than shuffled groups (0.94 vs 0.92). (hint: The grouping may not be needed: compare IID and grouped scores with `data-foundry probe group`.)
@@ -552,10 +554,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217f9-9cde-7e96-a316-52a98398e916 |
+| uuid | 01a27289-b3a7-7fe3-a596-35971019f95b |
 | checksum | v2:ccf49aab0d5c9368bb73bf6a9e1667e5db731a11d98b28ac7d532edd8cc145a0 |
-| built_at | 2026-11-26T13:09:25+00:00 |
-| path | pricing_game_2017_french_mtpl/01a217f9-9cde-7e96-a316-52a98398e916 |
+| built_at | 2026-12-14T03:12:38+00:00 |
+| path | pricing_game_2017_french_mtpl/01a27289-b3a7-7fe3-a596-35971019f95b |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

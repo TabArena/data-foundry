@@ -4,12 +4,12 @@ unique_name: lung_adenocarcinoma_metastasis
 container_format: 2
 checksum: v2:59a534733a457bfa993d02df2870ba758ac7f2c81d25c1bc7920fa4209737090
 build:
-  uuid: 01a217ff-0adb-746b-9d0e-9efab95cf35d
+  uuid: 01a27283-05f7-7274-86ee-f0213a9142f5
   checksum: v2:59a534733a457bfa993d02df2870ba758ac7f2c81d25c1bc7920fa4209737090
-  built_at: '2026-11-26T13:15:31+00:00'
-  path: lung_adenocarcinoma_metastasis/01a217ff-0adb-746b-9d0e-9efab95cf35d
+  built_at: '2026-12-14T03:05:30+00:00'
+  path: lung_adenocarcinoma_metastasis/01a27283-05f7-7274-86ee-f0213a9142f5
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -81,7 +81,7 @@ decisions: []
 
 Binary classification of `Metastasis`, scored with `roc_auc` on IID splits. 123 rows and 12,561 features. Source: Other (2001).
 
-Built as `01a217ff-0adb-746b-9d0e-9efab95cf35d` on 2026-11-26. See [Build](#build).
+Built as `01a27283-05f7-7274-86ee-f0213a9142f5` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -231,6 +231,8 @@ Random patients, stratified on the target: each row is the one tumour of one pat
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 82 rows, test 41 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -301,7 +303,7 @@ Random patients, stratified on the target: each row is the one tumour of one pat
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -475,10 +477,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-0adb-746b-9d0e-9efab95cf35d |
+| uuid | 01a27283-05f7-7274-86ee-f0213a9142f5 |
 | checksum | v2:59a534733a457bfa993d02df2870ba758ac7f2c81d25c1bc7920fa4209737090 |
-| built_at | 2026-11-26T13:15:31+00:00 |
-| path | lung_adenocarcinoma_metastasis/01a217ff-0adb-746b-9d0e-9efab95cf35d |
+| built_at | 2026-12-14T03:05:30+00:00 |
+| path | lung_adenocarcinoma_metastasis/01a27283-05f7-7274-86ee-f0213a9142f5 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

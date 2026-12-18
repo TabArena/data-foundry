@@ -4,12 +4,12 @@ unique_name: miami_housing
 container_format: 2
 checksum: v2:2a9fb8bd053ab4c040ed3793935c76b43f002439072461155c949171ceb5b109
 build:
-  uuid: 01a21800-db6f-7754-b71e-f9a7e9cb404e
+  uuid: 01a27283-d36b-73ac-bf51-cdef02a0e30c
   checksum: v2:2a9fb8bd053ab4c040ed3793935c76b43f002439072461155c949171ceb5b109
-  built_at: '2026-11-26T13:17:20+00:00'
-  path: miami_housing/01a21800-db6f-7754-b71e-f9a7e9cb404e
+  built_at: '2026-12-14T03:06:13+00:00'
+  path: miami_housing/01a27283-d36b-73ac-bf51-cdef02a0e30c
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -105,7 +105,7 @@ decisions: []
 
 Regression of `SALE_PRC`, scored with `rmsle` on temporal splits by `sale_month`. 13,932 rows and 16 features. Source: OpenML (2021).
 
-Built as `01a21800-db6f-7754-b71e-f9a7e9cb404e` on 2026-11-26. See [Build](#build).
+Built as `01a27283-d36b-73ac-bf51-cdef02a0e30c` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -264,6 +264,8 @@ earlier would train on under half the sales (49.2% for July; Andrej, 2026-11-19)
 
 5 repeat(s) x 1 fold(s) with seed 4267; train 8,062 to 12,771 rows, test 1,057 to 1,275 rows. Prediction horizon: 1 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 12771 | 1161 | 2016-01-01 00:00:00 | 2016-11-01 00:00:00 | 2016-12-01 00:00:00 | 2016-12-01 00:00:00 |
@@ -275,7 +277,7 @@ earlier would train on under half the sales (49.2% for July; Andrej, 2026-11-19)
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows miami_housing`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows miami_housing`.
 
 | window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
@@ -287,7 +289,7 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_conflicting_duplicate_rows`: 10 row(s) (0.1%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 
@@ -372,10 +374,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-db6f-7754-b71e-f9a7e9cb404e |
+| uuid | 01a27283-d36b-73ac-bf51-cdef02a0e30c |
 | checksum | v2:2a9fb8bd053ab4c040ed3793935c76b43f002439072461155c949171ceb5b109 |
-| built_at | 2026-11-26T13:17:20+00:00 |
-| path | miami_housing/01a21800-db6f-7754-b71e-f9a7e9cb404e |
+| built_at | 2026-12-14T03:06:13+00:00 |
+| path | miami_housing/01a27283-d36b-73ac-bf51-cdef02a0e30c |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

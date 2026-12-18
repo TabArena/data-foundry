@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: college_scorecard
 container_format: 2
-checksum: v2:b91217b2125d42139009b84d7719acb934c115a520b8803c8f96f3f179eb427d
+checksum: v2:b6ed2924f6a75d4a7b80cfa058b832db31f671f9e7b3f37afd1e61bd2e8891ec
 build:
-  uuid: 01a218c5-f4b9-7f8d-96b9-0976d690ac28
-  checksum: v2:b91217b2125d42139009b84d7719acb934c115a520b8803c8f96f3f179eb427d
-  built_at: '2026-11-26T16:52:38+00:00'
-  path: college_scorecard/01a218c5-f4b9-7f8d-96b9-0976d690ac28
+  uuid: 01a2727e-2233-7f62-ae7e-882d8c2a2e3a
+  checksum: v2:b6ed2924f6a75d4a7b80cfa058b832db31f671f9e7b3f37afd1e61bd2e8891ec
+  built_at: '2026-12-14T03:00:01+00:00'
+  path: college_scorecard/01a2727e-2233-7f62-ae7e-882d8c2a2e3a
   data_foundry_version: 0.0.5
-  git_sha: 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -70,6 +70,7 @@ bundle_checks:
   warnings: []
   infos:
   - splits_rows_unused
+  - splits_feature_rare_rate_shift
   accepted:
     splits_dimensions_off_protocol: 'Four windows against the nine an IID split of
       34,431 institution cohorts would get (SPLIT-33): the five-year gap until a cohort''s
@@ -90,25 +91,25 @@ decisions:
 
 Regression of `completion_rate_150pct`, scored with `rmse` on temporal splits by `cohort_year` (one step is a year). 34,431 rows and 92 features. Source: GOV Website (2026).
 
-Built as `01a218c5-f4b9-7f8d-96b9-0976d690ac28` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-2233-7f62-ae7e-882d8c2a2e3a` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
 **Question.** What share of the students entering a US four-year college this fall will graduate within six years?
 
-**Use case.** For example, when a new class enters, a state agency, an accreditor or the college itself estimates its six-year completion rate from the college's published data, to plan support or review colleges likely to fall short.
+**Use case.** For example, when a new class enters, the college itself, or an agency that receives its entry-year report, estimates the class's six-year completion rate from the college's figures of that year, to plan support or review classes likely to fall short.
 
 **One row.** One four-year US institution and the first-time, full-time class that entered it in one fall, 2001 to 2018, with at least 30 students (34,431 rows, U.S. Department of Education's College Scorecard).
 
 **Predicted.** The share of the class that completes within 150% of normal time (six years for a four-year degree), published six years after entry; a rate from 0 to 1.
 
-**Known at prediction time.** The college's figures in the Scorecard file of the entry year: type, control, state and region, degrees, admission rate, ACT and SAT scores, cost and net price, aid and loan shares, enrollment by race and field of study, spending and faculty, and its latest published completion and retention rates of older classes.
+**Known at prediction time.** The college's figures in the Scorecard file of the entry year: type, control, state and region, degrees, admission rate, ACT and SAT scores, cost and net price, aid and loan shares, enrollment by race and field of study, spending and faculty, and its latest completion and retention rates of older classes.
 
 **What the test data stands for.** Each of four test windows is one entering class (2015 to 2018, newest first); training is every class that entered at least six years before, whose rate was published by then. About 92% of the test colleges also appear in training with older classes.
 
 **Our changes to the source.** We rebuilt the task from the Department of Education's files: features from the entry year, the rate from six years later, and a five-year gap before each test class. The TableShift copy binarises the rate and takes features from the year it is reported. SAT scores from 2017 on, on the redesigned test, are put back on the old scale with the College Board's tables.
 
-> **Use case fit: direct (the rows, features and split mirror the use case).** Everything the model sees is published in the entry year and the rate follows six years later, as in use; each test class comes after every class with a published rate. State and region carry their newest value in old files, a small exception.
+> **Use case fit: direct (the rows, features and split mirror the use case).** Everything the model sees is in the college's entry-year figures and the rate follows six years later, as in use. Only colleges still in the file six years after entry have a row (about a fifth of the 2015 entry rows are absent, and they completed less), so the task scores survivors. State and region carry their newest value in old files, a small exception.
 
 ## Files in this folder
 
@@ -228,9 +229,10 @@ The first 5 of 34,431 rows of the final frame (the oldest rows: the frame is sor
 
 We start with the files MERGED1996_97_PP.csv to MERGED2025_26_PP.csv of the College Scorecard release of June 10, 2026 (U.S. Department of Education).
 
-- Prediction point: the fall a first-time, full-time cohort enters a four-year institution. A model sees that year's Scorecard file, including the institution's latest published outcomes, and predicts the share of the cohort that completes within 150% of normal time, published six files later (Institution_Cohort_Map).
+- Prediction point: the fall a first-time, full-time cohort enters a four-year institution. The college has its figures of that year, including its latest published outcomes, and predicts the share of the cohort that completes within 150% of normal time, published six files later (Institution_Cohort_Map).
 - One row per institution and entering cohort of fall 2001-2018 (the first test scores and the last completion rates): the features of a four-year institution (ICLEVEL = 1) from the entry-year file, and as target `completion_rate_150pct` the C150_4 of the file six years later, joined on UNITID. The entry file's own C150_4, the rate of the cohort six years older, becomes C150_4_LATEST.
 - We keep cohorts of at least 30 students (D150_4), the size below which the Scorecard suppresses its pooled rates (documentation p. 25).
+- Selection Bias (Andrej, 2026-11-27): a row exists only if the institution is still in the file six years after entry, because its rate is published then, and its class has 30 or more students. The survivor cut removes 699 of 3,335 entry rows of the 2015 test cohort and 409 of 3,111 of 2018 (for-profit colleges most: 57% absent in 2015, 36% in 2018), the 30-student cut a further 244 and 265. The removed colleges completed less (prior completion rate 0.34 to 0.39 against 0.52 to 0.53 kept), so the task scores colleges that survived while a deployed model sees every entering class, the closing colleges included. The cut follows from the label and cannot be undone, only named.
 - Features: close to TableShift's list. We drop columns the release fills from its newest file or one fixed year (LOCALE, CCBASIC, CCSIZSET, ACCREDAGENCY, HBCU, SCH_DEG), which would show old cohorts later information, series that end before the newest test cohort (the NSLDS student profile, the census shares, the writing scores) and mostly blank ones, and add per-year columns such as PREDDEG, C150_4_LATEST and RET_FT4. UG25ABV stays, though IPEDS collects it for odd falls only.
 - SAT: from the 2017 cohort on the Scorecard reports the redesigned test, unlike every training cohort (median change within an institution from 2016 to 2017: +30 SATMT25, +70 SAT_AVG, against at most 7 between any two other years up to 2018). We put SATMT25, SATMT75 and SAT_AVG of those cohorts back on the old scale with the College Board's concordance tables (May 2016; linear between their 10-point steps), after which the median 2016-2017 change is 0 and -5 (Lennart, 2026-10-16). Untuned LightGBM R² on the 2018 and 2017 windows: 0.783 and 0.802 as published, 0.798 and 0.808 converted, 0.796 and 0.809 without SAT; the ACT columns cover most of the same institutions. SATVR25/75 stay out: the new reading-and-writing section has no table to the old critical reading section.
 - The institution's own history stays: C150_4_LATEST and RET_FT4 are published in the entry-year file, and an entity's own history is legitimate under a temporal split. The latest rate carried forward scores R² 0.734 on the 2018 window (decision table), untuned LightGBM on all features 0.797.
@@ -253,6 +255,8 @@ Train is every cohort that entered at least six years before the test cohort (a 
 
 4 repeat(s) x 1 fold(s) with seed 4267; train 17,634 to 23,353 rows, test 1,842 to 1,858 rows. Prediction horizon: 1 years. Gap between train and test: 5 years.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 23353 | 1858 | 2001 | 2012 | 2018 | 2018 |
@@ -263,14 +267,14 @@ Train is every cohort that entered at least six years before the test cohort (a 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows college_scorecard`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows college_scorecard`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 2018 - 2018 (years) | 1858 | 0.678 | mean 0.5379, median 0.5381, p10 0.2857, p90 0.7978 | mean 0.4999, median 0.4917, p10 0.2397, p90 0.7781 | 9.074 | DISTANCEONLY (9.07), UGDS_2MOR (7.71), UGDS_NHPI (7.11) | 0.0807 |
-| 1 | 2017 - 2017 (years) | 1847 | 0.624 | mean 0.5406, median 0.544, p10 0.2811, p90 0.8006 | mean 0.4973, median 0.4893, p10 0.2358, p90 0.7762 | 10.526 | DISTANCEONLY (10.53), UGDS_2MOR (8.62), UGDS_NHPI (8.03) | 0.0666 |
-| 2 | 2016 - 2016 (years) | 1855 | 0.569 | mean 0.5421, median 0.5442, p10 0.277, p90 0.8077 | mean 0.4962, median 0.4873, p10 0.2356, p90 0.7746 | 18.419 | DISTANCEONLY (18.42), UGDS_2MOR (9.83), UGDS_NHPI (9.22) | 1 |
-| 3 | 2015 - 2015 (years) | 1842 | 0.512 | mean 0.5454, median 0.5544, p10 0.2858, p90 0.8068 | mean 0.4953, median 0.4859, p10 0.2351, p90 0.7742 | 18.419 | DISTANCEONLY (18.42), UGDS_2MOR (11.82), UGDS_NHPI (11.26) | 1 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2018 - 2018 (years) | 1858 | 0.678 | mean 0.5379, median 0.5381, p10 0.2857, p90 0.7978 | mean 0.4999, median 0.4917, p10 0.2397, p90 0.7781 | 9.074 | DISTANCEONLY (9.07), UGDS_2MOR (7.71), UGDS_NHPI (7.11) | 10: PCIP04, PCIP10, PCIP12, ... | 0.0807 |
+| 1 | 2017 - 2017 (years) | 1847 | 0.624 | mean 0.5406, median 0.544, p10 0.2811, p90 0.8006 | mean 0.4973, median 0.4893, p10 0.2358, p90 0.7762 | 10.526 | DISTANCEONLY (10.53), UGDS_2MOR (8.62), UGDS_NHPI (8.03) | 10: PCIP04, PCIP10, PCIP12, ... | 0.0666 |
+| 2 | 2016 - 2016 (years) | 1855 | 0.569 | mean 0.5421, median 0.5442, p10 0.277, p90 0.8077 | mean 0.4962, median 0.4873, p10 0.2356, p90 0.7746 | 18.419 | DISTANCEONLY (18.42), UGDS_2MOR (9.83), UGDS_NHPI (9.22) | 10: PCIP04, PCIP10, PCIP12, ... | 1 |
+| 3 | 2015 - 2015 (years) | 1842 | 0.512 | mean 0.5454, median 0.5544, p10 0.2858, p90 0.8068 | mean 0.4953, median 0.4859, p10 0.2351, p90 0.7742 | 18.419 | DISTANCEONLY (18.42), UGDS_2MOR (11.82), UGDS_NHPI (11.26) | 10: PCIP04, PCIP10, PCIP12, ... | 1 |
 
 ## Decisions
 
@@ -287,7 +291,7 @@ A model is used on the next entering cohorts of institutions it has seen; train 
 
 ### 2. The institution's latest published completion and retention rates are features
 
-Both are published in the entry-year file, so a user has them at the prediction point. The latest completion rate, carried forward through a line fit on the train side, is the baseline to beat (table); untuned LightGBM on all features beats it on every window.
+Both are in the entry-year file, so the college has them at the prediction point. The latest completion rate, carried forward through a line fit on the train side, is the baseline to beat (table); untuned LightGBM on all features beats it on every window.
 
 | test cohort | with a published rate | R² of the carried-forward rate |
 |---|---|---|
@@ -298,9 +302,10 @@ Both are published in the entry-year file, so a user has them at the prediction 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `splits_rows_unused`: 3,676 row(s) (10.7%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
+- **info** `splits_feature_rare_rate_shift`: 3 feature(s) mostly one value whose other values become much rarer or more common in a test window: `PCIP46` (r0f0 2.53% of the train rows other than 0.0, 5.11% of the test rows); `PCIP47` (r0f0 4.76% of the train rows other than 0.0, 7.91% of the test rows); `PCIP48` (r0f0 2.19% of the train rows other than 0.0, 5.49% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -515,10 +520,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a218c5-f4b9-7f8d-96b9-0976d690ac28 |
-| checksum | v2:b91217b2125d42139009b84d7719acb934c115a520b8803c8f96f3f179eb427d |
-| built_at | 2026-11-26T16:52:38+00:00 |
-| path | college_scorecard/01a218c5-f4b9-7f8d-96b9-0976d690ac28 |
+| uuid | 01a2727e-2233-7f62-ae7e-882d8c2a2e3a |
+| checksum | v2:b6ed2924f6a75d4a7b80cfa058b832db31f671f9e7b3f37afd1e61bd2e8891ec |
+| built_at | 2026-12-14T03:00:01+00:00 |
+| path | college_scorecard/01a2727e-2233-7f62-ae7e-882d8c2a2e3a |
 | data_foundry_version | 0.0.5 |
-| git_sha | 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

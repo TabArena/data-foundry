@@ -4,20 +4,20 @@ unique_name: meituan_food_delivery_time
 container_format: 2
 checksum: v2:7fa799e39ddabc77032c88824cb47b144a6ab3eb344bdcc9768a226f4d73f7e5
 build:
-  uuid: 01a1c240-670c-7619-accd-dcfb6e721d9c
-  checksum: v2:1c8113474925271ced300ea5c8142a758859f26f0fc76c69aa8306cf3a03c594
-  built_at: '2026-11-09T21:39:28+00:00'
-  path: meituan_food_delivery_time/01a1c240-670c-7619-accd-dcfb6e721d9c
+  uuid: 01a27283-88be-7b2a-8600-3388d30d863c
+  checksum: v2:7fa799e39ddabc77032c88824cb47b144a6ab3eb344bdcc9768a226f4d73f7e5
+  built_at: '2026-12-14T03:06:00+00:00'
+  path: meituan_food_delivery_time/01a27283-88be-7b2a-8600-3388d30d863c
   data_foundry_version: 0.0.5
-  git_sha: 3762163ad5c46702e89e5c9e4b7d51badc5395bb
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
-    pandas: 3.1.0
-    numpy: 2.5.4
-    pyarrow: 26.0.0
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
     scikit-learn: 1.7.2
-    polars: 2.0.0
-build_stale: true
+    polars: 1.41.1
+build_stale: false
 data:
   n_rows: 568545
   n_features: 15
@@ -134,7 +134,7 @@ decisions:
 
 Regression of `remaining_minutes`, scored with `rmse` on temporal splits by `accepted_at`. 568,545 rows and 15 features. Source: GitHub (2024).
 
-Built as `01a1c240-670c-7619-accd-dcfb6e721d9c` on 2026-11-09, but `dataset.py` has changed since: it now gives checksum `v2:7fa799e39ddabc77032c88824cb47b144a6ab3eb344bdcc9768a226f4d73f7e5`, so the build is stale. See [Build](#build).
+Built as `01a27283-88be-7b2a-8600-3388d30d863c` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -324,6 +324,8 @@ out and not benchmarked.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 338,395 to 494,654 rows, test 67,411 to 77,719 rows. Prediction horizon: 1 days. Gap between train and test: 3 hours.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 494654 | 67411 | 2022-10-17 00:01:00 | 2022-10-23 20:51:58 | 2022-10-24 00:00:04 | 2022-10-25 00:23:29 |
@@ -465,11 +467,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a1c240-670c-7619-accd-dcfb6e721d9c |
-| checksum | v2:1c8113474925271ced300ea5c8142a758859f26f0fc76c69aa8306cf3a03c594 |
-| built_at | 2026-11-09T21:39:28+00:00 |
-| path | meituan_food_delivery_time/01a1c240-670c-7619-accd-dcfb6e721d9c |
+| uuid | 01a27283-88be-7b2a-8600-3388d30d863c |
+| checksum | v2:7fa799e39ddabc77032c88824cb47b144a6ab3eb344bdcc9768a226f4d73f7e5 |
+| built_at | 2026-12-14T03:06:00+00:00 |
+| path | meituan_food_delivery_time/01a27283-88be-7b2a-8600-3388d30d863c |
 | data_foundry_version | 0.0.5 |
-| git_sha | 3762163ad5c46702e89e5c9e4b7d51badc5395bb |
-| libraries | {'python': '3.12.3', 'pandas': '3.1.0', 'numpy': '2.5.4', 'pyarrow': '26.0.0', 'scikit-learn': '1.7.2', 'polars': '2.0.0'} |
-| stale | yes: the definition now gives checksum `v2:7fa799e39ddabc77032c88824cb47b144a6ab3eb344bdcc9768a226f4d73f7e5` |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

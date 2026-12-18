@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: perth_house_prices
 container_format: 2
-checksum: v2:3196343d53bed62278aa636ce66e5839630ca322ed741589e917c8e4c5f93835
+checksum: v2:4cb9db7b58cc0ac34979bc10190e73fa5559f83cafb4c5a430e6bea4028d8002
 build:
-  uuid: 01a21800-9370-745e-8bc0-e63dd1b3b55b
-  checksum: v2:3196343d53bed62278aa636ce66e5839630ca322ed741589e917c8e4c5f93835
-  built_at: '2026-11-26T13:17:02+00:00'
-  path: perth_house_prices/01a21800-9370-745e-8bc0-e63dd1b3b55b
+  uuid: 01a27284-b04a-7d4c-8a81-a1a5e06a7e6a
+  checksum: v2:4cb9db7b58cc0ac34979bc10190e73fa5559f83cafb4c5a430e6bea4028d8002
+  built_at: '2026-12-14T03:07:10+00:00'
+  path: perth_house_prices/01a27284-b04a-7d4c-8a81-a1a5e06a7e6a
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -104,7 +104,7 @@ decisions:
 
 Regression of `log_PRICE`, scored with `rmsle` on temporal splits by `DATE_SOLD`. 33,090 rows and 19 features. Source: Kaggle (2021).
 
-Built as `01a21800-9370-745e-8bc0-e63dd1b3b55b` on 2026-11-26. See [Build](#build).
+Built as `01a27284-b04a-7d4c-8a81-a1a5e06a7e6a` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -234,7 +234,7 @@ We start with all_perth_310121.csv from the Kaggle dataset syuzai/perth-house-pr
 - Anomaly: the data is truncated at $2,440,000: one sale sits at that price and none above it, although the site lists dearer sales, so the dearer sales are absent (not set to the ceiling). The task is the price of a sale up to $2.44M, and the dearest suburbs keep only their cheaper sales (decision table).
 - We drop the 563 sales (1988-2016) dated before the year the house was built: a land or off-the-plan sale is not the sale of the house the valuation prices, and the row's attributes describe a house built 1-23 years later; LightGBM prices them 0.1-0.5 log units too high, by setup (decision table). All are training rows. The 140 sales in the build year stay as the boundary case (a sale just before or after completion), although 9-13% of them are priced more than 0.5 log units too high.
 - We drop 3 copies of sales geocoded to several address points (identical except the coordinates and the school distance); two pairs that differ in the address and its coordinates stay.
-- Missing values: "NULL" and empty fields are read as missing, and we set the proxies `LAND_AREA` 999999 and `GARAGE` 99 to missing. `GARAGE` has no 0, so a missing value may also mean no car space.
+- Missing values: "NULL" and empty fields are read as missing, and we set the proxies `LAND_AREA` 999999 and `GARAGE` 99 to missing. `GARAGE` has no 0, and a missing value means two things: before October 2019 mostly no car space (27 of 40 blanks matched to a second published listing of the same market had none), from October 2019 an unread field (47 of 75 matched blanks had two spaces, 1 none). The share missing on the test side rises from about 2% in the 2018 and early 2019 windows to 12-17% in the six newest; dropping the column changes RMSE on log price from 0.1605 to 0.1603, so the column stays (Andrej, 2026-11-27).
 - Impossible values to missing, rows kept: `FLOOR_AREA` of 1-40 m² for a house of 2 or more bedrooms (19 rows), and `BATHROOMS` more than 2 above `BEDROOMS` (2 rows: 16 bathrooms in 95 m², 7 bathrooms with 1 bedroom). Unusual values stay: whole-complex land areas of strata units and garages of 13-50 car spaces.
 - Anomaly: no house has a build year after 2017, so newer houses lack `BUILD_YEAR` (missing in 9.5% of all rows).
 - Anomaly: the house attributes are the site's record at the scrape. Before the test period they did not change: bedrooms or bathrooms differ from the sold listings of heptix/perth-property-prices in 0.7% of the shared 2007-2016 sales (2.8% in 2017-2018). In the test period the record is often older than the sale, not newer (27.0% of the shared 2020 sales differ, mostly with fewer rooms), which adds noise to the test windows but no post-sale value.
@@ -255,6 +255,8 @@ A price model refit at the start of every month predicts that month's sales. A m
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 22,065 to 32,678 rows, test 367 to 569 rows. Prediction horizon: 1 months.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 32678 | 412 | 1988-04-01 00:00:00 | 2020-11-01 00:00:00 | 2020-12-01 00:00:00 | 2020-12-01 00:00:00 |
@@ -270,7 +272,7 @@ A price model refit at the start of every month predicts that month's sales. A m
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows perth_house_prices`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows perth_house_prices`.
 
 | window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
@@ -370,7 +372,7 @@ Unit numbers and lettered lots mark strata units and subdivided blocks, the prop
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -484,10 +486,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-9370-745e-8bc0-e63dd1b3b55b |
-| checksum | v2:3196343d53bed62278aa636ce66e5839630ca322ed741589e917c8e4c5f93835 |
-| built_at | 2026-11-26T13:17:02+00:00 |
-| path | perth_house_prices/01a21800-9370-745e-8bc0-e63dd1b3b55b |
+| uuid | 01a27284-b04a-7d4c-8a81-a1a5e06a7e6a |
+| checksum | v2:4cb9db7b58cc0ac34979bc10190e73fa5559f83cafb4c5a430e6bea4028d8002 |
+| built_at | 2026-12-14T03:07:10+00:00 |
+| path | perth_house_prices/01a27284-b04a-7d4c-8a81-a1a5e06a7e6a |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

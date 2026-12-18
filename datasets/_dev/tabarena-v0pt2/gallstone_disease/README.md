@@ -4,12 +4,12 @@ unique_name: gallstone_disease
 container_format: 2
 checksum: v2:cdbd3585c60d587384d9efc7d25c1768f7dbed4341e5f9017b8f2e517ca33425
 build:
-  uuid: 01a21800-cb61-7bec-aaa2-51c672ba7e55
+  uuid: 01a2727f-a9b8-7792-9449-f453608c82e3
   checksum: v2:cdbd3585c60d587384d9efc7d25c1768f7dbed4341e5f9017b8f2e517ca33425
-  built_at: '2026-11-26T13:17:15+00:00'
-  path: gallstone_disease/01a21800-cb61-7bec-aaa2-51c672ba7e55
+  built_at: '2026-12-14T03:01:39+00:00'
+  path: gallstone_disease/01a2727f-a9b8-7792-9449-f453608c82e3
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8-dirty
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -71,7 +71,7 @@ decisions:
 
 Binary classification of `Gallstone Status`, scored with `roc_auc` on IID splits. 242 rows and 37 features. Source: UCI (2025).
 
-Built as `01a21800-cb61-7bec-aaa2-51c672ba7e55` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-a9b8-7792-9449-f453608c82e3` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -219,6 +219,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `Gallstone Status`
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 161 to 162 rows, test 80 to 81 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -311,7 +313,7 @@ Vitamin D and visceral muscle area along the file; the filled cells lie on strai
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -443,10 +445,10 @@ Vitamin D and visceral muscle area along the file; the filled cells lie on strai
 
 | field | value |
 |---|---|
-| uuid | 01a21800-cb61-7bec-aaa2-51c672ba7e55 |
+| uuid | 01a2727f-a9b8-7792-9449-f453608c82e3 |
 | checksum | v2:cdbd3585c60d587384d9efc7d25c1768f7dbed4341e5f9017b8f2e517ca33425 |
-| built_at | 2026-11-26T13:17:15+00:00 |
-| path | gallstone_disease/01a21800-cb61-7bec-aaa2-51c672ba7e55 |
+| built_at | 2026-12-14T03:01:39+00:00 |
+| path | gallstone_disease/01a2727f-a9b8-7792-9449-f453608c82e3 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8-dirty |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

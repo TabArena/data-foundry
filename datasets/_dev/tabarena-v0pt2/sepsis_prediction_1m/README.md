@@ -4,12 +4,12 @@ unique_name: sepsis_prediction_1m
 container_format: 2
 checksum: v2:2b68b6e445b5b0cf2941621efa5ceeb36019ba82e2a35917bbe1236356aa3c98
 build:
-  uuid: 01a217fe-97c2-7216-8b6a-666ce30f7c99
+  uuid: 01a27286-6c37-763a-abdf-66be283d7da2
   checksum: v2:2b68b6e445b5b0cf2941621efa5ceeb36019ba82e2a35917bbe1236356aa3c98
-  built_at: '2026-11-26T13:15:00+00:00'
-  path: sepsis_prediction_1m/01a217fe-97c2-7216-8b6a-666ce30f7c99
+  built_at: '2026-12-14T03:09:09+00:00'
+  path: sepsis_prediction_1m/01a27286-6c37-763a-abdf-66be283d7da2
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -86,7 +86,7 @@ decisions: []
 
 Binary classification of `SepsisLabel`, scored with `normalized_early_detection_utility` on grouped splits by `Patient_ID`. 1,552,210 rows and 42 features. Source: Other (2019).
 
-Built as `01a217fe-97c2-7216-8b6a-666ce30f7c99` on 2026-11-26. See [Build](#build).
+Built as `01a27286-6c37-763a-abdf-66be283d7da2` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -236,6 +236,8 @@ Repeated 3-fold cross-validation keeping each group of `Patient_ID` whole (shuff
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 1,052,210 to 1,052,217 rows, test 499,993 to 500,000 rows. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from at random, as whole groups.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 1052210 | 500000 |
@@ -274,7 +276,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 3 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 68,297,240 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 68,297,240 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
@@ -422,10 +424,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a217fe-97c2-7216-8b6a-666ce30f7c99 |
+| uuid | 01a27286-6c37-763a-abdf-66be283d7da2 |
 | checksum | v2:2b68b6e445b5b0cf2941621efa5ceeb36019ba82e2a35917bbe1236356aa3c98 |
-| built_at | 2026-11-26T13:15:00+00:00 |
-| path | sepsis_prediction_1m/01a217fe-97c2-7216-8b6a-666ce30f7c99 |
+| built_at | 2026-12-14T03:09:09+00:00 |
+| path | sepsis_prediction_1m/01a27286-6c37-763a-abdf-66be283d7da2 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

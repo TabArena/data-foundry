@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: delivery_eta_1m
 container_format: 2
-checksum: v2:530817ab594591b8b89bb4623d7fbe6308b4148f751af8d7895ffc80061f2426
+checksum: v2:f6b48bddc8fbd006d6070c698a887e58eb4b826d98425245448a7efcc8450539
 build:
-  uuid: 01a217f6-c218-7256-8cc6-3468f6e21a14
-  checksum: v2:530817ab594591b8b89bb4623d7fbe6308b4148f751af8d7895ffc80061f2426
-  built_at: '2026-11-26T13:14:21+00:00'
-  path: delivery_eta_1m/01a217f6-c218-7256-8cc6-3468f6e21a14
+  uuid: 01a27281-56dd-7e61-9b54-ff89fefc104e
+  checksum: v2:f6b48bddc8fbd006d6070c698a887e58eb4b826d98425245448a7efcc8450539
+  built_at: '2026-12-14T03:10:35+00:00'
+  path: delivery_eta_1m/01a27281-56dd-7e61-9b54-ff89fefc104e
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -82,6 +82,7 @@ bundle_checks:
   warnings: []
   infos:
   - dataset_duplicates_skipped
+  - splits_feature_rare_rate_shift
   accepted:
     splits_feature_missing_in_test: 'Decided (Lennart, 2026-11-10): the 45 features
       `num_76` to `num_121` stop being recorded on 23 November 2023 at 11:00 and stay,
@@ -97,7 +98,7 @@ decisions: []
 
 Regression of `delivery_eta_minutes`, scored with `rmse` on temporal splits by `timestamp`. 15,969,869 rows and 221 features. Source: Kaggle (2024).
 
-Built as `01a217f6-c218-7256-8cc6-3468f6e21a14` on 2026-11-26. See [Build](#build).
+Built as `01a27281-56dd-7e61-9b54-ff89fefc104e` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -211,7 +212,7 @@ The first 5 of 15,969,869 rows of the final frame (the oldest rows: the frame is
 
 We start with data from TabRed, which already comes preprocessed.
 
-- Potential leak, kept on purpose: TabReD releases the 217 numeric features only after a quantile transform to a normal distribution (all within ±5.1993, the clip of scikit-learn's QuantileTransformer; 152 reach it); which rows it was fit on is not documented, and the raw features are not published. Kept (Lennart, 2026-10-19): a scaling over all rows is no strong leak, and data often come this way; revisit if the TabReD authors say the fit used all rows.
+- Potential leak, kept on purpose: TabReD releases the 217 numeric features only after a quantile transform to a normal distribution (all within ±5.1993, the clip of scikit-learn's QuantileTransformer; 152 reach it), and the raw features are not published. The fit set is TabReD's own training period, the orders before 11 December 2023 (Andrej, 2026-11-26): for 10 of 13 informative numeric columns the distribution is closest to an exact standard normal there, with a mean largest gap to a standard normal of 0.0014, against 0.0049 to 0.0152 at cutoffs two to four weeks away and 0.0082 over all rows. The 1-7 January and 18-24 December windows lie after the fit period; the 4-10 December window lies inside it, so its rows reach the mapping through their marginal distribution and no target. Kept (Lennart, 2026-10-19): a scaling over all rows is no strong leak, and data often come this way.
 - We drop orders with a delivery time under one minute (386k of 17.0M, 2.3%), as TabReD's preprocessing does.
 - The target is the natural log of the minutes, as in TabReD (the column keeps its name). TabReD's reason, stated for its cooking-time data and applied here too: the times are right-skewed, and squared error on the log is close to absolute error on the minutes, the error that matters for the task.
 - We drop a duplicated column `cat_2` in the preprocessing.
@@ -227,6 +228,8 @@ Each test window is one week, the length of TabReD's own validation and test per
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 9,706,793 to 15,469,869 rows, test 500,000 rows. Prediction horizon: 7 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 15469869 | 500000 | 2023-10-20 00:10:02 | 2023-12-31 21:46:20 | 2024-01-01 04:02:49 | 2024-01-07 22:50:18 |
@@ -236,19 +239,20 @@ Each test window is one week, the length of TabReD's own validation and test per
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows delivery_eta_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows delivery_eta_1m`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2024 | 500000 | 0.969 | mean 1.777, median 1.711, p10 0.8893, p90 2.771 | mean 1.772, median 1.723, p10 0.8473, p90 2.781 | 2.833 | num_77 (2.83), num_110 (2.83), num_78 (2.79) | 0 |
-| 1 | Dec 2023 | 500000 | 0.784 | mean 1.809, median 1.758, p10 0.8824, p90 2.818 | mean 1.777, median 1.72, p10 0.8544, p90 2.796 | 4.176 | num_91 (4.18), num_110 (4.09), num_76 (4.00) | 0.0011 |
-| 2 | Dec 2023 | 500000 | 0.608 | mean 1.899, median 1.859, p10 0.9746, p90 2.898 | mean 1.723, median 1.674, p10 0.8109, p90 2.726 | 6.208 | num_91 (6.21), num_96 (5.73), num_110 (5.71) | 0.0024 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jan 2024 | 500000 | 0.969 | mean 1.777, median 1.711, p10 0.8893, p90 2.771 | mean 1.772, median 1.723, p10 0.8473, p90 2.781 | 2.833 | num_77 (2.83), num_110 (2.83), num_78 (2.79) | 5: num_43, num_50, num_57, ... | 0 |
+| 1 | Dec 2023 | 500000 | 0.784 | mean 1.809, median 1.758, p10 0.8824, p90 2.818 | mean 1.777, median 1.72, p10 0.8544, p90 2.796 | 4.176 | num_91 (4.18), num_110 (4.09), num_76 (4.00) | 5: num_43, num_50, num_57, ... | 0.0011 |
+| 2 | Dec 2023 | 500000 | 0.608 | mean 1.899, median 1.859, p10 0.9746, p90 2.898 | mean 1.723, median 1.674, p10 0.8109, p90 2.726 | 6.208 | num_91 (6.21), num_110 (5.71), num_78 (5.69) | 5: num_43, num_50, num_57, ... | 0.0024 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 3,545,310,918 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `num_96` (r0f0 4.01% of the train rows other than 0.048947688192129135, 41.46% of the test rows); `num_57` (r2f0 0.03% of the train rows other than 1.5986515791155398e-05, 0.01% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -437,10 +441,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217f6-c218-7256-8cc6-3468f6e21a14 |
-| checksum | v2:530817ab594591b8b89bb4623d7fbe6308b4148f751af8d7895ffc80061f2426 |
-| built_at | 2026-11-26T13:14:21+00:00 |
-| path | delivery_eta_1m/01a217f6-c218-7256-8cc6-3468f6e21a14 |
+| uuid | 01a27281-56dd-7e61-9b54-ff89fefc104e |
+| checksum | v2:f6b48bddc8fbd006d6070c698a887e58eb4b826d98425245448a7efcc8450539 |
+| built_at | 2026-12-14T03:10:35+00:00 |
+| path | delivery_eta_1m/01a27281-56dd-7e61-9b54-ff89fefc104e |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

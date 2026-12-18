@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
+from data_foundry._parquet import WIDE_FOOTER
 from data_foundry.task._spec import category_counts
 
 if TYPE_CHECKING:
@@ -105,7 +106,7 @@ def _counted(release: Release, spec: TaskSpec) -> TaskSpec:
     if spec.category_counts is not None:
         return spec
     categorical = list(spec.info.columns("categorical"))
-    frame = pd.read_parquet(release.task(spec.name).storage.data, columns=categorical)
+    frame = pd.read_parquet(release.task(spec.name).storage.data, columns=categorical, **WIDE_FOOTER)
     return dataclasses.replace(spec, category_counts=category_counts(frame, spec.info))
 
 

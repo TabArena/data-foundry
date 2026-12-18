@@ -50,6 +50,38 @@
   scale, default month, date-limited fields, ELTV, metric weight, sample or full data). `dataset check`: 0 errors.
 - `bondora_p2p_loan_default`: review issues 4 and 5, the split and the metric signed off; verdict ship.
 
+## 2026-12-14, the last four containers for the dev registry rc8 (193 containers built)
+
+- Built with the same setup from their manual downloads, each file at the checksum its definition states:
+  bcsc_risk_estimation (risk_dataset_v2.zip), danish_ed_triage_30day_mortality (the Dryad zip, its two R files
+  exported to CSV with pyreadr as the download notes say), geoai_ground_level_no2_estimation_challenge (the Zindi
+  archive) and ga_merchandise_store_sessions (ga_sessions_cut.csv from the GA360 query; no pinned hash). On the Hub as
+  `TabArena/TabArena-v0.2-dev@2026.12.0-rc8`; against rc7, 4 added and 189 the same. Every v0.2 definition is built.
+
+## 2026-12-14, three more containers for the dev registry rc7 (189 containers built)
+
+- Built with the same setup as rc6: economic_well_being_prediction_challenge (raw files from the public copies, all
+  four checksums match), gse40279_methylation_age (loads with the raised footer limit) and
+  sdss_dr17_star_galaxy_quasar_1m (SkyServer answered on the retry). On the Hub as
+  `TabArena/TabArena-v0.2-dev@2026.12.0-rc7`; against rc6, 3 added and 186 the same.
+- Still not built: bcsc_risk_estimation, danish_ed_triage_30day_mortality,
+  geoai_ground_level_no2_estimation_challenge and ga_merchandise_store_sessions (raw files behind logins or a
+  BigQuery project).
+
+## 2026-12-14, every definition rebuilt from main for the dev registry rc6 (186 containers built)
+
+- All 193 definitions built with `build_all.py` at main `6f5006b8` (pandas 2.3.3, scikit-learn 1.7.2, pyarrow 20.0.0):
+  186 containers, each reloaded against its checksum; `compare_builds.py` finds no new warning against the committed
+  READMEs. The READMEs are the reports of these builds. The containers are on the Hub as
+  `TabArena/TabArena-v0.2-dev@2026.12.0-rc6` and the dev collections pin them.
+- Against rc5 (45 datasets): 141 added, 42 cosmetic, 3 refit (aeolus_rebuilt_1m, heart_disease, mortgage).
+- Not built: bcsc_risk_estimation (registration form), danish_ed_triage_30day_mortality (Dryad login),
+  geoai_ground_level_no2_estimation_challenge (Zindi login), ga_merchandise_store_sessions (a BigQuery query under a
+  Cloud project), sdss_dr17_star_galaxy_quasar_1m (SkyServer did not answer during the build),
+  gse40279_methylation_age (its container did not load back: the 109 MB schema in the parquet footer is above
+  pyarrow's default limit of 100 MB; the loaders now raise the limit) and economic_well_being_prediction_challenge
+  (raw files missing; the public copies the definition names match its pinned checksums).
+
 ## 2026-12-12, cobranded_credit_card_default drops its four post-default columns (no container built)
 
 - Andrej's call on review issue 4 (C): `dues_collected_after_default` and the three `default_severity_*` columns are

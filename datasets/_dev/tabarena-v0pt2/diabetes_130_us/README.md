@@ -4,12 +4,12 @@ unique_name: diabetes_130_us
 container_format: 2
 checksum: v2:c2f60ac931cfb0b1f55f9f10802ceea7f08e19fa12974b15dad869d7b50a4b5c
 build:
-  uuid: 01a21800-4027-7674-8c7b-0a39d373a926
+  uuid: 01a2727e-27d8-7883-acdb-b5f461394ad8
   checksum: v2:c2f60ac931cfb0b1f55f9f10802ceea7f08e19fa12974b15dad869d7b50a4b5c
-  built_at: '2026-11-26T13:16:42+00:00'
-  path: diabetes_130_us/01a21800-4027-7674-8c7b-0a39d373a926
+  built_at: '2026-12-14T03:00:03+00:00'
+  path: diabetes_130_us/01a2727e-27d8-7883-acdb-b5f461394ad8
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -90,7 +90,8 @@ bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
+  infos:
+  - splits_feature_rare_rate_shift
   accepted: {}
 decisions: []
 ---
@@ -101,7 +102,7 @@ decisions: []
 
 Binary classification of `EarlyReadmission`, scored with `roc_auc` on temporal splits by `time_index`. 99,343 rows and 45 features. Source: UCI (2014).
 
-Built as `01a21800-4027-7674-8c7b-0a39d373a926` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-27d8-7883-acdb-b5f461394ad8` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -256,6 +257,8 @@ would test new patients only, which is not the use case. The windows cost little
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 49,672 to 93,824 rows, test 5,519 rows. Prediction horizon: 5519 steps.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 93824 | 5519 | 2087 | 61800621 | 61801590 | 73977870 |
@@ -271,24 +274,25 @@ would test new patients only, which is not the use case. The windows cost little
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows diabetes_130_us`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows diabetes_130_us`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 61801590 - 73977870 | 5519 | 0.944 | Yes 11.3% (about 626) | Yes 11.6% (about 10,874) | 0.409 | payer_code (0.41), medical_specialty (0.39), admission_type_id (0.27) | 0.002 |
-| 1 | 49239874 - 61800621 | 5519 | 0.889 | Yes 10.4% (about 573) | Yes 11.3% (about 9,974) | 0.465 | payer_code (0.46), medical_specialty (0.39), diag_2 (0.32) | 0.002 |
-| 2 | 44607381 - 49239434 | 5519 | 0.833 | Yes 10.6% (about 583) | Yes 11.8% (about 9,731) | 0.614 | payer_code (0.61), medical_specialty (0.49), discharge_disposition_id (0.33) | 0.0029 |
-| 3 | 40394065 - 44607098 | 5519 | 0.778 | Yes 11.4% (about 629) | Yes 11.5% (about 8,878) | 1.142 | payer_code (1.14), medical_specialty (0.66), discharge_disposition_id (0.31) | 0.0027 |
-| 4 | 36160503 - 40391900 | 5519 | 0.722 | Yes 11.1% (about 615) | Yes 11.6% (about 8,294) | 1.224 | payer_code (1.22), medical_specialty (0.60), admission_source_id (0.36) | 0.0024 |
-| 5 | 31760927 - 36160404 | 5519 | 0.667 | Yes 11.0% (about 605) | Yes 11.7% (about 7,739) | 1.35 | payer_code (1.35), medical_specialty (0.62), discharge_disposition_id (0.44) | 0.0042 |
-| 6 | 28872029 - 31759243 | 5519 | 0.611 | Yes 11.0% (about 609) | Yes 11.6% (about 7,061) | 1.044 | payer_code (1.04), discharge_disposition_id (0.42), admission_source_id (0.37) | 0.0033 |
-| 7 | 27023156 - 28871985 | 5519 | 0.556 | Yes 11.7% (about 645) | Yes 11.7% (about 6,471) | 0.593 | discharge_disposition_id (0.59), admission_source_id (0.49), payer_code (0.47) | 0.0038 |
-| 8 | 25372516 - 27022319 | 5519 | 0.5 | Yes 11.1% (about 615) | Yes 11.5% (about 5,722) | 0.568 | payer_code (0.57), discharge_disposition_id (0.56), admission_source_id (0.54) | 0.0062 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 61801590 - 73977870 | 5519 | 0.944 | Yes 11.3% (about 626) | Yes 11.6% (about 10,874) | 0.409 | payer_code (0.41), medical_specialty (0.39), admission_type_id (0.27) |  | 0.002 |
+| 1 | 49239874 - 61800621 | 5519 | 0.889 | Yes 10.4% (about 573) | Yes 11.3% (about 9,974) | 0.465 | payer_code (0.46), medical_specialty (0.39), diag_2 (0.32) |  | 0.002 |
+| 2 | 44607381 - 49239434 | 5519 | 0.833 | Yes 10.6% (about 583) | Yes 11.8% (about 9,731) | 0.614 | payer_code (0.61), medical_specialty (0.49), discharge_disposition_id (0.33) |  | 0.0029 |
+| 3 | 40394065 - 44607098 | 5519 | 0.778 | Yes 11.4% (about 629) | Yes 11.5% (about 8,878) | 1.142 | payer_code (1.14), medical_specialty (0.66), discharge_disposition_id (0.31) | 1: number_emergency | 0.0027 |
+| 4 | 36160503 - 40391900 | 5519 | 0.722 | Yes 11.1% (about 615) | Yes 11.6% (about 8,294) | 1.224 | payer_code (1.22), medical_specialty (0.60), admission_source_id (0.36) | 1: number_emergency | 0.0024 |
+| 5 | 31760927 - 36160404 | 5519 | 0.667 | Yes 11.0% (about 605) | Yes 11.7% (about 7,739) | 1.35 | payer_code (1.35), medical_specialty (0.62), discharge_disposition_id (0.44) | 1: number_emergency | 0.0042 |
+| 6 | 28872029 - 31759243 | 5519 | 0.611 | Yes 11.0% (about 609) | Yes 11.6% (about 7,061) | 1.044 | payer_code (1.04), discharge_disposition_id (0.42), admission_source_id (0.37) | 1: number_emergency | 0.0033 |
+| 7 | 27023156 - 28871985 | 5519 | 0.556 | Yes 11.7% (about 645) | Yes 11.7% (about 6,471) | 0.593 | discharge_disposition_id (0.59), admission_source_id (0.49), payer_code (0.47) | 1: number_emergency | 0.0038 |
+| 8 | 25372516 - 27022319 | 5519 | 0.5 | Yes 11.1% (about 615) | Yes 11.5% (about 5,722) | 0.568 | payer_code (0.57), discharge_disposition_id (0.56), admission_source_id (0.54) | 1: number_emergency | 0.0062 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `number_emergency` (r5f0 9.20% of the train rows other than 0.0, 16.00% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -445,10 +449,10 @@ Each test window against its train side, by statistics of the data, never of a m
 
 | field | value |
 |---|---|
-| uuid | 01a21800-4027-7674-8c7b-0a39d373a926 |
+| uuid | 01a2727e-27d8-7883-acdb-b5f461394ad8 |
 | checksum | v2:c2f60ac931cfb0b1f55f9f10802ceea7f08e19fa12974b15dad869d7b50a4b5c |
-| built_at | 2026-11-26T13:16:42+00:00 |
-| path | diabetes_130_us/01a21800-4027-7674-8c7b-0a39d373a926 |
+| built_at | 2026-12-14T03:00:03+00:00 |
+| path | diabetes_130_us/01a2727e-27d8-7883-acdb-b5f461394ad8 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

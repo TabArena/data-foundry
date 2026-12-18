@@ -4,12 +4,12 @@ unique_name: cooking_time_1m
 container_format: 2
 checksum: v2:b77b0506fcb7f4191e23b99f05b654254f0527f961e51b57762e8129a0e7ac3a
 build:
-  uuid: 01a217f6-0aa0-71e6-8604-d6bdd00e741c
+  uuid: 01a2727f-dc93-736e-afa5-50fa51c9810c
   checksum: v2:b77b0506fcb7f4191e23b99f05b654254f0527f961e51b57762e8129a0e7ac3a
-  built_at: '2026-11-26T13:09:22+00:00'
-  path: cooking_time_1m/01a217f6-0aa0-71e6-8604-d6bdd00e741c
+  built_at: '2026-12-14T03:06:17+00:00'
+  path: cooking_time_1m/01a2727f-dc93-736e-afa5-50fa51c9810c
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -106,7 +106,7 @@ decisions: []
 
 Regression of `cooking_time_minutes`, scored with `rmse` on temporal splits by `timestamp`. 11,356,304 rows and 196 features. Source: Kaggle (2024).
 
-Built as `01a217f6-0aa0-71e6-8604-d6bdd00e741c` on 2026-11-26. See [Build](#build).
+Built as `01a2727f-dc93-736e-afa5-50fa51c9810c` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -234,6 +234,8 @@ Each test window is one week, TabReD's own validation and test length: TabReD tr
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 4,797,156 to 10,856,304 rows, test 500,000 rows. Prediction horizon: 7 days. Gap between train and test: 1 days. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 10856304 | 500000 | 2023-11-15 00:00:01 | 2023-12-26 23:59:46 | 2023-12-28 00:00:02 | 2024-01-03 21:47:53 |
@@ -243,17 +245,17 @@ Each test window is one week, TabReD's own validation and test length: TabReD tr
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows cooking_time_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows cooking_time_1m`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Dec 2023 - Jan 2024 | 500000 | 0.956 | mean 2.591, median 2.615, p10 1.649, p90 3.453 | mean 2.538, median 2.555, p10 1.623, p90 3.401 | 0.221 | num_29 (0.22), num_30 (0.22), num_28 (0.18) | 0.0053 |
-| 1 | Dec 2023 | 500000 | 0.611 | mean 2.549, median 2.578, p10 1.613, p90 3.398 | mean 2.542, median 2.566, p10 1.626, p90 3.379 | 0.147 | num_3 (0.15), cat_5 (0.11), num_28 (0.02) | 0.0054 |
-| 2 | Dec 2023 | 500000 | 0.422 | mean 2.523, median 2.552, p10 1.613, p90 3.373 | mean 2.532, median 2.557, p10 1.619, p90 3.369 | 0.156 | cat_5 (0.16), num_3 (0.08), num_29 (0.03) | 0.0063 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Dec 2023 - Jan 2024 | 500000 | 0.956 | mean 2.591, median 2.615, p10 1.649, p90 3.453 | mean 2.538, median 2.555, p10 1.623, p90 3.401 | 0.221 | num_29 (0.22), num_30 (0.22), num_28 (0.18) | 2: num_170, num_175 | 0.0053 |
+| 1 | Dec 2023 | 500000 | 0.611 | mean 2.549, median 2.578, p10 1.613, p90 3.398 | mean 2.542, median 2.566, p10 1.626, p90 3.379 | 0.147 | num_3 (0.15), cat_5 (0.11), num_28 (0.02) | 3: num_129, num_170, num_175 | 0.0054 |
+| 2 | Dec 2023 | 500000 | 0.422 | mean 2.523, median 2.552, p10 1.613, p90 3.373 | mean 2.532, median 2.557, p10 1.619, p90 3.369 | 0.156 | cat_5 (0.16), num_3 (0.08), num_29 (0.03) | 3: num_129, num_170, num_175 | 0.0063 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 2,237,191,888 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 
@@ -466,10 +468,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217f6-0aa0-71e6-8604-d6bdd00e741c |
+| uuid | 01a2727f-dc93-736e-afa5-50fa51c9810c |
 | checksum | v2:b77b0506fcb7f4191e23b99f05b654254f0527f961e51b57762e8129a0e7ac3a |
-| built_at | 2026-11-26T13:09:22+00:00 |
-| path | cooking_time_1m/01a217f6-0aa0-71e6-8604-d6bdd00e741c |
+| built_at | 2026-12-14T03:06:17+00:00 |
+| path | cooking_time_1m/01a2727f-dc93-736e-afa5-50fa51c9810c |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

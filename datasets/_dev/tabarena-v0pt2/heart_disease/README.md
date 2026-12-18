@@ -2,8 +2,21 @@
 report_format: data-foundry-report-v2
 unique_name: heart_disease
 container_format: 2
-checksum: v2:c76aebd865eb884ebd766e024ad5fdeb9e5d7a946592f19d120a16a4a52345cd
-build: null
+checksum: v2:9e6fc76a7cf1ec04350ed171a9ae14f6bea826aa5a4019175befb41fc5fe3f57
+build:
+  uuid: 01a2727f-dd37-7a92-b6f5-ca4cdd1f1a98
+  checksum: v2:9e6fc76a7cf1ec04350ed171a9ae14f6bea826aa5a4019175befb41fc5fe3f57
+  built_at: '2026-12-14T03:01:53+00:00'
+  path: heart_disease/01a2727f-dd37-7a92-b6f5-ca4cdd1f1a98
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 data:
   n_rows: 796
@@ -40,6 +53,14 @@ splits:
   time_horizon_unit: null
   time_gap: null
   time_gap_unit: null
+  reason: 'Leave one hospital out: three splits, each training on two hospitals and
+    testing on the third (Cleveland, Hungary, then Long Beach), one repeat, since
+    repeating a split of three groups into three folds gives the same splits. The
+    source built its model in Cleveland and applied it at the other hospitals; leaving
+    each hospital out in turn generalises that design so that every hospital is tested
+    once. With three hospitals the scores are three numbers and differ by hospital
+    (Long Beach is the hardest). Unlike `covertype`''s three areas, the transfer is
+    the source''s design and no class drops out (curation notes).'
   n_train:
     min: 493
     max: 597
@@ -53,18 +74,14 @@ bundle_checks:
   infos:
   - dataset_duplicate_rows
   accepted:
-    task_group_count_low: 'Three hospitals by design: the source built its model at
-      one hospital and applied it at the others. The fourth hospital (Switzerland)
+    groups_test_groups_few: 'Three hospitals by design: the source built its model
+      at one hospital and applied it at the others. The fourth hospital (Switzerland)
       is left out because its published file kept only 8 of its about 27 patients
-      without disease.'
-    splits_dimensions_off_protocol: Leave one hospital out gives exactly three splits.
-      More repeats would split the same three hospitals the same way, so they would
-      add copies, not information.
-    groups_test_groups_few: 'Testing on one unseen hospital at a time is the task.
-      Each fold still scores 199 to 303 patients one by one (smallest class: 51).
-      The signal carries over to unseen hospitals: the linear model beats the class
-      shares at each of the three (task probes, ROC AUC 0.880, 0.898, 0.732). Most
-      of the variation between folds comes from Long Beach, the hardest hospital.'
+      without disease. Testing on one unseen hospital at a time is the task. Each
+      fold still scores 199 to 303 patients one by one (smallest class: 51). The signal
+      carries over to unseen hospitals: the linear model beats the class shares at
+      each of the three (task probes, ROC AUC 0.880, 0.898, 0.732). Most of the variation
+      between folds comes from Long Beach, the hardest hospital.'
     groups_largest_share_high: Cleveland is a real hospital, one of three, not a catch-all
       value. When it is the test hospital, the model trains on the other two (493
       patients), where two of Cleveland's tests were rarely recorded (`ca` for 5,
@@ -79,7 +96,7 @@ decisions:
 
 Binary classification of `heart_disease_diagnosis`, scored with `log_loss` on grouped splits by `hospital`. 796 rows and 13 features. Source: UCI (1988).
 
-Not built yet. The current definition gives checksum `v2:c76aebd865eb884ebd766e024ad5fdeb9e5d7a946592f19d120a16a4a52345cd`.
+Built as `01a2727f-dd37-7a92-b6f5-ca4cdd1f1a98` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -218,9 +235,13 @@ We start with the processed files of three hospitals from UCI's Heart Disease co
 
 ## Splits
 
+Leave one group out: one repeat of 3 folds, fold i testing the i-th group of `hospital` (Cleveland, Hungary, VA Long Beach) and training on all the others.
+
 Leave one hospital out: three splits, each training on two hospitals and testing on the third (Cleveland, Hungary, then Long Beach), one repeat, since repeating a split of three groups into three folds gives the same splits. The source built its model in Cleveland and applied it at the other hospitals; leaving each hospital out in turn generalises that design so that every hospital is tested once. With three hospitals the scores are three numbers and differ by hospital (Long Beach is the hardest). Unlike `covertype`'s three areas, the transfer is the source's design and no class drops out (curation notes).
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 493 to 597 rows, test 199 to 303 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -250,7 +271,7 @@ One group is a hospital: Cleveland Clinic, the Hungarian Institute of Cardiology
 | nearest neighbour in the same group | 74.2% of the rows (chance: 34.3%) |
 | label variance explained by the group | 0.09 (shuffled groups: 0.00) |
 
-The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `.claude/skills/knowledge-data-foundry/scripts/group_probes.py`.
+The nearest neighbour is computed on the standardised numeric features of a sample of up to 20,000 rows; chance is the share expected if the groups were unrelated to the features. The model-based diagnostics run with `data-foundry probe group`.
 
 ## Decisions
 
@@ -266,15 +287,13 @@ The source built its model at one hospital and applied it at the others (Detrano
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 1 exact duplicate row(s) (0.1% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 
 Accepted on purpose:
 
-- `task_group_count_low`: Three hospitals by design: the source built its model at one hospital and applied it at the others. The fourth hospital (Switzerland) is left out because its published file kept only 8 of its about 27 patients without disease.
-- `splits_dimensions_off_protocol`: Leave one hospital out gives exactly three splits. More repeats would split the same three hospitals the same way, so they would add copies, not information.
-- `groups_test_groups_few`: Testing on one unseen hospital at a time is the task. Each fold still scores 199 to 303 patients one by one (smallest class: 51). The signal carries over to unseen hospitals: the linear model beats the class shares at each of the three (task probes, ROC AUC 0.880, 0.898, 0.732). Most of the variation between folds comes from Long Beach, the hardest hospital.
+- `groups_test_groups_few`: Three hospitals by design: the source built its model at one hospital and applied it at the others. The fourth hospital (Switzerland) is left out because its published file kept only 8 of its about 27 patients without disease. Testing on one unseen hospital at a time is the task. Each fold still scores 199 to 303 patients one by one (smallest class: 51). The signal carries over to unseen hospitals: the linear model beats the class shares at each of the three (task probes, ROC AUC 0.880, 0.898, 0.732). Most of the variation between folds comes from Long Beach, the hardest hospital.
 - `groups_largest_share_high`: Cleveland is a real hospital, one of three, not a catch-all value. When it is the test hospital, the model trains on the other two (493 patients), where two of Cleveland's tests were rarely recorded (`ca` for 5, `thal` for 62).
 
 ## Data checks
@@ -363,4 +382,12 @@ Accepted on purpose:
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a2727f-dd37-7a92-b6f5-ca4cdd1f1a98 |
+| checksum | v2:9e6fc76a7cf1ec04350ed171a9ae14f6bea826aa5a4019175befb41fc5fe3f57 |
+| built_at | 2026-12-14T03:01:53+00:00 |
+| path | heart_disease/01a2727f-dd37-7a92-b6f5-ca4cdd1f1a98 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

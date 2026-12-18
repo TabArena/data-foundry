@@ -4,12 +4,12 @@ unique_name: distribution_transformers_at_cauca_department
 container_format: 2
 checksum: v2:b6e3dd37033f0c4f907ffd345354758a8817acf325a8eff4699ad519e2b5ca62
 build:
-  uuid: 01a21800-559b-7353-8a64-de3a103704fe
+  uuid: 01a2727e-43f8-7f3f-b048-01094fab29dd
   checksum: v2:b6e3dd37033f0c4f907ffd345354758a8817acf325a8eff4699ad519e2b5ca62
-  built_at: '2026-11-26T13:16:45+00:00'
-  path: distribution_transformers_at_cauca_department/01a21800-559b-7353-8a64-de3a103704fe
+  built_at: '2026-12-14T03:00:07+00:00'
+  path: distribution_transformers_at_cauca_department/01a2727e-43f8-7f3f-b048-01094fab29dd
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -80,7 +80,7 @@ decisions:
 
 Binary classification of `burned`, scored with `roc_auc` on IID splits. 15,873 rows and 12 features. Source: Other (2021).
 
-Built as `01a21800-559b-7353-8a64-de3a103704fe` on 2026-11-26. See [Build](#build).
+Built as `01a2727e-43f8-7f3f-b048-01094fab29dd` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -236,6 +236,8 @@ Repeated 3-fold cross-validation over the rows, stratified on `burned`: 3 repeat
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 10,582 rows, test 5,291 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 10582 | 5291 |
@@ -310,7 +312,7 @@ Lengths stored as integers are the digits of a length with one digit before the 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 140 exact duplicate row(s) (0.9% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 5 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -393,10 +395,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-559b-7353-8a64-de3a103704fe |
+| uuid | 01a2727e-43f8-7f3f-b048-01094fab29dd |
 | checksum | v2:b6e3dd37033f0c4f907ffd345354758a8817acf325a8eff4699ad519e2b5ca62 |
-| built_at | 2026-11-26T13:16:45+00:00 |
-| path | distribution_transformers_at_cauca_department/01a21800-559b-7353-8a64-de3a103704fe |
+| built_at | 2026-12-14T03:00:07+00:00 |
+| path | distribution_transformers_at_cauca_department/01a2727e-43f8-7f3f-b048-01094fab29dd |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

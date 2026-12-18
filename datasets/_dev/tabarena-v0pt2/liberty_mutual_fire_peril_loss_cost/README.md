@@ -4,12 +4,12 @@ unique_name: liberty_mutual_fire_peril_loss_cost
 container_format: 2
 checksum: v2:b56ff5046b0e246817d8b4af02a8a8e5d581a41aa3c1d1a0daae983f6042cef6
 build:
-  uuid: 01a217f9-5699-7acd-a488-de88c638e64b
+  uuid: 01a27283-50e4-72ed-969c-05b4bbc26357
   checksum: v2:b56ff5046b0e246817d8b4af02a8a8e5d581a41aa3c1d1a0daae983f6042cef6
-  built_at: '2026-11-26T13:11:37+00:00'
-  path: liberty_mutual_fire_peril_loss_cost/01a217f9-5699-7acd-a488-de88c638e64b
+  built_at: '2026-12-14T03:08:13+00:00'
+  path: liberty_mutual_fire_peril_loss_cost/01a27283-50e4-72ed-969c-05b4bbc26357
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -131,7 +131,7 @@ decisions:
 
 Regression of `log1p_transformed_loss_ratio`, scored with `normalized_weighted_gini` on IID splits. 452,061 rows and 299 features. Source: Kaggle (2014).
 
-Built as `01a217f9-5699-7acd-a488-de88c638e64b` on 2026-11-26. See [Build](#build).
+Built as `01a27283-50e4-72ed-969c-05b4bbc26357` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -301,6 +301,8 @@ leak.
 
 1 repeat(s) x 3 fold(s) with seed 4267; train 301,374 rows, test 150,687 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 301374 | 150687 |
@@ -383,7 +385,7 @@ Rows equal in every column but var15, which then mostly steps by 1: consecutive 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 136,070,361 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 
@@ -604,10 +606,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217f9-5699-7acd-a488-de88c638e64b |
+| uuid | 01a27283-50e4-72ed-969c-05b4bbc26357 |
 | checksum | v2:b56ff5046b0e246817d8b4af02a8a8e5d581a41aa3c1d1a0daae983f6042cef6 |
-| built_at | 2026-11-26T13:11:37+00:00 |
-| path | liberty_mutual_fire_peril_loss_cost/01a217f9-5699-7acd-a488-de88c638e64b |
+| built_at | 2026-12-14T03:08:13+00:00 |
+| path | liberty_mutual_fire_peril_loss_cost/01a27283-50e4-72ed-969c-05b4bbc26357 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

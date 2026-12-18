@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: protein_model_quality_rf_pcp
 container_format: 2
-checksum: v2:90b8fac322d798d51d569749f53b45689703cca23fec565d6d92922a958a8d00
+checksum: v2:17b3334bbbcd2e91f0310420e35c6c31e55009e3c2053d8887eddbb76a8e8cf4
 build:
-  uuid: 01a217ff-dfb9-73cb-aa98-9c3da7b12fc6
-  checksum: v2:90b8fac322d798d51d569749f53b45689703cca23fec565d6d92922a958a8d00
-  built_at: '2026-11-26T13:16:20+00:00'
-  path: protein_model_quality_rf_pcp/01a217ff-dfb9-73cb-aa98-9c3da7b12fc6
+  uuid: 01a27285-1dc4-701e-8d3b-0254d1d247e1
+  checksum: v2:17b3334bbbcd2e91f0310420e35c6c31e55009e3c2053d8887eddbb76a8e8cf4
+  built_at: '2026-12-14T03:07:38+00:00'
+  path: protein_model_quality_rf_pcp/01a27285-1dc4-701e-8d3b-0254d1d247e1
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -102,7 +102,7 @@ decisions: []
 
 Regression of `GDT`, scored with `mean_group_pearsonr` on grouped splits by `protein_id`. 94,083 rows and 6 features. Source: Other (2014).
 
-Built as `01a217ff-dfb9-73cb-aa98-9c3da7b12fc6` on 2026-11-26. See [Build](#build).
+Built as `01a27285-1dc4-701e-8d3b-0254d1d247e1` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -179,7 +179,7 @@ Only curators run `build`, when the dataset ships.
 |---|---|
 | name | `mean_group_pearsonr` (custom; takes value; higher is better) |
 | origin | context: obvious from the task: the source defines no metric |
-| definition | mean over groups of the Pearson correlation within the group; method='numerai_corr' transforms first as Numerai's CORR |
+| definition | mean over groups of the Pearson correlation within the group; an optional method first ranks and gaussianizes the predictions and powers both sides, as a tournament's correlation does |
 | reason | The use case ranks the candidate structures of one target, so each target is scored on its own (CASP10's quality assessment reports per-target and pooled correlation side by side). The per-target correlation stands in for the top-1 GDT_TS loss of picking the best model and ranks models the same way. Rana et al. (DOI 10.1142/S0219720015500055) report RMSE, correlation, R2 and tolerance accuracy side by side. Pooled RMSE does not score the decision: each protein's true mean, which orders no candidate, beats LightGBM on it (0.124 against 0.187). A protein whose predictions are all equal scores 0 instead of being left out, so declining to rank a protein earns nothing over a guess. Exception to MET-5 (Lennart, 2026-11-04). |
 | inputs | group: `protein_id` |
 
@@ -332,6 +332,8 @@ split is kept (Andrej, 2026-11-12: "I go back to by split by protein").
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 50,557 to 71,679 rows, test 22,404 to 43,526 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -426,7 +428,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `task_metric_input_is_model_input`: The metric reads the task's group or time column(s) ['protein_id'] where they are; they are not scoring columns.
 
@@ -477,10 +479,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-dfb9-73cb-aa98-9c3da7b12fc6 |
-| checksum | v2:90b8fac322d798d51d569749f53b45689703cca23fec565d6d92922a958a8d00 |
-| built_at | 2026-11-26T13:16:20+00:00 |
-| path | protein_model_quality_rf_pcp/01a217ff-dfb9-73cb-aa98-9c3da7b12fc6 |
+| uuid | 01a27285-1dc4-701e-8d3b-0254d1d247e1 |
+| checksum | v2:17b3334bbbcd2e91f0310420e35c6c31e55009e3c2053d8887eddbb76a8e8cf4 |
+| built_at | 2026-12-14T03:07:38+00:00 |
+| path | protein_model_quality_rf_pcp/01a27285-1dc4-701e-8d3b-0254d1d247e1 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

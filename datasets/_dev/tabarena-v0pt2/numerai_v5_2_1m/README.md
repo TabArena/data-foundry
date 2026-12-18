@@ -4,12 +4,12 @@ unique_name: numerai_v5_2_1m
 container_format: 2
 checksum: v2:1672385d846098a33013cb30c7b54a877f1e955d524c8a4fcf66a8baa47c364f
 build:
-  uuid: 01a218ca-2052-7ea4-b72c-31e63d9ade2b
+  uuid: 01a27289-db12-7b84-a8ef-a29246c22614
   checksum: v2:1672385d846098a33013cb30c7b54a877f1e955d524c8a4fcf66a8baa47c364f
-  built_at: '2026-11-26T17:10:34+00:00'
-  path: numerai_v5_2_1m/01a218ca-2052-7ea4-b72c-31e63d9ade2b
+  built_at: '2026-12-14T03:28:02+00:00'
+  path: numerai_v5_2_1m/01a27289-db12-7b84-a8ef-a29246c22614
   data_foundry_version: 0.0.5
-  git_sha: 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -119,7 +119,7 @@ decisions:
 
 Regression of `target_ender_20`, scored with `mean_group_pearsonr` on temporal splits by `era` (one step is a week). 6,881,281 rows and 2,377 features. Source: Other (2025).
 
-Built as `01a218ca-2052-7ea4-b72c-31e63d9ade2b` on 2026-11-26. See [Build](#build).
+Built as `01a27289-db12-7b84-a8ef-a29246c22614` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -272,6 +272,8 @@ An era's 20-market-day target resolves about 5 weeks later: the download of 2026
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 5,834,640 to 6,492,875 rows, test 327,025 to 361,712 rows. Prediction horizon: 52 weeks. Gap between train and test: 4 weeks. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 6492875 | 361712 | 1 | 1179 | 1184 | 1235 |
@@ -281,7 +283,7 @@ An era's 20-market-day target resolves about 5 weeks later: the download of 2026
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows numerai_v5_2_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows numerai_v5_2_1m`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -303,7 +305,7 @@ Numerai sets every stock of a feature-era without data to 2; an era in which a f
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 16,363,686,218 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `task_metric_input_is_model_input`: The metric reads the task's group or time column(s) ['era'] where they are; they are not scoring columns.
@@ -475,10 +477,10 @@ No categorical/object features to summarize.
 
 | field | value |
 |---|---|
-| uuid | 01a218ca-2052-7ea4-b72c-31e63d9ade2b |
+| uuid | 01a27289-db12-7b84-a8ef-a29246c22614 |
 | checksum | v2:1672385d846098a33013cb30c7b54a877f1e955d524c8a4fcf66a8baa47c364f |
-| built_at | 2026-11-26T17:10:34+00:00 |
-| path | numerai_v5_2_1m/01a218ca-2052-7ea4-b72c-31e63d9ade2b |
+| built_at | 2026-12-14T03:28:02+00:00 |
+| path | numerai_v5_2_1m/01a27289-db12-7b84-a8ef-a29246c22614 |
 | data_foundry_version | 0.0.5 |
-| git_sha | 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

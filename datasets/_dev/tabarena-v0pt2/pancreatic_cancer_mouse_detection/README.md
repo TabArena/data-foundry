@@ -4,12 +4,12 @@ unique_name: pancreatic_cancer_mouse_detection
 container_format: 2
 checksum: v2:35808104994cb4891a6a3cbf4a74fb3850ee729a16d720a87a7318b1800da51f
 build:
-  uuid: 01a21800-1478-78d7-883a-dd48c44d92aa
+  uuid: 01a27284-beaf-7acc-9514-4c027c8ef3c2
   checksum: v2:35808104994cb4891a6a3cbf4a74fb3850ee729a16d720a87a7318b1800da51f
-  built_at: '2026-11-26T13:16:34+00:00'
-  path: pancreatic_cancer_mouse_detection/01a21800-1478-78d7-883a-dd48c44d92aa
+  built_at: '2026-12-14T03:07:17+00:00'
+  path: pancreatic_cancer_mouse_detection/01a27284-beaf-7acc-9514-4c027c8ef3c2
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -85,7 +85,7 @@ decisions: []
 
 Binary classification of `HasPanIN`, scored with `roc_auc` on grouped splits by `mouse_id`. 181 rows and 6,771 features. Source: Other (2003).
 
-Built as `01a21800-1478-78d7-883a-dd48c44d92aa` on 2026-11-26. See [Build](#build).
+Built as `01a27284-beaf-7acc-9514-4c027c8ef3c2` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -243,6 +243,8 @@ Repeated 3-fold cross-validation over the groups of `mouse_id` (one label each),
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 108 to 137 rows, test 44 to 73 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -337,7 +339,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **info** `accepted_check_warnings_unused`: Accepted on purpose but not found: ['meta_license_unknown']. (hint: Remove the entries that no longer apply, or fix a misspelled slug.)
 
@@ -514,10 +516,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-1478-78d7-883a-dd48c44d92aa |
+| uuid | 01a27284-beaf-7acc-9514-4c027c8ef3c2 |
 | checksum | v2:35808104994cb4891a6a3cbf4a74fb3850ee729a16d720a87a7318b1800da51f |
-| built_at | 2026-11-26T13:16:34+00:00 |
-| path | pancreatic_cancer_mouse_detection/01a21800-1478-78d7-883a-dd48c44d92aa |
+| built_at | 2026-12-14T03:07:17+00:00 |
+| path | pancreatic_cancer_mouse_detection/01a27284-beaf-7acc-9514-4c027c8ef3c2 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

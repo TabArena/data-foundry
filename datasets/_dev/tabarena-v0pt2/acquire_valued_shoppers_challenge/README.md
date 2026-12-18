@@ -4,12 +4,12 @@ unique_name: acquire_valued_shoppers_challenge
 container_format: 2
 checksum: v2:157a9a576124d9194939650dbfc1190fd89de7318d3061b18c303ca7716171d9
 build:
-  uuid: 01a217fa-299b-7c25-a515-f872e4219b68
+  uuid: 01a2727d-94c8-7fd4-a073-14c5329e2e98
   checksum: v2:157a9a576124d9194939650dbfc1190fd89de7318d3061b18c303ca7716171d9
-  built_at: '2026-11-26T13:10:06+00:00'
-  path: acquire_valued_shoppers_challenge/01a217fa-299b-7c25-a515-f872e4219b68
+  built_at: '2026-12-14T02:59:29+00:00'
+  path: acquire_valued_shoppers_challenge/01a2727d-94c8-7fd4-a073-14c5329e2e98
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -91,6 +91,7 @@ bundle_checks:
   infos:
   - dataset_duplicate_rows
   - dataset_conflicting_duplicate_rows
+  - splits_feature_rare_rate_shift
   accepted:
     splits_dimensions_off_protocol: 'Four of the nine windows an IID split of this
       size would get: the data hold 61 days, and with five-day windows and the five-day
@@ -105,7 +106,7 @@ decisions: []
 
 Binary classification of `target`, scored with `roc_auc` on temporal splits by `offerdate`. 160,057 rows and 111 features. Source: Kaggle (2014).
 
-Built as `01a217fa-299b-7c25-a515-f872e4219b68` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-94c8-7fd4-a073-14c5329e2e98` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -250,6 +251,8 @@ of this size would get: the data hold 61 days, and with five-day windows and the
 
 4 repeat(s) x 1 fold(s) with seed 4267; train 90,387 to 110,396 rows, test 2,758 to 30,305 rows. Prediction horizon: 5 days. Gap between train and test: 5 days.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 110396 | 19356 | 2013-03-01 00:00:00 | 2013-04-20 00:00:00 | 2013-04-26 00:00:00 | 2013-04-30 00:00:00 |
@@ -260,21 +263,22 @@ of this size would get: the data hold 61 days, and with five-day windows and the
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows acquire_valued_shoppers_challenge`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows acquire_valued_shoppers_challenge`.
 
-| window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|---|
-| 0 | Apr 2013 | Mon, Tue, Fri, Sat, Sun | 19356 | 0.69 | Yes 36.1% (about 6,986) | Yes 23.0% (about 25,430) | 8.071 | day_of_year (8.07), day_of_month (5.60), offervalue (3.88) | 0 |
-| 1 | Apr 2013 | Mon, Tue, Wed, Thu, Sun | 30305 | 0.656 | Yes 36.6% (about 11,090) | Yes 23.0% (about 24,146) | 7.75 | day_of_year (7.75), day_of_month (7.52), day_of_week (1.56) | 0 |
-| 2 | Apr 2013 | Tue, Wed, Thu, Fri, Sat | 5344 | 0.639 | Yes 21.5% (about 1,150) | Yes 23.2% (about 23,707) | 8.884 | day_of_month (8.88), day_of_year (8.12), day_of_week (1.60) | 0 |
-| 3 | Apr 2013 | Mon, Thu, Fri, Sat, Sun | 2758 | 0.565 | Yes 29.7% (about 819) | Yes 22.6% (about 20,409) | 7.597 | day_of_year (7.60), day_of_month (6.80), offervalue (4.98) | 0 |
+| window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | Apr 2013 | Mon, Tue, Fri, Sat, Sun | 19356 | 0.69 | Yes 36.1% (about 6,986) | Yes 23.0% (about 25,430) | 8.071 | day_of_year (8.07), day_of_month (5.60), offervalue (3.88) | 27: has_bought_company_3, has_bought_company_q_3, has_bought_company_a_3, ... | 0 |
+| 1 | Apr 2013 | Mon, Tue, Wed, Thu, Sun | 30305 | 0.656 | Yes 36.6% (about 11,090) | Yes 23.0% (about 24,146) | 7.75 | day_of_year (7.75), day_of_month (7.52), day_of_week (1.56) | 27: has_bought_company_3, has_bought_company_q_3, has_bought_company_a_3, ... | 0 |
+| 2 | Apr 2013 | Tue, Wed, Thu, Fri, Sat | 5344 | 0.639 | Yes 21.5% (about 1,150) | Yes 23.2% (about 23,707) | 8.884 | day_of_month (8.88), day_of_year (8.12), day_of_week (1.60) | 27: has_bought_company_3, has_bought_company_q_3, has_bought_company_a_3, ... | 0 |
+| 3 | Apr 2013 | Mon, Thu, Fri, Sat, Sun | 2758 | 0.565 | Yes 29.7% (about 819) | Yes 22.6% (about 20,409) | 7.597 | day_of_year (7.60), day_of_month (6.80), offervalue (4.98) | 27: has_bought_company_3, has_bought_company_q_3, has_bought_company_a_3, ... | 0 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 23 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 7 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
+- **info** `splits_feature_rare_rate_shift`: 27 feature(s) mostly one value whose other values become much rarer or more common in a test window: `has_bought_company_3` (r0f0 0.54% of the train rows other than 0.0, 0.06% of the test rows); `has_bought_company_q_3` (r0f0 0.54% of the train rows other than 0.0, 0.06% of the test rows); `has_bought_company_a_3` (r0f0 0.54% of the train rows other than 0.0, 0.06% of the test rows); `has_bought_category_3` (r0f0 0.53% of the train rows other than 0.0, 0.09% of the test rows); `has_bought_category_q_3` (r0f0 0.52% of the train rows other than 0.0, 0.09% of the test rows); and 22 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -466,10 +470,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fa-299b-7c25-a515-f872e4219b68 |
+| uuid | 01a2727d-94c8-7fd4-a073-14c5329e2e98 |
 | checksum | v2:157a9a576124d9194939650dbfc1190fd89de7318d3061b18c303ca7716171d9 |
-| built_at | 2026-11-26T13:10:06+00:00 |
-| path | acquire_valued_shoppers_challenge/01a217fa-299b-7c25-a515-f872e4219b68 |
+| built_at | 2026-12-14T02:59:29+00:00 |
+| path | acquire_valued_shoppers_challenge/01a2727d-94c8-7fd4-a073-14c5329e2e98 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

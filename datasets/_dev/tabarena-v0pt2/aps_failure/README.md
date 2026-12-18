@@ -4,12 +4,12 @@ unique_name: aps_failure
 container_format: 2
 checksum: v2:9353f41f95f10377f6ef9d9ab097d1b406059b089805bfbc8b565f1135a396bf
 build:
-  uuid: 01a217ff-c2ff-74d3-8bf4-e7c443522e43
+  uuid: 01a2727d-b5b3-7e8b-900a-c1cb275f3b3d
   checksum: v2:9353f41f95f10377f6ef9d9ab097d1b406059b089805bfbc8b565f1135a396bf
-  built_at: '2026-11-26T13:16:14+00:00'
-  path: aps_failure/01a217ff-c2ff-74d3-8bf4-e7c443522e43
+  built_at: '2026-12-14T02:59:39+00:00'
+  path: aps_failure/01a2727d-b5b3-7e8b-900a-c1cb275f3b3d
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -91,7 +91,7 @@ decisions: []
 
 Binary classification of `AirPressureSystemFailure`, scored with `cost_matrix` on grouped splits by `truck`. 63,937 rows and 170 features. Source: Other (2016).
 
-Built as `01a217ff-c2ff-74d3-8bf4-e7c443522e43` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-b5b3-7e8b-900a-c1cb275f3b3d` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -254,6 +254,8 @@ copies across its two files; the files have no dates for a temporal split.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 42,597 to 42,656 rows, test 21,281 to 21,340 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 42621 | 21316 |
@@ -296,7 +298,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 2 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 2 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_constant_column`: 1 constant column(s) (1 distinct non-null value): ['cd_000']. (hint: Drop them unless the constant is meaningful for the task.)
 - **warning** `dataset_pure_feature_value`: 8 feature value(s) determine the class on their own: bk_000 = <NA>: 25,916 rows, 99.7% AirPressureSystemFailure=neg (overall 98.0%); bl_000 = <NA>: 30,201 rows, 99.7% AirPressureSystemFailure=neg (overall 98.0%); bm_000 = <NA>: 41,652 rows, 99.8% AirPressureSystemFailure=neg (overall 98.0%); bn_000 = <NA>: 46,030 rows, 99.8% AirPressureSystemFailure=neg (overall 98.0%); bo_000 = <NA>: 48,372 rows, 99.8% AirPressureSystemFailure=neg (overall 98.0%); bp_000 = <NA>: 49,758 rows, 99.8% AirPressureSystemFailure=neg (overall 98.0%); bq_000 = <NA>: 50,747 rows, 99.8% AirPressureSystemFailure=neg (overall 98.0%); br_000 = <NA>: 51,294 rows, 99.8% AirPressureSystemFailure=neg (overall 98.0%). (hint: Often a leak: a column derived from the outcome or recorded after it. Check the column's documentation; drop it if so, otherwise accept the warning with the reason.)
@@ -466,10 +468,10 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-c2ff-74d3-8bf4-e7c443522e43 |
+| uuid | 01a2727d-b5b3-7e8b-900a-c1cb275f3b3d |
 | checksum | v2:9353f41f95f10377f6ef9d9ab097d1b406059b089805bfbc8b565f1135a396bf |
-| built_at | 2026-11-26T13:16:14+00:00 |
-| path | aps_failure/01a217ff-c2ff-74d3-8bf4-e7c443522e43 |
+| built_at | 2026-12-14T02:59:39+00:00 |
+| path | aps_failure/01a2727d-b5b3-7e8b-900a-c1cb275f3b3d |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -4,12 +4,12 @@ unique_name: loan_default_prediction_imperial_college
 container_format: 2
 checksum: v2:7f27856a63bc0173a43de192de22901a5aeaafb3be9712aa773a0f709373304d
 build:
-  uuid: 01a217fd-9b4e-782d-9adb-b06db65cf54c
+  uuid: 01a27283-5511-777d-b02a-9f4406254026
   checksum: v2:7f27856a63bc0173a43de192de22901a5aeaafb3be9712aa773a0f709373304d
-  built_at: '2026-11-26T13:13:55+00:00'
-  path: loan_default_prediction_imperial_college/01a217fd-9b4e-782d-9adb-b06db65cf54c
+  built_at: '2026-12-14T03:06:13+00:00'
+  path: loan_default_prediction_imperial_college/01a27283-5511-777d-b02a-9f4406254026
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -85,6 +85,7 @@ bundle_checks:
   - dataset_identifier_column
   infos:
   - dataset_duplicates_skipped
+  - splits_feature_rare_rate_shift
   accepted:
     task_target_value_dominant: '90.7% zeros: loans with no loss (no default, or a
       default fully recovered) (Andrej, 2026-11-03: zero-inflated targets are natural
@@ -105,7 +106,7 @@ decisions:
 
 Regression of `loss`, scored with `normalized_gini` on temporal splits by `time_index`. 105,471 rows and 638 features. Source: Kaggle (2014).
 
-Built as `01a217fd-9b4e-782d-9adb-b06db65cf54c` on 2026-11-26. See [Build](#build).
+Built as `01a27283-5511-777d-b02a-9f4406254026` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -257,6 +258,8 @@ Protocol (LEAK-9): a test loan's next row of the same entity is often in its own
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 54,671 to 94,671 rows, test 5,000 rows. Prediction horizon: 5000 steps. Gap between train and test: 5800 steps.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 94671 | 5000 | 1 | 94671 | 100472 | 105471 |
@@ -272,19 +275,19 @@ Protocol (LEAK-9): a test loan's next row of the same entity is often in its own
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows loan_default_prediction_imperial_college`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows loan_default_prediction_imperial_college`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 100472 - 105471 | 5000 | 0.898 | mean 0.8126, median 0, p10 0, p90 1 | mean 0.8086, median 0, p10 0, p90 0 | 1.529 | f778 (1.53), f403 (0.27), f594 (0.24) | 0.0038 |
-| 1 | 95472 - 100471 | 5000 | 0.85 | mean 0.7782, median 0, p10 0, p90 0 | mean 0.7727, median 0, p10 0, p90 0 | 1.693 | f778 (1.69), f5 (0.46), f403 (0.33) | 0.0044 |
-| 2 | 90472 - 95471 | 5000 | 0.803 | mean 0.8312, median 0, p10 0, p90 1 | mean 0.7857, median 0, p10 0, p90 0 | 1.314 | f778 (1.31), f5 (0.75), f403 (0.47) | 0.0038 |
-| 3 | 85472 - 90471 | 5000 | 0.755 | mean 0.8156, median 0, p10 0, p90 0 | mean 0.7903, median 0, p10 0, p90 0 | 1.132 | f778 (1.13), f5 (0.68), f403 (0.26) | 0.015 |
-| 4 | 80472 - 85471 | 5000 | 0.708 | mean 0.7298, median 0, p10 0, p90 0 | mean 0.7512, median 0, p10 0, p90 0 | 1.266 | f778 (1.27), f5 (0.54), f679 (0.27) | 0.0058 |
-| 5 | 75472 - 80471 | 5000 | 0.661 | mean 0.8458, median 0, p10 0, p90 0 | mean 0.8272, median 0, p10 0, p90 0 | 1.419 | f778 (1.42), f5 (0.72), f403 (0.19) | 0.0064 |
-| 6 | 70472 - 75471 | 5000 | 0.613 | mean 0.7586, median 0, p10 0, p90 0 | mean 0.7675, median 0, p10 0, p90 0 | 1.053 | f778 (1.05), f5 (0.91), f655 (0.22) | 0.008 |
-| 7 | 65472 - 70471 | 5000 | 0.566 | mean 0.8368, median 0, p10 0, p90 0 | mean 0.7953, median 0, p10 0, p90 0 | 1.409 | f778 (1.41), f5 (0.43), f679 (0.41) | 0.0118 |
-| 8 | 60472 - 65471 | 5000 | 0.518 | mean 0.7916, median 0, p10 0, p90 0 | mean 0.7752, median 0, p10 0, p90 0 | 2.279 | f778 (2.28), f9 (0.72), f727 (0.71) | 0.0138 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 100472 - 105471 | 5000 | 0.898 | mean 0.8126, median 0, p10 0, p90 1 | mean 0.8086, median 0, p10 0, p90 0 | 1.529 | f778 (1.53), f403 (0.27), f594 (0.24) | 4: f615, f617, f723, ... | 0.0038 |
+| 1 | 95472 - 100471 | 5000 | 0.85 | mean 0.7782, median 0, p10 0, p90 0 | mean 0.7727, median 0, p10 0, p90 0 | 1.693 | f778 (1.69), f5 (0.46), f403 (0.33) | 4: f615, f617, f723, ... | 0.0044 |
+| 2 | 90472 - 95471 | 5000 | 0.803 | mean 0.8312, median 0, p10 0, p90 1 | mean 0.7857, median 0, p10 0, p90 0 | 1.314 | f778 (1.31), f5 (0.75), f403 (0.47) | 3: f617, f723, f724 | 0.0038 |
+| 3 | 85472 - 90471 | 5000 | 0.755 | mean 0.8156, median 0, p10 0, p90 0 | mean 0.7903, median 0, p10 0, p90 0 | 1.132 | f778 (1.13), f5 (0.68), f403 (0.26) | 3: f617, f723, f724 | 0.015 |
+| 4 | 80472 - 85471 | 5000 | 0.708 | mean 0.7298, median 0, p10 0, p90 0 | mean 0.7512, median 0, p10 0, p90 0 | 1.266 | f778 (1.27), f5 (0.54), f679 (0.27) | 3: f617, f723, f724 | 0.0058 |
+| 5 | 75472 - 80471 | 5000 | 0.661 | mean 0.8458, median 0, p10 0, p90 0 | mean 0.8272, median 0, p10 0, p90 0 | 1.419 | f778 (1.42), f5 (0.72), f403 (0.19) | 4: f615, f617, f723, ... | 0.0064 |
+| 6 | 70472 - 75471 | 5000 | 0.613 | mean 0.7586, median 0, p10 0, p90 0 | mean 0.7675, median 0, p10 0, p90 0 | 1.053 | f778 (1.05), f5 (0.91), f655 (0.22) | 4: f615, f617, f723, ... | 0.008 |
+| 7 | 65472 - 70471 | 5000 | 0.566 | mean 0.8368, median 0, p10 0, p90 0 | mean 0.7953, median 0, p10 0, p90 0 | 1.409 | f778 (1.41), f5 (0.43), f679 (0.41) | 4: f615, f617, f723, ... | 0.0118 |
+| 8 | 60472 - 65471 | 5000 | 0.518 | mean 0.7916, median 0, p10 0, p90 0 | mean 0.7752, median 0, p10 0, p90 0 | 2.279 | f778 (2.28), f9 (0.72), f727 (0.71) | 5: f604, f615, f617, ... | 0.0138 |
 
 ## Decisions
 
@@ -318,10 +321,11 @@ ROC AUC for the loss of the entity's previous loan, by how many loans earlier it
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_identifier_column`: 1 integer column(s) hold one value per row, densely numbered like a running id: ['time_index']. (hint: A running id often encodes the order of collection (time) or the origin (a prefix per source), which a model then learns. Drop it, declare it `NonFeature(column, 'identifier')` in the parent, or, where it is the rebuilt order the split cuts on, declare it `Temporal(..., time_of='label')`.)
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 67,395,969 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
+- **info** `splits_feature_rare_rate_shift`: 2 feature(s) mostly one value whose other values become much rarer or more common in a test window: `f724` (r0f0 0.43% of the train rows other than 0.0, 0.20% of the test rows); `f723` (r2f0 2.47% of the train rows other than 0.0, 1.02% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -508,10 +512,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fd-9b4e-782d-9adb-b06db65cf54c |
+| uuid | 01a27283-5511-777d-b02a-9f4406254026 |
 | checksum | v2:7f27856a63bc0173a43de192de22901a5aeaafb3be9712aa773a0f709373304d |
-| built_at | 2026-11-26T13:13:55+00:00 |
-| path | loan_default_prediction_imperial_college/01a217fd-9b4e-782d-9adb-b06db65cf54c |
+| built_at | 2026-12-14T03:06:13+00:00 |
+| path | loan_default_prediction_imperial_college/01a27283-5511-777d-b02a-9f4406254026 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

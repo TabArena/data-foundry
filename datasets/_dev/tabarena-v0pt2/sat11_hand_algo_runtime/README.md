@@ -4,12 +4,12 @@ unique_name: sat11_hand_algo_runtime
 container_format: 2
 checksum: v2:8e221750ccb69c5c30414e11bda3bc1b539a20c3aad273c73f733af7198db11f
 build:
-  uuid: 01a21800-ef6b-7fa6-a5ed-0093507e2570
+  uuid: 01a27285-fc5e-7a05-a526-90f667feaac4
   checksum: v2:8e221750ccb69c5c30414e11bda3bc1b539a20c3aad273c73f733af7198db11f
-  built_at: '2026-11-26T13:17:24+00:00'
-  path: sat11_hand_algo_runtime/01a21800-ef6b-7fa6-a5ed-0093507e2570
+  built_at: '2026-12-14T03:08:33+00:00'
+  path: sat11_hand_algo_runtime/01a27285-fc5e-7a05-a526-90f667feaac4
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -87,7 +87,7 @@ decisions: []
 
 Regression of `runtime`, scored with `par_k` on grouped splits by `problem_family`. 1,840 rows and 169 features. Source: ASlib (2011).
 
-Built as `01a21800-ef6b-7fa6-a5ed-0093507e2570` on 2026-11-26. See [Build](#build).
+Built as `01a27285-fc5e-7a05-a526-90f667feaac4` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -259,6 +259,8 @@ Repeated 3-fold cross-validation keeping each group of `problem_family` whole (s
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 840 to 1,620 rows, test 220 to 1,000 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -353,7 +355,7 @@ The nearest neighbour is computed on the standardised numeric features of a samp
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 1 info (28 checks run, plus the dataset's own checks).
+0 error(s), 1 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
 - **warning** `dataset_constant_column`: 3 constant column(s) (1 distinct non-null value): ['POSNEG_RATIO_CLAUSE_max', 'UNARY', 'clustering_max']. (hint: Drop them unless the constant is meaningful for the task.)
 - **info** `meta_bibtex_fields_missing`: BibTeX entries miss recommended fields — xu-sat12a: year.
@@ -533,10 +535,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-ef6b-7fa6-a5ed-0093507e2570 |
+| uuid | 01a27285-fc5e-7a05-a526-90f667feaac4 |
 | checksum | v2:8e221750ccb69c5c30414e11bda3bc1b539a20c3aad273c73f733af7198db11f |
-| built_at | 2026-11-26T13:17:24+00:00 |
-| path | sat11_hand_algo_runtime/01a21800-ef6b-7fa6-a5ed-0093507e2570 |
+| built_at | 2026-12-14T03:08:33+00:00 |
+| path | sat11_hand_algo_runtime/01a27285-fc5e-7a05-a526-90f667feaac4 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -4,12 +4,12 @@ unique_name: home_credit_default_risk
 container_format: 2
 checksum: v2:ed91c3ba205a1765cbfd256ed7b590cb74a0c2c8333f9387c4d51840f8b843a7
 build:
-  uuid: 01a217fb-6f75-7c86-aae3-e9cc82c11dc3
+  uuid: 01a27282-5c6d-722b-bff3-6c494909ab06
   checksum: v2:ed91c3ba205a1765cbfd256ed7b590cb74a0c2c8333f9387c4d51840f8b843a7
-  built_at: '2026-11-26T13:11:42+00:00'
-  path: home_credit_default_risk/01a217fb-6f75-7c86-aae3-e9cc82c11dc3
+  built_at: '2026-12-14T03:04:51+00:00'
+  path: home_credit_default_risk/01a27282-5c6d-722b-bff3-6c494909ab06
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -94,7 +94,7 @@ decisions: []
 
 Binary classification of `TARGET`, scored with `roc_auc` on IID splits. 307,507 rows and 709 features. Source: Kaggle (2018).
 
-Built as `01a217fb-6f75-7c86-aae3-e9cc82c11dc3` on 2026-11-26. See [Build](#build).
+Built as `01a27282-5c6d-722b-bff3-6c494909ab06` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -258,6 +258,8 @@ release has no application dates, so this stands in for a split by time.
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 207,621 to 207,663 rows, test 99,844 to 99,886 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
 | 0 | 0 | 207648 | 99859 |
@@ -272,7 +274,7 @@ release has no application dates, so this stands in for a split by time.
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 218,329,970 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 218,329,970 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
@@ -511,10 +513,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fb-6f75-7c86-aae3-e9cc82c11dc3 |
+| uuid | 01a27282-5c6d-722b-bff3-6c494909ab06 |
 | checksum | v2:ed91c3ba205a1765cbfd256ed7b590cb74a0c2c8333f9387c4d51840f8b843a7 |
-| built_at | 2026-11-26T13:11:42+00:00 |
-| path | home_credit_default_risk/01a217fb-6f75-7c86-aae3-e9cc82c11dc3 |
+| built_at | 2026-12-14T03:04:51+00:00 |
+| path | home_credit_default_risk/01a27282-5c6d-722b-bff3-6c494909ab06 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: bias_correction_r_bias_correction_r_2
 container_format: 2
-checksum: v2:8ba6f507d36fa20f8c43b5626fdf55e007fbe6fc0c643fd2496d03a771aca470
+checksum: v2:3ab5e66669d6b21e83e62a958ee7ab85df07f0a228ae6022fe92aba6b021d572
 build:
-  uuid: 01a21800-5b73-7d73-ba91-eb00be301d0e
-  checksum: v2:8ba6f507d36fa20f8c43b5626fdf55e007fbe6fc0c643fd2496d03a771aca470
-  built_at: '2026-11-26T13:16:50+00:00'
-  path: bias_correction_r_bias_correction_r_2/01a21800-5b73-7d73-ba91-eb00be301d0e
+  uuid: 01a2727d-ba29-7fc5-b4e0-50f460dbc386
+  checksum: v2:3ab5e66669d6b21e83e62a958ee7ab85df07f0a228ae6022fe92aba6b021d572
+  built_at: '2026-12-14T02:59:36+00:00'
+  path: bias_correction_r_bias_correction_r_2/01a2727d-ba29-7fc5-b4e0-50f460dbc386
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -69,7 +69,21 @@ splits:
     are the 3 x 3 splits of the v2
 
     protocol for this size; the paper''s own hindcast refits every day (Cho et al.
-    2020, Sec. 3.3).'
+    2020, Sec. 3.3).
+
+    The windows stay in the newest summer rather than spread over 2016 and 2017, an
+    exception to the preference
+
+    for other years and seasons (Andrej, 2026-11-27): the newest weeks are the period
+    an evening refit serves.
+
+    Protocol: a station''s next-day row, whose `Present_Tmin` is within 0.42 degrees
+    of the label, is in the same
+
+    test window for six of the seven days of a window; each test row is predicted
+    from the training rows and its
+
+    own features only, and no feature or model step may use other test rows (CC 2026-11-27).'
   n_train:
     min: 6110
     max: 7452
@@ -96,7 +110,7 @@ decisions:
 
 Regression of `Next_Tmin`, scored with `rmse` on temporal splits by `Date`. 7,648 rows and 23 features. Source: UCI (2020).
 
-Built as `01a21800-5b73-7d73-ba91-eb00be301d0e` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-ba29-7fc5-b4e0-50f460dbc386` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -251,6 +265,15 @@ targets, the next day's minimum (`Next_Tmin`) and maximum (`Next_Tmax`) air temp
 - Note: the targets are the AWS daily extremes, the present-day columns the extremes of hourly readings up to 21
   KST (Sec. 2.3). So a row's label is close to, and mostly below, the next day's `Present_Tmin` at the station,
   a value known only on the next day (decision table).
+- Potential leak, kept on purpose (an evaluation channel, Andrej, 2026-11-27): the label of a station-day is
+  within 0.42 degrees of the same station's next-day `Present_Tmin` (correlation 0.990), and for six of the
+  seven days of each window that next-day row is in the same test window. A model that reads each row on its
+  own gains nothing, so the score is honest; a method that joins the next-day row from the test frame, such as
+  a lead feature built over the test rows or an in-context model, roughly halves its error (untuned LightGBM,
+  the 9 windows: RMSE 0.809 on each row alone, 0.438 with the next-day minimum joined; the training mean
+  2.071). Protocol: each test row is predicted from the training rows and its own features only; no feature
+  or model step may use other test rows, and a method that reads another test row of the same station is
+  called out and not benchmarked.
 - Note: the task probes flag no_spread and unstable; we keep the task. Untuned LightGBM beats the training mean
   on 8 of 9 windows (skill 0.61-0.96); in the oldest, 2017-06-30 to 07-06, the training mean is already within
   RMSE 1.11 and LightGBM falls just below it (skill -0.07). The skill varies with the training mean's error
@@ -271,8 +294,15 @@ day: the label of the day before a window is the minimum of the window's first d
 midnight, after the first prediction that evening. Each window holds 149-175 station-days (6-7 days of the 25
 stations), and the oldest trains on the four summers 2013-2016. The 9 windows are the 3 x 3 splits of the v2
 protocol for this size; the paper's own hindcast refits every day (Cho et al. 2020, Sec. 3.3).
+The windows stay in the newest summer rather than spread over 2016 and 2017, an exception to the preference
+for other years and seasons (Andrej, 2026-11-27): the newest weeks are the period an evening refit serves.
+Protocol: a station's next-day row, whose `Present_Tmin` is within 0.42 degrees of the label, is in the same
+test window for six of the seven days of a window; each test row is predicted from the training rows and its
+own features only, and no feature or model step may use other test rows (CC 2026-11-27).
 
 9 repeat(s) x 1 fold(s) with seed 4267; train 6,110 to 7,452 rows, test 149 to 175 rows. Prediction horizon: 7 days. Gap between train and test: 1 days.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -289,7 +319,7 @@ protocol for this size; the paper's own hindcast refits every day (Cho et al. 20
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows bias_correction_r_bias_correction_r_2`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows bias_correction_r_bias_correction_r_2`.
 
 | window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
@@ -351,7 +381,7 @@ One- or two-week windows follow what the curators argue for weather (climate_mod
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -447,10 +477,10 @@ One- or two-week windows follow what the curators argue for weather (climate_mod
 
 | field | value |
 |---|---|
-| uuid | 01a21800-5b73-7d73-ba91-eb00be301d0e |
-| checksum | v2:8ba6f507d36fa20f8c43b5626fdf55e007fbe6fc0c643fd2496d03a771aca470 |
-| built_at | 2026-11-26T13:16:50+00:00 |
-| path | bias_correction_r_bias_correction_r_2/01a21800-5b73-7d73-ba91-eb00be301d0e |
+| uuid | 01a2727d-ba29-7fc5-b4e0-50f460dbc386 |
+| checksum | v2:3ab5e66669d6b21e83e62a958ee7ab85df07f0a228ae6022fe92aba6b021d572 |
+| built_at | 2026-12-14T02:59:36+00:00 |
+| path | bias_correction_r_bias_correction_r_2/01a2727d-ba29-7fc5-b4e0-50f460dbc386 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

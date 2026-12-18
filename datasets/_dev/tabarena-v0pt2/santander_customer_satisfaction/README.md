@@ -4,12 +4,12 @@ unique_name: santander_customer_satisfaction
 container_format: 2
 checksum: v2:fa14d01afaac7fb58fabf2ae8da557a27cbe4a8791ee7269a2b710ce0d76ea3f
 build:
-  uuid: 01a217ff-c7e5-7859-ae5f-8c82dc50635b
+  uuid: 01a27285-d01a-7981-90c6-4f63cfd12be6
   checksum: v2:fa14d01afaac7fb58fabf2ae8da557a27cbe4a8791ee7269a2b710ce0d76ea3f
-  built_at: '2026-11-26T13:16:16+00:00'
-  path: santander_customer_satisfaction/01a217ff-c7e5-7859-ae5f-8c82dc50635b
+  built_at: '2026-12-14T03:08:29+00:00'
+  path: santander_customer_satisfaction/01a27285-d01a-7981-90c6-4f63cfd12be6
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -83,7 +83,7 @@ decisions:
 
 Binary classification of `TARGET`, scored with `roc_auc` on IID splits. 71,080 rows and 307 features. Source: Kaggle (2016).
 
-Built as `01a217ff-c7e5-7859-ae5f-8c82dc50635b` on 2026-11-26. See [Build](#build).
+Built as `01a27285-d01a-7981-90c6-4f63cfd12be6` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -283,6 +283,8 @@ for a bank that sees a new customer's household; 0.3% of test customers have a d
 (curation notes).
 
 3 repeat(s) x 3 fold(s) with seed 4267; train 47,386 to 47,387 rows, test 23,693 to 23,694 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test |
 |---|---|---|---|
@@ -614,7 +616,7 @@ Santander masked the column names and gave no data dictionary. The names stay as
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -850,10 +852,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-c7e5-7859-ae5f-8c82dc50635b |
+| uuid | 01a27285-d01a-7981-90c6-4f63cfd12be6 |
 | checksum | v2:fa14d01afaac7fb58fabf2ae8da557a27cbe4a8791ee7269a2b710ce0d76ea3f |
-| built_at | 2026-11-26T13:16:16+00:00 |
-| path | santander_customer_satisfaction/01a217ff-c7e5-7859-ae5f-8c82dc50635b |
+| built_at | 2026-12-14T03:08:29+00:00 |
+| path | santander_customer_satisfaction/01a27285-d01a-7981-90c6-4f63cfd12be6 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

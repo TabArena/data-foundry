@@ -3,7 +3,20 @@ report_format: data-foundry-report-v2
 unique_name: maize_nam_flowering_time
 container_format: 2
 checksum: v2:bf4d8436ef283d27b66719f7d362c2657dfa63e8e15041e5919cb14f6af3ca40
-build: null
+build:
+  uuid: 01a27283-1d2a-73b1-99a3-762f59351006
+  checksum: v2:bf4d8436ef283d27b66719f7d362c2657dfa63e8e15041e5919cb14f6af3ca40
+  built_at: '2026-12-14T03:05:27+00:00'
+  path: maize_nam_flowering_time/01a27283-1d2a-73b1-99a3-762f59351006
+  data_foundry_version: 0.0.5
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
+  libraries:
+    python: 3.12.3
+    pandas: 2.3.3
+    numpy: 2.1.3
+    pyarrow: 20.0.0
+    scikit-learn: 1.7.2
+    polars: 1.41.1
 build_stale: false
 raw_files:
   markergenotypes062508.txt: d2c837df384285fc8cec6d79d6f1a0916a6ca0f157d16d90ba6ef685dda85cc3
@@ -198,7 +211,7 @@ decisions: []
 
 Regression of `days_to_anthesis`, scored with `mean_group_pearsonr` on grouped splits by `family`. 4,699 rows and 1,106 features. Source: Other (2009).
 
-Not built yet. The current definition gives checksum `v2:bf4d8436ef283d27b66719f7d362c2657dfa63e8e15041e5919cb14f6af3ca40`.
+Built as `01a27283-1d2a-73b1-99a3-762f59351006` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -758,4 +771,12 @@ No categorical/object features to summarize.
 
 ## Build
 
-Not built yet. `dataset build` saves the container to the warehouse and records its UUID, checksum and provenance here.
+| field | value |
+|---|---|
+| uuid | 01a27283-1d2a-73b1-99a3-762f59351006 |
+| checksum | v2:bf4d8436ef283d27b66719f7d362c2657dfa63e8e15041e5919cb14f6af3ca40 |
+| built_at | 2026-12-14T03:05:27+00:00 |
+| path | maize_nam_flowering_time/01a27283-1d2a-73b1-99a3-762f59351006 |
+| data_foundry_version | 0.0.5 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
+| libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

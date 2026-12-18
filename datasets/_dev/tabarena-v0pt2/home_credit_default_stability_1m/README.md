@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: home_credit_default_stability_1m
 container_format: 2
-checksum: v2:9f065a85f70a1ef378fa5e27d3137ae19db629634ea8e9dd8ab99bbd979b2c10
+checksum: v2:25576469ec1d80dcf61cd06b5205ec154b54373314a7cbb670c900812eb326bd
 build:
-  uuid: 01a217fa-29fa-7f2b-a908-f1cc4d7dd86e
-  checksum: v2:9f065a85f70a1ef378fa5e27d3137ae19db629634ea8e9dd8ab99bbd979b2c10
-  built_at: '2026-11-26T13:10:44+00:00'
-  path: home_credit_default_stability_1m/01a217fa-29fa-7f2b-a908-f1cc4d7dd86e
+  uuid: 01a27281-6a2f-796b-93d8-091aff95f587
+  checksum: v2:25576469ec1d80dcf61cd06b5205ec154b54373314a7cbb670c900812eb326bd
+  built_at: '2026-12-14T03:04:27+00:00'
+  path: home_credit_default_stability_1m/01a27281-6a2f-796b-93d8-091aff95f587
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -97,10 +97,31 @@ splits:
 
     half.
 
-    No gap: the weekly default rate stays at 1.8% to 2.8% to the end of the release,
-    so the labels look final, as
+    No gap: the span over which a default counts is not stated by the release, and
+    the only horizon named in it
 
-    for lt_vehicle_loan_default_prediction.
+    is the year of the bureau score `riskassesment_302T` ("Estimated probability that
+    the client will default on
+
+    their credit obligation within the next year"), which 21 months of applications
+    cannot hold as a gap. Every
+
+    label is final at release (the weekly default rate stays at 1.8% to 2.8% to the
+    last week, which ends
+
+    5 October 2020), so no window selects the applications whose outcome came fast,
+    as for
+
+    lt_vehicle_loan_default_prediction. The newest labels were still unknown at a
+    refit: at equal training size
+
+    (300,000 applications, base and static tables only) a train side ending at the
+    window scores 0.8251, 0.7947
+
+    and 0.7814 against 0.8214, 0.7856 and 0.7433 for one ending three months earlier,
+    so the task keeps a gain of
+
+    0.004 to 0.038 AUC that a refit could not have earned (Andrej, 2026-11-26).
 
     The year before July 2020
 
@@ -131,6 +152,7 @@ bundle_checks:
   infos:
   - dataset_duplicates_skipped
   - dataset_pure_feature_value_skipped
+  - splits_feature_rare_rate_shift
   accepted:
     dataset_missing_value_sentinel: '-1 is a real value: the avgdbd* columns are ''average
       days past or before due of payment'' (Kaggle feature_definitions.csv), negative
@@ -149,7 +171,7 @@ decisions: []
 
 Binary classification of `target`, scored with `roc_auc` on temporal splits by `date_decision`. 1,526,659 rows and 710 features. Source: Kaggle (2024).
 
-Built as `01a217fa-29fa-7f2b-a908-f1cc4d7dd86e` on 2026-11-26. See [Build](#build).
+Built as `01a27281-6a2f-796b-93d8-091aff95f587` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -284,6 +306,7 @@ We start with the data from Kaggle and follow the preprocessing from TabRed (htt
   categories in the order of the source's codebook (`ORDINAL_LEVELS`).
 - The target (2026-11-01, CLEAN-25): `target` ships its classes as words (1 is the event). Binary: "Yes" is the
   event, the class that sorts second, so it is the metrics' positive class.
+- Repeat applicants (Andrej, 2026-11-26): the release has no client id, but a key of birth date, sex, registered-address zip code, employed-from date and income matches 29,764 of the 566,701 applications that carry all five fields. The match carries the label (a second application defaults in 24.2% of pairs when the first did, against 3.9% when it did not; every control, with one key field shuffled or with the coarse profile alone, lies between 1.5x and 2.7x), so these are the same clients. 3.2% to 4.5% of each window's keyed applications have an earlier application of the same client on their train side. Kept as it is: a lender scoring a returning client has that history, and the features already summarise it, so the temporal split is the treatment the entity rules ask for.
 - The row budget: each test window keeps at most 500k of its rows (all of them here), and each train side holds every earlier row, so the frame keeps all 1,526,659 applications. The 1M train budget is recorded, not applied: a benchmark sub-samples each train side to 1M rows before a fit with `subsample_train`. Its default is the newest year before the window, extended back in time until it holds 1M rows, and a random 1M of those (splits comment), in place of TabReD's random sub-sampling of all earlier rows: a study of the sub-sampling found the newest year best for dated data.
 - Columns recorded on one side of a window only (Lennart, 2026-11-11): 12 columns stop being recorded in September and October 2019 (`responsedate_1012D`, `birthdate_574D`, `pmtscount_423L`, `pmtssum_45A`, the four `*_pmtamount_36A`, `n_unique_employername_160M` and the three `*_processingdate_168D`), so the November 2019 window tests without them; 15 start between April and June 2020 (`contractssum_5085716L`, the four `*_contractsum_5085717L`, the four `*_amount_4917619A`, the three `*_deductiondate_4917603D`, `n_unique_name_4917606M`, `first_housetype_905L` and `responsedate_4917613D`), so the March and July 2020 windows train almost without them. Kept: the data as the bank recorded it, which a model refit then met too.
 
@@ -307,14 +330,23 @@ Applications tested (defaults), then the train side and its share of the 1,526,6
 5 October 2020 150,240 (3,175, 2.1%), 1,376,419 (90.2%); March to June 2020 143,724 (4,714, 3.3%), 1,232,695
 (80.7%); November 2019 to February 2020 403,789 (15,541, 3.8%), 828,906 (54.3%). No window trains on less than
 half.
-No gap: the weekly default rate stays at 1.8% to 2.8% to the end of the release, so the labels look final, as
-for lt_vehicle_loan_default_prediction.
+No gap: the span over which a default counts is not stated by the release, and the only horizon named in it
+is the year of the bureau score `riskassesment_302T` ("Estimated probability that the client will default on
+their credit obligation within the next year"), which 21 months of applications cannot hold as a gap. Every
+label is final at release (the weekly default rate stays at 1.8% to 2.8% to the last week, which ends
+5 October 2020), so no window selects the applications whose outcome came fast, as for
+lt_vehicle_loan_default_prediction. The newest labels were still unknown at a refit: at equal training size
+(300,000 applications, base and static tables only) a train side ending at the window scores 0.8251, 0.7947
+and 0.7814 against 0.8214, 0.7856 and 0.7433 for one ending three months earlier, so the task keeps a gain of
+0.004 to 0.038 AUC that a refit could not have earned (Andrej, 2026-11-26).
 The year before July 2020
 holds 937,675 rows, so that window trains on the newest 1M (from 11 June 2019); the year before March 2020
 holds 1,094,102, of which a random 1M; the November 2019 window trains on all 828,906 (January to October
 2019).
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 828,906 to 1,376,419 rows, test 143,724 to 403,789 rows. Prediction horizon: 4 months. Row budget: at most 500k test rows per split; a benchmark trains on at most 1M. The train sides keep every row available to them; `subsample_train` draws the 1M rows a benchmark fits on from the newest year before each window, extended back in time until it holds that many rows, at random, as rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
@@ -325,20 +357,21 @@ holds 1,094,102, of which a random 1M; the November 2019 window trains on all 82
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows home_credit_default_stability_1m`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows home_credit_default_stability_1m`.
 
-| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Jul 2020 - Oct 2020 | 150240 | 0.902 | Yes 2.1% (about 3,102) | Yes 3.3% (about 45,353) | 8.235 | MONTH (8.24), WEEK_NUM (8.22), mean_refreshdate_3813885D (7.70) | 0.1542 |
-| 1 | Mar 2020 - Jun 2020 | 143724 | 0.807 | Yes 3.3% (about 4,750) | Yes 3.4% (about 41,357) | 8.301 | max_pmts_year_1139T (8.30), WEEK_NUM (8.01), MONTH (7.81) | 0.2761 |
-| 2 | Nov 2019 - Feb 2020 | 403789 | 0.543 | Yes 4.0% (about 16,212) | Yes 2.8% (about 23,209) | 9.341 | responsedate_1012D (9.34), MONTH (7.94), WEEK_NUM (7.93) | 0.5194 |
+| window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | drift_not_measured | unseen_categories |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | Jul 2020 - Oct 2020 | 150240 | 0.902 | Yes 2.1% (about 3,102) | Yes 3.3% (about 45,353) | 8.235 | MONTH (8.24), WEEK_NUM (8.22), mean_refreshdate_3813885D (7.70) | 106: actualdpdtolerance_344P, applicationcnt_361L, applicationscnt_1086L, ... | 0.1542 |
+| 1 | Mar 2020 - Jun 2020 | 143724 | 0.807 | Yes 3.3% (about 4,750) | Yes 3.4% (about 41,357) | 8.301 | max_pmts_year_1139T (8.30), WEEK_NUM (8.01), MONTH (7.81) | 106: actualdpdtolerance_344P, applicationcnt_361L, applicationscnt_1086L, ... | 0.2761 |
+| 2 | Nov 2019 - Feb 2020 | 403789 | 0.543 | Yes 4.0% (about 16,212) | Yes 2.8% (about 23,209) | 7.939 | MONTH (7.94), WEEK_NUM (7.93), requesttype_4525192L (7.78) | 113: actualdpdtolerance_344P, applicationcnt_361L, applications30d_658L, ... | 0.5194 |
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicates_skipped`: Skipped duplicate-column/row checks: 1,085,454,549 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to run them; nothing else checks duplicate rows and columns.)
 - **info** `dataset_pure_feature_value_skipped`: Skipped the pure-feature-value check: 1,085,454,549 cells exceed the budget of 50,000,000. (hint: Raise `heavy_cell_budget=` to force it.)
+- **info** `splits_feature_rare_rate_shift`: 56 feature(s) mostly one value whose other values become much rarer or more common in a test window: `actualdpdtolerance_344P` (r0f0 0.35% of the train rows other than 0.0, 0.17% of the test rows); `applicationscnt_464L` (r0f0 9.58% of the train rows other than 0.0, 0.32% of the test rows); `applicationscnt_629L` (r0f0 5.61% of the train rows other than 0.0, 0.15% of the test rows); `clientscnt_100L` (r0f0 4.87% of the train rows other than 0.0, 0.32% of the test rows); `clientscnt_157L` (r0f0 5.20% of the train rows other than 0.0, 0.40% of the test rows); and 51 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 Accepted on purpose:
 
@@ -574,10 +607,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a217fa-29fa-7f2b-a908-f1cc4d7dd86e |
-| checksum | v2:9f065a85f70a1ef378fa5e27d3137ae19db629634ea8e9dd8ab99bbd979b2c10 |
-| built_at | 2026-11-26T13:10:44+00:00 |
-| path | home_credit_default_stability_1m/01a217fa-29fa-7f2b-a908-f1cc4d7dd86e |
+| uuid | 01a27281-6a2f-796b-93d8-091aff95f587 |
+| checksum | v2:25576469ec1d80dcf61cd06b5205ec154b54373314a7cbb670c900812eb326bd |
+| built_at | 2026-12-14T03:04:27+00:00 |
+| path | home_credit_default_stability_1m/01a27281-6a2f-796b-93d8-091aff95f587 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

@@ -4,12 +4,12 @@ unique_name: student_portuguese_performance
 container_format: 2
 checksum: v2:d8949f327f2c9a4c31844da391cd91287193a1fb29a009a2d58ea99b450264ef
 build:
-  uuid: 01a21801-03b1-7553-8afa-fcac63118b12
+  uuid: 01a27286-7bd7-731b-af44-881334ae1453
   checksum: v2:d8949f327f2c9a4c31844da391cd91287193a1fb29a009a2d58ea99b450264ef
-  built_at: '2026-11-26T13:17:29+00:00'
-  path: student_portuguese_performance/01a21801-03b1-7553-8afa-fcac63118b12
+  built_at: '2026-12-14T03:09:05+00:00'
+  path: student_portuguese_performance/01a27286-7bd7-731b-af44-881334ae1453
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -70,7 +70,7 @@ decisions: []
 
 Regression of `G3`, scored with `rmse` on IID splits. 649 rows and 29 features. Source: UCI (2014).
 
-Built as `01a21801-03b1-7553-8afa-fcac63118b12` on 2026-11-26. See [Build](#build).
+Built as `01a27286-7bd7-731b-af44-881334ae1453` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -214,6 +214,8 @@ Repeated 3-fold cross-validation over the rows: 20 repeat(s) x 3 folds, 60 split
 
 20 repeat(s) x 3 fold(s) with seed 4267; train 432 to 433 rows, test 216 to 217 rows.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 <details>
 <summary>Show all 60 splits</summary>
 
@@ -284,7 +286,7 @@ Repeated 3-fold cross-validation over the rows: 20 repeat(s) x 3 folds, 60 split
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 1 exact duplicate row(s) (0.2% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 1 row(s) (0.2%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -426,10 +428,10 @@ Repeated 3-fold cross-validation over the rows: 20 repeat(s) x 3 folds, 60 split
 
 | field | value |
 |---|---|
-| uuid | 01a21801-03b1-7553-8afa-fcac63118b12 |
+| uuid | 01a27286-7bd7-731b-af44-881334ae1453 |
 | checksum | v2:d8949f327f2c9a4c31844da391cd91287193a1fb29a009a2d58ea99b450264ef |
-| built_at | 2026-11-26T13:17:29+00:00 |
-| path | student_portuguese_performance/01a21801-03b1-7553-8afa-fcac63118b12 |
+| built_at | 2026-12-14T03:09:05+00:00 |
+| path | student_portuguese_performance/01a27286-7bd7-731b-af44-881334ae1453 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

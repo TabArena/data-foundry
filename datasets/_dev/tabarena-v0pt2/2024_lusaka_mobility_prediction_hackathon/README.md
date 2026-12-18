@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: 2024_lusaka_mobility_prediction_hackathon
 container_format: 2
-checksum: v2:c9c25c8a5b0401741256a26165a553f10f04711f9e0cf4ac5a73ad062cab105d
+checksum: v2:4f08b364284c02431bbbec34ef46208f022ccad737df35417323bf324d20c3e8
 build:
-  uuid: 01a218c5-c21c-79dc-be74-77670a88fc2d
-  checksum: v2:c9c25c8a5b0401741256a26165a553f10f04711f9e0cf4ac5a73ad062cab105d
-  built_at: '2026-11-26T16:52:25+00:00'
-  path: 2024_lusaka_mobility_prediction_hackathon/01a218c5-c21c-79dc-be74-77670a88fc2d
+  uuid: 01a2727d-93da-748b-b46b-b21595e5d368
+  checksum: v2:4f08b364284c02431bbbec34ef46208f022ccad737df35417323bf324d20c3e8
+  built_at: '2026-12-14T02:59:24+00:00'
+  path: 2024_lusaka_mobility_prediction_hackathon/01a2727d-93da-748b-b46b-b21595e5d368
   data_foundry_version: 0.0.5
-  git_sha: 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -40,65 +40,66 @@ task:
   group_time_on: null
   grouping: null
 splits:
-  n_repeats: 3
+  n_repeats: 9
   n_folds: 1
   random_state: 4267
-  time_horizon: 4
+  time_horizon: 1
   time_horizon_unit: days
   time_gap: 1
   time_gap_unit: days
-  reason: 'Four-day refits are a benchmark design choice within the one-month extract,
-    not an organizer
+  reason: 'A model is refit every day, a cadence an operator can run; the source names
+    none.
 
-    cadence. Each training side uses all earlier trips starting at least one day before
-    its test start; every
+    The days run from 03:00 because the file ends at 02:09 on 1 February: a midnight
+    boundary would leave the
 
-    kept trip lasts at most 3 hours (the longest 175 minutes), so training trips finish
-    before each
+    newest 70 trips outside every window, and the newest window must hold the newest
+    rows. The newest window covers
 
-    test-start/refit time. Subsequent
+    23 hours for the same reason; the missing hour is the end of the file, not a censored
+    label. Each training
 
-    label reporting delay and original cohort extraction/follow-up timing are undocumented.
-    A fourth
+    side uses all earlier trips starting at least one day before its test start; every
+    kept trip lasts at most 3
 
-    earlier four-day window would violate the half-data training floor after this
-    gap, so the windows stay
+    hours (the longest 175 minutes), so training trips finish before each test-start/refit
+    time. Subsequent label
 
-    at 3 of the 9 splits an IID split of this size would get (SPLIT-33). The latest
-    window ends
+    reporting delay and original cohort extraction/follow-up timing are undocumented.
+    The test windows hold 3,223
 
-    February 2 but only has observations through early February 1. No performance
-    was used to choose windows.
+    to 4,444 trips and the training sides 73,465 to 103,313 (a training share of 0.666
+    to 0.936, far above the
 
-    The windows hold different weekday mixes (the one from January 25 has no Sunday);
-    trips are shorter on all
+    half-data floor), so the check has no count warning. No performance was used to
+    choose windows. Each weekday is
 
-    five Sundays (11.1 to 12.1 minutes on average, against 13.7 to 14.7 on other days),
-    a weekly pattern, not
+    tested at least once (Monday and Tuesday twice); trips are shorter on all five
+    Sundays (11.1 to 12.1 minutes on
 
-    drift.
+    average, against 13.7 to 14.7 on other days), a weekly pattern, not drift. Earlier
+    figures of this dataset on
+
+    three four-day windows (RMSE, tail shares) were measured on those windows and
+    not repeated on these.
 
     Missing starts, trips ending within 100 m of their start, trips over 3 hours and
     trips faster than 120 km/h in
 
     a straight line are excluded; other rows, target units and dates are preserved.'
   n_train:
-    min: 65876
-    max: 94897
+    min: 73465
+    max: 103313
   n_test:
-    min: 11138
-    max: 16055
+    min: 3223
+    max: 4444
 bundle_checks:
   ok: true
   errors: []
   warnings: []
-  infos: []
-  accepted:
-    splits_dimensions_off_protocol: 'Three windows against the nine an IID split of
-      110,336 trips would get (SPLIT-33): with four-day windows and the one-day gap,
-      a fourth window would train on less than half the trips of the one-month extract.
-      The splits comment names the target, the count reached and what stops more (SPLIT-15;
-      Lennart, 2026-11-26).'
+  infos:
+  - splits_feature_rare_rate_shift
+  accepted: {}
 decisions:
 - Rows dropped before the split
 - Source dates, weather 3 hours before the start hour, and the duration-label gap
@@ -110,13 +111,13 @@ decisions:
 
 Regression of `Target`, scored with `rmse` on temporal splits by `trip_start`. 110,336 rows and 9 features. Source: Zindi (2024).
 
-Built as `01a218c5-c21c-79dc-be74-77670a88fc2d` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-93da-748b-b46b-b21595e5d368` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
 **Question.** How many minutes will an individual Yango trip in Lusaka take?
 
-**Use case.** At pickup, when the driver starts the ride, a ride-hailing app estimates the minutes to the destination to show the passenger an arrival time. A model is refit every four days using completed earlier trips.
+**Use case.** At pickup, when the driver starts the ride, a ride-hailing app estimates the minutes to the destination to show the passenger an arrival time. A model is refit every day using completed earlier trips.
 
 **One row.** One labeled trip from the 2024 Lusaka challenge's participant mirror: 110,336 trips with start times that end at least 100 m from their start, last at most 3 hours and imply at most 120 km/h in a straight line. The files record January 2023 and early February, despite the source description saying January 2024.
 
@@ -124,9 +125,9 @@ Built as `01a218c5-c21c-79dc-be74-77670a88fc2d` on 2026-11-26. See [Build](#buil
 
 **Known at prediction time.** Retained inputs are start time, masked endpoints, original-point straight-line distance and the weather stamped 3 hours before the start hour, earlier than the start whether the weather clock is local or UTC. Endpoints stand in for requested locations; destination capture and weather publication timing are unverified, so departure-time availability is an assumption.
 
-**What the test data stands for.** Three four-day periods beginning January 21, 25 and 29 on the recorded 2023 calendar. Training contains trips starting at least one day before each period.
+**What the test data stands for.** Nine one-day periods, each running from 03:00 to 03:00, from January 23 to January 31 on the recorded 2023 calendar. Training contains trips starting at least one day before each period.
 
-**Our changes to the source.** Remove actual traveled distance, trip ID and duplicate date; exclude 21 trips without start times, 2,364 that end within 100 m of their start, 20 over 3 hours (not closed in the app) and 19 faster than 120 km/h in a straight line; replace random-row evaluation with chronological windows and lag the weather by 3 hours.
+**Our changes to the source.** Remove actual traveled distance, trip ID and duplicate date; exclude 21 trips without start times, 2,364 that end within 100 m of their start, 20 over 3 hours (not closed in the app) and 19 faster than 120 km/h in a straight line; replace random-row evaluation with daily chronological windows and lag the weather by 3 hours.
 
 > **Use case fit: approximate (a stand-in with a known gap).** No routing-engine route or ETA ships, so the estimate rests on geometry, time and weather alone. Recorded destination and straight-line distance stand in for the planned route endpoints. Their capture time and weather publication latency are undocumented, and the weather clock is only inferred from the data. The sample year conflicts with its description, and only a participant copy was accessible.
 
@@ -240,52 +241,67 @@ We start with Train.csv and Lusaka_weather.csv from the participant mirror pinne
 - Rows: drop the 21 missing start timestamps, which cannot be assigned honestly to chronological windows. The source already removed very short trips using an unspecified threshold; that selection cannot be undone.
 - We drop the 2,364 trips (2.1% of the 112,739 with a start; 1.3 to 2.9% on every day) whose straight-line distance from start to end is under 0.1 km (Lennart, 2026-11-04: "drop them, this is not a relevant prediction goal here imo"; USE-7, the 100 m radius of nyc_taxi_trip_duration_1m and pkdd_15_taxi_trip_time_prediction_ii_1m): nobody books a ride to their own pickup point, so these rows lack the destination the ETA acts on. The cut is on the recorded endpoint, which for these rows is not a booked destination, not on the target, and exact although the coordinates are masked, because the source computes `str_distance_km` from the original points. These trips are not short: median 22.1 minutes against 10.8 for the others, 93% over 5 minutes, median travelled distance 4.5 km (round trips), and they held 16% of the target's squared spread. 110,375 trips remained after this cut, with complete positive targets.
 - Features: drop trip_id and the duplicate day-only start column. Keep coordinates and straight-line kilometers numeric; no route-distance or speed feature is calculated. Durations are kept as published; the two cuts below drop rows, they change no value.
-- CC (2026-11-05, Lennart): drop the 20 trips over 3 hours as not closed in the app (CLEAN-11, then CLEAN-15; as pkdd_15_taxi_trip_time_prediction_ii_1m's meter left running, `MAX_TRAVEL_TIME_S`, and nyc_taxi_trip_duration_1m's 3 h cap). The longest lasted 788 minutes for 20.2 km driven and 1.1 km in a straight line (1.5 km/h), and two ran at 0.3 km/h for 240 and 304 minutes. The source does not say how a trip is closed, so the impossibility rests on these values. The 20 held 11.8% of the target's squared spread, and 8 were test rows: the 788-minute trip alone held 21% of a constant prediction's squared error in the window from 2023-01-25. The longest kept trip lasts 175 minutes.
+- CC (2026-11-05, Lennart): drop the 20 trips over 3 hours as not closed in the app (CLEAN-11, then CLEAN-15; as pkdd_15_taxi_trip_time_prediction_ii_1m's meter left running, `MAX_TRAVEL_TIME_S`, and nyc_taxi_trip_duration_1m's 3 h cap). The longest lasted 788 minutes for 20.2 km driven and 1.1 km in a straight line (1.5 km/h), and two ran at 0.3 km/h for 240 and 304 minutes. The source does not say how a trip is closed, so the impossibility rests on these values. The 20 held 11.8% of the target's squared spread, and 8 were test rows: the 788-minute trip alone held 21% of a constant prediction's squared error in the four-day window from 2023-01-25 (the windows are one day long since 2026-11-27). The longest kept trip lasts 175 minutes.
 - CC (2026-11-05, Lennart): drop the 19 trips faster than 120 km/h in a straight line from start to end (CLEAN-11, then CLEAN-15; as pkdd's GPS jumps, `MAX_STRAIGHT_LINE_KMH`). The source computes the straight line from the unmasked points, so the speed is exact and the duration or the endpoint is wrong: 10 exceed 150 km/h, the fastest 416 km/h (8.9 km in 1.3 minutes). sendy_logistics_challenge treats its fast legs by their late pickup mark, which shows in the inputs (the wait at the pickup): since 2026-11-05 it drops its legs of 60 s or less, which takes 723 of its 803 legs over 120 km/h, and the 80 longer ones stay; here neither these trips nor the unclosed ones leave a mark in the inputs. They held under 0.1% of the squared spread; 4 were test rows. The two cuts share no trip: 110,336 trips remain.
 - CC (2026-11-05, Lennart): a trip gets the exact hourly weather record stamped floor(trip_start) - 3 hours (LEAK-10, EV-2: a measurement on the data outranks the dictionary). The dictionary calls both clocks local, but the weather's own daily curve fits UTC stamps (Lusaka is UTC+2): mean temperature is flat at stamps 02 to 04, rises 1.09 °C at 05, about 50 minutes before the 05:50 sunrise, and peaks at 12 to 13, solar noon on a local clock but the usual 14 to 15 on a UTC one; the trip file also spans a calendar month in UTC (02:03 local on 1 January to 02:09 local on 1 February). With the 3-hour lag the row is that of the hour before the start hour on a UTC clock and of 3 hours before on a local one, so it precedes the start either way. The lag costs no measured skill: each weather column alone scores about 0, and hourly trip pace correlates with precipitation between -0.019 and 0.023 at every shift from -4 to +4 hours. It is not a verified publication delay. The 175 trips that start on 1 January before 03:00 have no weather row that early and keep missing weather; no future fill or date/year correction is used. The weather's row counter/date/time are join metadata, not predictors; precipitation type is categorical.
-- Metric: source RMSE on actual minutes, with identity target transform (MET-4). No logarithm is introduced, and the only rows cut on the target are the impossible ones above. The score still leans on a few rows (MET-2): the largest 1% of an untuned LightGBM's errors hold 43 to 53% of its squared error, and trips over 120 minutes hold 7.9%, 6.3% and 12.0% of the squared deviation of the windows from 2023-01-21, 2023-01-25 and 2023-01-29 (one fit per window, 3 windows); no single trip holds over 2% of a window's constant-prediction squared error.
+- Metric: source RMSE on actual minutes, with identity target transform (MET-4). No logarithm is introduced, and the only rows cut on the target are the impossible ones above. The score still leans on a few rows (MET-2): the largest 1% of an untuned LightGBM's errors hold 43 to 53% of its squared error, and trips over 120 minutes hold 7.9%, 6.3% and 12.0% of the squared deviation of the four-day windows from 2023-01-21, 2023-01-25 and 2023-01-29 (one fit per window, 3 windows); no single trip holds over 2% of a window's constant-prediction squared error. These figures were measured on the four-day windows used until 2026-11-27 and were not measured again on the one-day windows.
 - CC (2026-11-05, Lennart): the declared metric (RMSE on minutes, the source's) is checked and stays as declared.
-- Split: chronological four-day windows with a one-day training gap. Every kept trip lasts at most 3 hours (the longest 175 minutes), so the gap puts observed training trip ends before refit; reporting delay beyond trip completion is not known. The participant copy's train/test files interpolate throughout the same month; our evaluation instead tests later trips.
+- Split: nine chronological one-day windows (a daily refit, from 03:00 to 03:00 on 23 to 31 January) with a one-day training gap (Andrej, 2026-11-27: "Nine one-day windows (23 to 31 January, days from 03:00), gap 1 day."). Until then the dataset shipped three four-day windows, a cadence the source does not name and that left the count of windows at three against a target of nine. Every kept trip lasts at most 3 hours (the longest 175 minutes), so the gap puts observed training trip ends before refit; reporting delay beyond trip completion is not known. The participant copy's train/test files interpolate throughout the same month; our evaluation instead tests later trips.
 - Curator decision (2026-10-29, Myunghwan): "approximate version is fine." Accept the documented endpoint and earlier-hour weather stand-ins; capture/publication and reporting timing remain unverified rather than certified by acceptance.
 - Source/calendar decision (2026-10-29, Myunghwan): "if timestamps between trips and weather algined, it's ok. this is the source we have to live with." The supplied trip/weather calendars align in 2023, with an exact preceding-hour match for 110,352 of the kept rides and 23 out-of-coverage rides retaining missing weather (superseded 2026-11-05: with the 3-hour lag and the two cuts, 110,161 of the 110,336 rides have a weather row; the 175 without one start on 1 January before 03:00). Preserve the supplied dates and identified participant copy; organizer-original equality, actual timezone and the reason for the 2024 narrative remain unverified.
-- Scope: one released city/month, with masked locations and uncertain endpoint timing. The last test period has a partial final day because the file ends early February 1; this does not establish all-season, other-city or complete four-day deployment performance.
+- Scope: one released city/month, with masked locations and uncertain endpoint timing. The newest test window ends at the last recorded trip, 02:09 on 1 February, so it covers 23 hours of its day; the missing hour is the end of the file, not a censored label. This does not establish all-season, other-city or longer-horizon deployment performance, and each window is one day of 3,223 to 4,444 trips, so a single window's score is noisy.
 
 ## Splits
 
-Expanding-window temporal splits: 3 test window(s) of 4 days, starting at 2023-01-29, 2023-01-25, 2023-01-21, newest first; train is all earlier data up to a gap of 1 days. The test windows by `trip_start`, as listed: 2023-01-29 to 2023-02-01 (11,138 test, 94,897 train rows); 2023-01-25 to 2023-01-28 (16,055 test, 79,897 train rows); 2023-01-21 to 2023-01-24 (13,630 test, 65,876 train rows).
+Expanding-window temporal splits: 9 test window(s) of 1 day, starting at 2023-01-31 03:00:00, 2023-01-30 03:00:00, 2023-01-29 03:00:00, 2023-01-28 03:00:00, 2023-01-27 03:00:00, 2023-01-26 03:00:00, 2023-01-25 03:00:00, 2023-01-24 03:00:00, 2023-01-23 03:00:00, newest first; train is all earlier data up to a gap of 1 days. The test windows by `trip_start`, as listed: 2023-01-31 to 2023-02-01 (3,558 test, 103,313 train rows); 2023-01-30 to 2023-01-31 (3,465 test, 99,426 train rows); 2023-01-29 to 2023-01-30 (3,887 test, 95,144 train rows); 2023-01-28 to 2023-01-29 (4,282 test, 90,700 train rows); 2023-01-27 to 2023-01-28 (4,444 test, 87,074 train rows); 2023-01-26 to 2023-01-27 (3,626 test, 83,211 train rows); 2023-01-25 to 2023-01-26 (3,863 test, 79,954 train rows); 2023-01-24 to 2023-01-25 (3,257 test, 76,731 train rows); 2023-01-23 to 2023-01-24 (3,223 test, 73,465 train rows).
 
-Four-day refits are a benchmark design choice within the one-month extract, not an organizer
-cadence. Each training side uses all earlier trips starting at least one day before its test start; every
-kept trip lasts at most 3 hours (the longest 175 minutes), so training trips finish before each
-test-start/refit time. Subsequent
-label reporting delay and original cohort extraction/follow-up timing are undocumented. A fourth
-earlier four-day window would violate the half-data training floor after this gap, so the windows stay
-at 3 of the 9 splits an IID split of this size would get (SPLIT-33). The latest window ends
-February 2 but only has observations through early February 1. No performance was used to choose windows.
-The windows hold different weekday mixes (the one from January 25 has no Sunday); trips are shorter on all
-five Sundays (11.1 to 12.1 minutes on average, against 13.7 to 14.7 on other days), a weekly pattern, not
-drift.
+A model is refit every day, a cadence an operator can run; the source names none.
+The days run from 03:00 because the file ends at 02:09 on 1 February: a midnight boundary would leave the
+newest 70 trips outside every window, and the newest window must hold the newest rows. The newest window covers
+23 hours for the same reason; the missing hour is the end of the file, not a censored label. Each training
+side uses all earlier trips starting at least one day before its test start; every kept trip lasts at most 3
+hours (the longest 175 minutes), so training trips finish before each test-start/refit time. Subsequent label
+reporting delay and original cohort extraction/follow-up timing are undocumented. The test windows hold 3,223
+to 4,444 trips and the training sides 73,465 to 103,313 (a training share of 0.666 to 0.936, far above the
+half-data floor), so the check has no count warning. No performance was used to choose windows. Each weekday is
+tested at least once (Monday and Tuesday twice); trips are shorter on all five Sundays (11.1 to 12.1 minutes on
+average, against 13.7 to 14.7 on other days), a weekly pattern, not drift. Earlier figures of this dataset on
+three four-day windows (RMSE, tail shares) were measured on those windows and not repeated on these.
 Missing starts, trips ending within 100 m of their start, trips over 3 hours and trips faster than 120 km/h in
 a straight line are excluded; other rows, target units and dates are preserved.
 
-3 repeat(s) x 1 fold(s) with seed 4267; train 65,876 to 94,897 rows, test 11,138 to 16,055 rows. Prediction horizon: 4 days. Gap between train and test: 1 days.
+9 repeat(s) x 1 fold(s) with seed 4267; train 73,465 to 103,313 rows, test 3,223 to 4,444 rows. Prediction horizon: 1 days. Gap between train and test: 1 days.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
-| 0 | 0 | 94897 | 11138 | 2023-01-01 02:03:12 | 2023-01-27 23:59:31 | 2023-01-29 00:00:27 | 2023-02-01 02:09:45 |
-| 1 | 0 | 79897 | 16055 | 2023-01-01 02:03:12 | 2023-01-23 23:59:32 | 2023-01-25 00:00:35 | 2023-01-28 23:59:51 |
-| 2 | 0 | 65876 | 13630 | 2023-01-01 02:03:12 | 2023-01-19 23:59:26 | 2023-01-21 00:00:28 | 2023-01-24 23:58:31 |
+| 0 | 0 | 103313 | 3558 | 2023-01-01 02:03:12 | 2023-01-30 02:59:55 | 2023-01-31 03:00:21 | 2023-02-01 02:09:45 |
+| 1 | 0 | 99426 | 3465 | 2023-01-01 02:03:12 | 2023-01-29 02:57:10 | 2023-01-30 03:01:13 | 2023-01-31 02:59:32 |
+| 2 | 0 | 95144 | 3887 | 2023-01-01 02:03:12 | 2023-01-28 02:59:16 | 2023-01-29 03:00:33 | 2023-01-30 02:59:55 |
+| 3 | 0 | 90700 | 4282 | 2023-01-01 02:03:12 | 2023-01-27 02:56:09 | 2023-01-28 03:00:18 | 2023-01-29 02:57:10 |
+| 4 | 0 | 87074 | 4444 | 2023-01-01 02:03:12 | 2023-01-26 02:58:55 | 2023-01-27 03:01:28 | 2023-01-28 02:59:16 |
+| 5 | 0 | 83211 | 3626 | 2023-01-01 02:03:12 | 2023-01-25 02:54:11 | 2023-01-26 03:00:50 | 2023-01-27 02:56:09 |
+| 6 | 0 | 79954 | 3863 | 2023-01-01 02:03:12 | 2023-01-24 02:58:49 | 2023-01-25 03:11:57 | 2023-01-26 02:58:55 |
+| 7 | 0 | 76731 | 3257 | 2023-01-01 02:03:12 | 2023-01-23 02:59:42 | 2023-01-24 03:04:00 | 2023-01-25 02:54:11 |
+| 8 | 0 | 73465 | 3223 | 2023-01-01 02:03:12 | 2023-01-22 02:58:36 | 2023-01-23 03:01:36 | 2023-01-24 02:58:49 |
 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows 2024_lusaka_mobility_prediction_hackathon`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows 2024_lusaka_mobility_prediction_hackathon`.
 
 | window | period | weekdays | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|---|
-| 0 | Jan 2023 - Feb 2023 | Mon, Tue, Wed, Sun | 11138 | 0.86 | mean 13.4, median 10.4, p10 4.52, p90 25.3 | mean 13.84, median 10.82, p10 4.63, p90 25.82 | 0.825 | prev_hour_precipitation_mm (0.83), precipitation_type (0.78), temperature_C (0.… | 0 |
-| 1 | Jan 2023 | Wed, Thu, Fri, Sat | 16055 | 0.724 | mean 14.35, median 11.12, p10 4.65, p90 27.27 | mean 13.74, median 10.76, p10 4.65, p90 25.75 | 0.249 | prev_hour_precipitation_mm (0.25), temperature_C (0.16), precipitation_type (0.… | 0 |
-| 2 | Jan 2023 | Mon, Tue, Sat, Sun | 13630 | 0.597 | mean 13.13, median 10.32, p10 4.52, p90 24.28 | mean 13.81, median 10.75, p10 4.67, p90 25.87 | 0.878 | temperature_C (0.88), prev_hour_precipitation_mm (0.32), precipitation_type (0.… | 0 |
+| 0 | Jan 2023 - Feb 2023 | Tue, Wed | 3558 | 0.936 | mean 14.25, median 11.12, p10 4.83, p90 27.07 | mean 13.83, median 10.78, p10 4.65, p90 25.9 | 1.446 | temperature_C (1.45), prev_hour_precipitation_mm (1.02), precipitation_type (0.… | 0 |
+| 1 | Jan 2023 | Mon, Tue | 3465 | 0.901 | mean 15.11, median 11.48, p10 4.8, p90 29.33 | mean 13.79, median 10.87, p10 4.63, p90 26.07 | 2.604 | prev_hour_precipitation_mm (2.60), temperature_C (1.34), precipitation_type (1.… | 0 |
+| 2 | Jan 2023 | Mon, Sun | 3887 | 0.862 | mean 11.22, median 9.2, p10 4.22, p90 20.08 | mean 13.71, median 10.8, p10 4.6, p90 25.73 | 4.446 | prev_hour_precipitation_mm (4.45), precipitation_type (1.68), temperature_C (1.… | 0 |
+| 3 | Jan 2023 | Sat, Sun | 4282 | 0.822 | mean 14.09, median 10.81, p10 4.47, p90 27.2 | mean 13.73, median 10.85, p10 4.63, p90 25.68 | 1.975 | temperature_C (1.98), prev_hour_precipitation_mm (1.67), origin_lat (0.02) | 0 |
+| 4 | Jan 2023 | Fri, Sat | 4444 | 0.789 | mean 14.33, median 11.35, p10 4.73, p90 26.38 | mean 13.72, median 10.65, p10 4.57, p90 25.92 | 3.187 | temperature_C (3.19), prev_hour_precipitation_mm (1.70), precipitation_type (0.… | 0 |
+| 5 | Jan 2023 | Thu, Fri | 3626 | 0.754 | mean 14.48, median 10.98, p10 4.83, p90 27.7 | mean 13.7, median 10.74, p10 4.55, p90 25.78 | 4.093 | prev_hour_precipitation_mm (4.09), temperature_C (1.55), precipitation_type (0.… | 0 |
+| 6 | Jan 2023 | Wed, Thu | 3863 | 0.725 | mean 14.44, median 11.27, p10 4.55, p90 27.53 | mean 13.7, median 10.78, p10 4.68, p90 25.73 | 2.544 | temperature_C (2.54), prev_hour_precipitation_mm (0.99), precipitation_type (0.… | 0 |
+| 7 | Jan 2023 | Tue, Wed | 3257 | 0.695 | mean 14.07, median 10.98, p10 4.792, p90 27.19 | mean 13.71, median 10.73, p10 4.65, p90 25.87 | 1.17 | temperature_C (1.17), prev_hour_precipitation_mm (0.64), destination_lat (0.02) | 0 |
+| 8 | Jan 2023 | Mon, Tue | 3223 | 0.666 | mean 14.55, median 11.17, p10 5, p90 26.67 | mean 13.58, median 10.68, p10 4.65, p90 25.25 | 2.186 | prev_hour_precipitation_mm (2.19), temperature_C (1.71), precipitation_type (0.… | 0 |
 
 ## Decisions
 
@@ -315,12 +331,9 @@ Dates are preserved despite the description's 2024 claim. The weather row is sta
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 1 info (29 checks run, plus the dataset's own checks).
 
-
-Accepted on purpose:
-
-- `splits_dimensions_off_protocol`: Three windows against the nine an IID split of 110,336 trips would get (SPLIT-33): with four-day windows and the one-day gap, a fourth window would train on less than half the trips of the one-month extract. The splits comment names the target, the count reached and what stops more (SPLIT-15; Lennart, 2026-11-26).
+- **info** `splits_feature_rare_rate_shift`: 1 feature(s) mostly one value whose other values become much rarer or more common in a test window: `precipitation_type` (r1f0 8.73% of the train rows other than Rain, 51.46% of the test rows). (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)
 
 ## Data checks
 
@@ -375,10 +388,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a218c5-c21c-79dc-be74-77670a88fc2d |
-| checksum | v2:c9c25c8a5b0401741256a26165a553f10f04711f9e0cf4ac5a73ad062cab105d |
-| built_at | 2026-11-26T16:52:25+00:00 |
-| path | 2024_lusaka_mobility_prediction_hackathon/01a218c5-c21c-79dc-be74-77670a88fc2d |
+| uuid | 01a2727d-93da-748b-b46b-b21595e5d368 |
+| checksum | v2:4f08b364284c02431bbbec34ef46208f022ccad737df35417323bf324d20c3e8 |
+| built_at | 2026-12-14T02:59:24+00:00 |
+| path | 2024_lusaka_mobility_prediction_hackathon/01a2727d-93da-748b-b46b-b21595e5d368 |
 | data_foundry_version | 0.0.5 |
-| git_sha | 0d939f6d218cce0b083c3474f78e93095b5804d0-dirty |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

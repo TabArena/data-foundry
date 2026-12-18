@@ -4,12 +4,12 @@ unique_name: infrared_thermography_temperature
 container_format: 2
 checksum: v2:b798fa5e7514253ad80eb3c48e9af79c8f3f8feff428a24697a684316d1ca73a
 build:
-  uuid: 01a21800-2a6b-7b89-8196-2750cd149cff
+  uuid: 01a27281-b402-73cf-8bc7-787fd24306a2
   checksum: v2:b798fa5e7514253ad80eb3c48e9af79c8f3f8feff428a24697a684316d1ca73a
-  built_at: '2026-11-26T13:16:35+00:00'
-  path: infrared_thermography_temperature/01a21800-2a6b-7b89-8196-2750cd149cff
+  built_at: '2026-12-14T03:03:53+00:00'
+  path: infrared_thermography_temperature/01a27281-b402-73cf-8bc7-787fd24306a2
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -94,7 +94,7 @@ decisions:
 
 Regression of `aveOralM`, scored with `rmse` on temporal splits by `VisitDate`. 1,001 rows and 35 features. Source: Other (2023).
 
-Built as `01a21800-2a6b-7b89-8196-2750cd149cff` on 2026-11-26. See [Build](#build).
+Built as `01a27281-b402-73cf-8bc7-787fd24306a2` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -254,6 +254,8 @@ Target: the 30 splits an IID split of 1,001 subjects would get; three two-month 
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 527 to 893 rows, test 75 to 291 rows. Prediction horizon: 2 months. The time column `VisitDate` dates the label, which arrives after the prediction point: it orders and splits the rows, so every training label was known at its window's start, and is no model input (`feature_columns(container)` leaves it out).
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 893 | 108 | 2016-11-17 00:00:00 | 2018-03-14 00:00:00 | 2018-03-15 00:00:00 | 2018-05-14 00:00:00 |
@@ -263,7 +265,7 @@ Target: the 30 splits an IID split of 1,001 subjects would get; three two-month 
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows infrared_thermography_temperature`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows infrared_thermography_temperature`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
@@ -333,7 +335,7 @@ The images of rounds 1-3 and the oral readings agree, while the date, the time, 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 Accepted on purpose:
@@ -471,10 +473,10 @@ Accepted on purpose:
 
 | field | value |
 |---|---|
-| uuid | 01a21800-2a6b-7b89-8196-2750cd149cff |
+| uuid | 01a27281-b402-73cf-8bc7-787fd24306a2 |
 | checksum | v2:b798fa5e7514253ad80eb3c48e9af79c8f3f8feff428a24697a684316d1ca73a |
-| built_at | 2026-11-26T13:16:35+00:00 |
-| path | infrared_thermography_temperature/01a21800-2a6b-7b89-8196-2750cd149cff |
+| built_at | 2026-12-14T03:03:53+00:00 |
+| path | infrared_thermography_temperature/01a27281-b402-73cf-8bc7-787fd24306a2 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

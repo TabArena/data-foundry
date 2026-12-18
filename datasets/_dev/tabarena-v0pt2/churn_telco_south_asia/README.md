@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: churn_telco_south_asia
 container_format: 2
-checksum: v2:e6d5c16a38e9df7e45756ad7e7a19f79490b6aa5f9ce3f8cec90441a03b5d0f8
+checksum: v2:7542bbc79a693ce8986051959cff5dd28fd3a4f4fa7a9acd391dcdaac7b8cc40
 build:
-  uuid: 01a21800-bff2-7c3d-b54a-4a52844d80a1
-  checksum: v2:e6d5c16a38e9df7e45756ad7e7a19f79490b6aa5f9ce3f8cec90441a03b5d0f8
-  built_at: '2026-11-26T13:17:12+00:00'
-  path: churn_telco_south_asia/01a21800-bff2-7c3d-b54a-4a52844d80a1
+  uuid: 01a2727d-e0f0-7819-9a5e-dc185226b4b8
+  checksum: v2:7542bbc79a693ce8986051959cff5dd28fd3a4f4fa7a9acd391dcdaac7b8cc40
+  built_at: '2026-12-14T02:59:42+00:00'
+  path: churn_telco_south_asia/01a2727d-e0f0-7819-9a5e-dc185226b4b8
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -70,7 +70,7 @@ decisions:
 
 Binary classification of `churn_status`, scored with `roc_auc` on IID splits. 2,000 rows and 13 features. Source: Kaggle (2017).
 
-Built as `01a21800-bff2-7c3d-b54a-4a52844d80a1` on 2026-11-26. See [Build](#build).
+Built as `01a2727d-e0f0-7819-9a5e-dc185226b4b8` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -193,7 +193,7 @@ The first 5 of 2,000 rows of the final frame (random rows: the frame is shuffled
 We start with South Asian Wireless Telecom Operator (SATO 2015).csv (2,000 rows, 14 columns) from the Kaggle dataset mahreen/sato2015 (CC0-1.0), the data of Ahmed et al. (IntelliSys 2017). OpenML 44227 is the same file.
 
 - Prediction point: after two months of usage (August and September 2015), the operator scores each subscriber for the risk of churning, to target retention offers.
-- Potential leak, kept on purpose (Lennart, 2026-10-15): this task may be problematic. When the churn was observed is not documented; neither paper says (IntelliSys 2017, Sec. III; Neural Computing and Applications 2020, Sec. 3.1). If the churners left inside August-September, the two months' totals end at the outcome and a model detects leaving instead of predicting it, the reason iranian_churn was retired. We keep it for now and read the churn as after the window: the near-inactive subscribers are almost all churners, but a random forest reaches ROC AUC 0.805 on those with more than 5 calls (0.815 on all). Revisit if the authors or the operator date the churn.
+- Potential leak, kept on purpose (Lennart, 2026-10-15): this task may be problematic. When the churn was observed is not documented; neither paper says (IntelliSys 2017, Sec. III; Neural Computing and Applications 2020, Sec. 3.1). If the churners left inside August-September, the two months' totals end at the outcome and a model detects leaving instead of predicting it, the reason iranian_churn was retired. We keep it for now and read the churn as after the window: four in five of the near-inactive subscribers (124 of 157 with 5 calls or fewer) are churners, but a random forest reaches ROC AUC 0.805 on those with more than 5 calls (0.815 on all). Revisit if the authors or the operator date the churn.
 - Cohort: 1,000 churners and 1,000 active subscribers by design, so the 50% base rate is artificial; ROC AUC, the metric here, does not depend on it.
 - IID split: each row is a different subscriber over the same two months; the file holds no time index or id, and no two rows share a feature vector.
 - The split is forced (ForcedIIDFromTemporal, SPLIT-8): the operator would train on subscribers of an earlier window, whose churn is known, and score the next, but the release holds one window of two usage months. A dated earlier window would test whether a model still ranks churners after usage and the network mix shift (the September move to ufone below); the cost cannot be measured here. Recover further windows if the authors release them.
@@ -203,7 +203,7 @@ We start with South Asian Wireless Telecom Operator (SATO 2015).csv (2,000 rows,
 - Anomaly: network_age (days on the network) is negative for 5 churners (-8 to -2, consecutive raw rows); impossible, so missing.
 - Anomaly: the raw file joins extracts, each sorted by network_age; six short runs hold churners only (54 rows). Each run of 60 rows or more scores ROC AUC 0.757 to 0.888 when held out, so the split stays IID.
 - Anomaly: aug_fav_a is "0" for 59 subscribers, an undocumented code (September has none). All 59 have off-net revenue and at least 8 calls, so it is not "no call to another network" but an unknown network: missing.
-- Note: the September favourite network moves towards ufone, among active subscribers more (decision table). The share rises with calls in both classes (lowest to highest fifth: 0.40 to 0.93 active, 0.18 to 0.80 churned), so it follows activity, not a recording that differs by class.
+- Note: the September favourite network moves towards ufone, among active subscribers more (decision table). The share rises with calls in both classes (lowest to highest fifth: 0.40 to 0.93 active, 0.18 to 0.80 churned), but at equal calls churners name ufone 0.13 to 0.26 less often in September, while in August the two classes match. That fits churners using less before leaving and also some leaving inside September; no column dates the churn, so the file cannot tell the two apart, and the September columns stay (dropping `sep_fav_a` and `sep_user_type` costs 0.002 ROC AUC, random forest, and the usage totals carry the same exposure).
 - Note: churn_telco_south_asia_duplicate (DSN Telecoms Churn 2018) is this file with renamed networks.
 - Year: 2017, the first publication; the data were collected in 2015.
 - Left unordered (2026-10-31, CLEAN-14, the curator's call): `aug_user_type` and `sep_user_type` are a 2G or 3G
@@ -216,6 +216,8 @@ We start with South Asian Wireless Telecom Operator (SATO 2015).csv (2,000 rows,
 Repeated 3-fold cross-validation over the rows, stratified on `churn_status`: 10 repeat(s) x 3 folds, 30 splits, the repeats set by the 2,000 rows (SPLIT-33).
 
 10 repeat(s) x 3 fold(s) with seed 4267; train 1,333 to 1,334 rows, test 666 to 667 rows.
+
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
 
 <details>
 <summary>Show all 30 splits</summary>
@@ -259,7 +261,7 @@ Repeated 3-fold cross-validation over the rows, stratified on `churn_status`: 10
 
 ### 1. Favourite networks kept, although September shifts towards ufone
 
-Both classes move towards ufone from August to September, the active subscribers more. The share rises with the number of calls in both classes, and at equal calls both keep their August network equally often, so the shift follows activity, not a recording that differs by class.
+Both classes move towards ufone from August to September, the active subscribers more. The share rises with the number of calls in both classes, but at equal calls churners name ufone 0.13 to 0.26 less often in September (August shows no such gap), while both keep their August network equally often. The gap fits churners using less before leaving and also some leaving inside September; no column dates the churn, so the file cannot tell the two apart and the columns stay.
 
 | index | August favourite, Active | September favourite, Active | August favourite, Churned | September favourite, Churned |
 |---|---|---|---|---|
@@ -273,7 +275,7 @@ Both classes move towards ufone from August to September, the active subscribers
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 0 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 0 info (29 checks run, plus the dataset's own checks).
 
 
 ## Data checks
@@ -357,10 +359,10 @@ Both classes move towards ufone from August to September, the active subscribers
 
 | field | value |
 |---|---|
-| uuid | 01a21800-bff2-7c3d-b54a-4a52844d80a1 |
-| checksum | v2:e6d5c16a38e9df7e45756ad7e7a19f79490b6aa5f9ce3f8cec90441a03b5d0f8 |
-| built_at | 2026-11-26T13:17:12+00:00 |
-| path | churn_telco_south_asia/01a21800-bff2-7c3d-b54a-4a52844d80a1 |
+| uuid | 01a2727d-e0f0-7819-9a5e-dc185226b4b8 |
+| checksum | v2:7542bbc79a693ce8986051959cff5dd28fd3a4f4fa7a9acd391dcdaac7b8cc40 |
+| built_at | 2026-12-14T02:59:42+00:00 |
+| path | churn_telco_south_asia/01a2727d-e0f0-7819-9a5e-dc185226b4b8 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |

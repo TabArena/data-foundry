@@ -2,14 +2,14 @@
 report_format: data-foundry-report-v2
 unique_name: mortgage
 container_format: 2
-checksum: v2:079ec309191ef1c5bab9cd45cf54afe7da8d07b1abacfe4f9a1b973c88889f40
+checksum: v2:42cc151c4f62e34bc37e71aaa0be5f933f8f2132d466a58f353af1703b85b2dc
 build:
-  uuid: 01a217ff-af52-78b5-aed6-5bd778747d58
-  checksum: v2:079ec309191ef1c5bab9cd45cf54afe7da8d07b1abacfe4f9a1b973c88889f40
-  built_at: '2026-11-26T13:16:20+00:00'
-  path: mortgage/01a217ff-af52-78b5-aed6-5bd778747d58
+  uuid: 01a27284-090e-72c4-8d4f-c9c0772f42e3
+  checksum: v2:42cc151c4f62e34bc37e71aaa0be5f933f8f2132d466a58f353af1703b85b2dc
+  built_at: '2026-12-14T03:06:35+00:00'
+  path: mortgage/01a27284-090e-72c4-8d4f-c9c0772f42e3
   data_foundry_version: 0.0.5
-  git_sha: e3ddd55462cc45eed6aa71c38abd183086888b36
+  git_sha: 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8
   libraries:
     python: 3.12.3
     pandas: 2.3.3
@@ -122,7 +122,7 @@ decisions:
 
 Multiclass classification of `status`, scored with `log_loss` on temporal splits by `time` (one step is a quarter). 621,653 rows and 21 features. Source: Other (2016).
 
-Built as `01a217ff-af52-78b5-aed6-5bd778747d58` on 2026-11-26. See [Build](#build).
+Built as `01a27284-090e-72c4-8d4f-c9c0772f42e3` on 2026-12-14. See [Build](#build).
 
 ## In brief
 
@@ -138,7 +138,7 @@ Built as `01a217ff-af52-78b5-aed6-5bd778747d58` on 2026-11-26. See [Build](#buil
 
 **What the test data stands for.** Each test window is one quarter, in the three periods the book went through: 2015 Q1 in the calm years (the newest), 2012 Q2 in the recovery and 2009 Q3 in the crisis, each trained on every earlier quarter; a test loan's earlier quarters are in training, as for a lender scoring the loans it holds.
 
-**Our changes to the source.** We use each loan's state at its previous observation (and its balance at the one before) and the economic figures as published by the quarter's start, since the own-quarter values partly record the event or come out later. We add the balance ratio and the market mortgage rate (FRED), and drop the last row of loans that leave early without a recorded event.
+**Our changes to the source.** We use each loan's state at its previous observation (and its balance at the one before) and the economic figures as published by the quarter's start, since the own-quarter values partly record the event or come out later. Origination fields keep the loan's first value. We add the balance ratio and the market mortgage rate (FRED), and drop the last row of loans that leave early without a recorded event.
 
 > **Use case fit: direct (the rows, features and split mirror the use case).** Everything the model sees is known when the quarter starts, or when the loan joins the book during it (the GDP figures may carry later revisions; vintage unknown), the outcome falls within the quarter, and later quarters are tested, as in the book's backtest.
 
@@ -286,11 +286,12 @@ We start with mortgage.csv from the data page of the book Credit Risk Analytics 
 - Ids 35310 and 3020 equal ids 35309 and 3018 in every column over 15 and 8 quarters: we drop them (23 rows, periods 24 to 41; one would fall in the test window of period 38). Kept: 12 rows from 6 pairs of ids that match in one quarter only, separate loans on the same terms (2 pairs differ in the status).
 - The three real-estate flags (at most one set per row) become one category `real_estate_type`, `other` where none is set.
 - Note: `time`, `orig_time`, `first_time` and `mat_time` stay period numbers; the periods are quarters from 2000 Q2 to 2015 Q1.
-- Kept as recorded: origination fields that change within a loan (`Interest_Rate_orig_time` in 3,540 loans, where the new value equals the row's own-quarter rate on 2,703 rows; `mat_time` in 814 loans). Freezing them, with the credit score and LTV at origination, at the previous observation changes LightGBM's log loss by -0.0001 to -0.0002 (periods 58 to 60), so they stay.
+- Origination fields held at the loan's first recorded value (Andrej, 2026-11-27): the source rewrites `Interest_Rate_orig_time`, `mat_time`, `FICO_orig_time`, `LTV_orig_time` and the property type inside a loan, and on 3,108 of the 3,269 changed rates the new value is the row's own-quarter rate, the value the lagged columns leave out. Each row now takes the loan's first recorded (non-missing) value of the four numeric fields and the loan's first property type, so the rate's missing flag no longer moves within a loan (it moved in 1,397 loans, and payoff was 7.95% on those flip rows against 2.52% on the loan's other rows). Before the change, 33,457 of the 621,653 rows (3,084 loans; 3,450 of the 33,356 test rows) held a value of one of these five fields that differs from the loan's first recorded one: 24,190 rows for the interest rate (2,313 loans), 8,988 for `mat_time` (807), 4,248 for the credit score (366), 297 for the LTV (18) and 766 for the property type (54 loans). Loans whose rate is missing on every row stay missing. The LightGBM figures of these notes were measured before this change.
 - Impossible balances become missing (CLEAN-11; Lennart, 2026-10-22): 38 rows whose source `LTV_time` is above 300% (up to 803.5%) carry a balance far above the loan's original balance (570,000 on an original 60,495). We mask the balance before it is lagged, so the 37 `LTV_time_lag_1` values above 300% and the lag-2 balances and ratios built from those balances are missing; the highest LTV left is 261.4%.
 - Note: unlike the book's retired HMEQ data (homeq_default_prediction), the loans show no generation artefacts (label-free nearest-neighbour distance: ROC AUC 0.52 for default, HMEQ 0.92).
 - Split: temporal, one quarter per window, like the book's out-of-time backtest: periods 60, 49 and 38, the calm years, the recovery and the crisis (CC 2026-11-11; splits comment). Train and test are a closed book that ages, with a pool of 1,728 seasoned loans added at period 52, so a test window stands for a run-off book, not a lender's book with new loans.
 - Note (measured on periods 60, 59 and 58, the test windows until 2026-11-11): the task probes flag `drift_baseline` and `one_feature` (the single feature is `time`): 74-83% of LightGBM's gain over the all-history class shares is the quarter's overall event rate. The task stays: estimating the quarter's level is part of a PD model's job, and log loss is a proper score that rewards getting it right. With the balance ratio the level is 61-75% of the gain. LightGBM trained on the full train side also beats the previous quarter's class shares in each window (log loss 0.1180, 0.1274, 0.1293 against 0.1251, 0.1385, 0.1394 in periods 60, 59, 58).
+- Potential leak, kept on purpose (an evaluation channel, LEAK-9; the later-rows probe, 2026-11-30): a loan's rows end at its default or payoff, so a test loan's later quarters in the shipped frame say it was still active. In the windows of periods 49 and 38, 95.9% and 93.0% of the test rows have a later row of their loan (the loan rebuilds from its origination fields; no id is needed), and the number of later rows ranks the outcome at ROC AUC 0.999 and 0.993 (the number of earlier rows: 0.61); a per-loan count of later rows cut log loss from 0.179 and 0.276 to 0.025 and 0.032 (review issue 17). The newest window, period 60, has no later rows. A model fit on a split's two sides and given each test row alone cannot read it, so the score is honest. Protocol: each test row is predicted from the training rows and its own features only; no feature or model step may read rows outside the split's two sides, such as a per-loan row count built over the whole frame.
 
 ## Splits
 
@@ -316,6 +317,8 @@ every training label is known at the cutoff and there is no gap.
 
 3 repeat(s) x 1 fold(s) with seed 4267; train 376,900 to 613,649 rows, test 8,004 to 15,921 rows. Prediction horizon: 1 steps.
 
+A score counts only from a model fitted on each split's training rows: every row ships with its label, so a model fitted once on all rows has seen the test rows it is scored on.
+
 | repeat | fold | n_train | n_test | train_start | train_end | test_start | test_end |
 |---|---|---|---|---|---|---|---|
 | 0 | 0 | 613649 | 8004 | 1 | 59 | 60 | 60 |
@@ -325,13 +328,13 @@ every training label is known at the cutoff and there is no gap.
 
 ### The test windows
 
-Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows mortgage`.
+Each test window against its train side, by statistics of the data, never of a model: the target, and the population stability index (PSI) of each feature, its largest value and the features that drift most (below 0.1 little shift, above 0.25 a large one), the numeric features nine tenths one value, whose drift a PSI cannot measure (when there are any), and the share of test rows with a category the train side never shows. Up to 20,000 rows per side. The candidates the windows were chosen from: `.venv/bin/python -m data_foundry.curation.cli dataset windows mortgage`.
 
 | window | period | n_test | train_share | target_test | target_train | psi_max | top_drift | unseen_categories |
 |---|---|---|---|---|---|---|---|---|
-| 0 | 60 - 60 (quarters) | 8004 | 0.987 | active 97.6%, default 0.5%, payoff 1.8% | active 93.1%, default 2.4%, payoff 4.4% | 8.866 | uer_time_lag_1 (8.87), gdp_time_lag_2 (8.52), market_rate_30y_lag_1 (8.48) | 0 |
-| 1 | 49 - 49 (quarters) | 9431 | 0.826 | active 96.1%, default 2.1%, payoff 1.9% | active 92.5%, default 2.7%, payoff 4.8% | 8.798 | uer_time_lag_1 (8.80), hpi_time_lag_2 (8.79), market_rate_30y_lag_1 (8.59) | 0 |
-| 2 | 38 - 38 (quarters) | 15921 | 0.606 | active 93.2%, default 4.4%, payoff 2.4% | active 91.8%, default 2.5%, payoff 5.6% | 8.782 | uer_time_lag_1 (8.78), market_rate_30y_lag_1 (8.51), hpi_time_lag_2 (8.48) | 0 |
+| 0 | 60 - 60 (quarters) | 8004 | 0.987 | active 97.6%, default 0.5%, payoff 1.8% | active 93.4%, default 2.4%, payoff 4.2% | 8.866 | uer_time_lag_1 (8.87), gdp_time_lag_2 (8.52), market_rate_30y_lag_1 (8.48) | 0 |
+| 1 | 49 - 49 (quarters) | 9431 | 0.826 | active 96.1%, default 2.1%, payoff 1.9% | active 92.4%, default 2.6%, payoff 5.0% | 8.798 | uer_time_lag_1 (8.80), hpi_time_lag_2 (8.79), market_rate_30y_lag_1 (8.59) | 0 |
+| 2 | 38 - 38 (quarters) | 15921 | 0.606 | active 93.2%, default 4.4%, payoff 2.4% | active 91.6%, default 2.4%, payoff 6.0% | 8.782 | uer_time_lag_1 (8.78), market_rate_30y_lag_1 (8.51), hpi_time_lag_2 (8.48) | 0 |
 
 ## Decisions
 
@@ -370,7 +373,7 @@ The source's macro columns hold the quarter's own values (the house price index 
 
 ## Bundle checks
 
-0 error(s), 0 warning(s), 2 info (28 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 2 info (29 checks run, plus the dataset's own checks).
 
 - **info** `dataset_duplicate_rows`: 2 exact duplicate row(s) (0.0% of the data). (hint: Duplicates spread across train and test inflate scores — deduplicate unless the repetition is meaningful.)
 - **info** `dataset_conflicting_duplicate_rows`: 4 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
@@ -388,9 +391,9 @@ The source's macro columns hold the quarter's own values (the house price index 
 | investor_orig_time | category | 0 | 0 | 2 | 0, 1 |
 | status | category | 0 | 0 | 3 | active, payoff, default |
 | balance_time_lag_2 | float64 | 96267 | 15.49 | 414067 | 650000.0, 400000.0, 1000000.0, 200000.0, 500000.0, 520000.0, 300000.0, 280000.0… |
-| balance_ratio_lag_1_to_2 | float64 | 96268 | 15.49 | 412578 | 1.0, 0.9998, 0.9998, 0.8889, 1.0, 0.9997, 1.0, 0.9998, 0.9994, 0.9997 |
-| Interest_Rate_orig_time | float64 | 89929 | 14.47 | 1824 | 6.5, 5.875, 6.25, 6.0, 6.75, 5.75, 6.875, 6.375, 5.5, 6.625 |
-| LTV_time_lag_1 | float64 | 50522 | 8.13 | 523323 | 80.0, 81.4029, 81.9775, 78.4515, 83.6328, 82.4109, 81.8475, 80.4229, 77.5044, 8… |
+| balance_ratio_lag_1_to_2 | float64 | 96268 | 15.49 | 412578 | 1.0, 0.9998, 0.9997, 1.0, 1.0, 0.8889, 0.9998, 0.8, 0.875, 0.995 |
+| Interest_Rate_orig_time | float64 | 80749 | 12.99 | 1599 | 6.5, 5.875, 6.25, 6.75, 5.75, 6.0, 6.875, 6.375, 5.5, 6.625 |
+| LTV_time_lag_1 | float64 | 50522 | 8.13 | 523323 | 80.0, 81.4029, 81.9775, 78.4515, 83.6328, 82.4109, 80.4229, 81.8475, 77.5044, 8… |
 | balance_time_lag_1 | float64 | 50048 | 8.05 | 448330 | 650000.0, 400000.0, 200000.0, 1000000.0, 500000.0, 520000.0, 300000.0, 280000.0… |
 | interest_rate_time_lag_1 | float64 | 50073 | 8.05 | 5307 | 6.5, 6.25, 5.875, 6.0, 6.75, 5.75, 6.875, 6.375, 5.5, 7.5 |
 | rate_minus_market_rate_lag_1 | float64 | 50073 | 8.05 | 35508 | 0.6277, -0.9223, 0.2754, -2.2277, -0.0515, -2.1354, -1.9636, -2.3646, 0.6586, 0… |
@@ -399,13 +402,13 @@ The source's macro columns hold the quarter's own values (the house price index 
 | gdp_time_lag_2 | float64 | 812 | 0.13 | 58 | 1.2292, 1.693, 2.3617, 2.2742, 2.1514, 1.8507, 2.8991, 1.1042, 3.1212, 0.8369 |
 | uer_time_lag_1 | float64 | 283 | 0.05 | 36 | 4.7, 5.0, 7.8, 9.0, 4.5, 4.6, 4.4, 9.4, 5.8, 6.5 |
 | balance_orig_time | float64 | 270 | 0.04 | 10688 | 400000.0, 500000.0, 650000.0, 200000.0, 100000.0, 300000.0, 180000.0, 160000.0,… |
-| LTV_orig_time | float64 | 0 | 0 | 552 | 80.0, 90.0, 75.0, 95.0, 100.0, 70.0, 85.0, 65.0, 79.9, 60.0 |
+| LTV_orig_time | float64 | 0 | 0 | 551 | 80.0, 90.0, 75.0, 95.0, 100.0, 70.0, 85.0, 65.0, 79.9, 60.0 |
 | market_rate_30y_lag_1 | float64 | 0 | 0 | 60 | 6.3585, 6.5515, 6.2146, 6.2246, 6.2438, 5.8723, 6.56, 6.0869, 6.6023, 6.3223 |
 | time | int64 | 0 | 0 | 60 | 30, 31, 29, 32, 28, 33, 27, 34, 26, 35 |
 | orig_time | int64 | 0 | 0 | 98 | 25, 26, 27, 22, 24, 23, 21, 18, 19, 20 |
 | first_time | int64 | 0 | 0 | 50 | 25, 28, 24, 30, 27, 29, 22, 20, 23, 26 |
-| mat_time | int64 | 0 | 0 | 201 | 142, 145, 141, 146, 143, 147, 148, 144, 140, 139 |
-| FICO_orig_time | int64 | 0 | 0 | 397 | 660, 662, 672, 687, 683, 682, 661, 684, 704, 701 |
+| mat_time | int64 | 0 | 0 | 178 | 142, 145, 146, 141, 143, 147, 148, 144, 140, 139 |
+| FICO_orig_time | int64 | 0 | 0 | 394 | 660, 662, 672, 687, 683, 682, 701, 661, 668, 704 |
 
 </details>
 
@@ -427,17 +430,17 @@ The source's macro columns hold the quarter's own values (the house price index 
 | time | 621653 | 35.7897 | 11.5758 | 1 | 60 |
 | orig_time | 621653 | 20.5785 | 7.59638 | -40 | 60 |
 | first_time | 621653 | 24.6064 | 6.73352 | 1 | 60 |
-| mat_time | 621653 | 137.234 | 19.4827 | 20 | 229 |
+| mat_time | 621653 | 136.972 | 19.1336 | 20 | 229 |
 | balance_time_lag_1 | 571605 | 246699 | 215115 | 0 | 8.70186e+06 |
-| LTV_time_lag_1 | 571131 | 82.8013 | 23.9461 | 0 | 261.436 |
+| LTV_time_lag_1 | 571131 | 82.7949 | 23.9459 | 0 | 261.436 |
 | interest_rate_time_lag_1 | 571580 | 6.67273 | 2.04725 | 0.25 | 19.75 |
 | hpi_time_lag_2 | 620841 | 186.081 | 28.4038 | 107.83 | 226.29 |
 | gdp_time_lag_2 | 620841 | 1.55878 | 1.92943 | -4.14671 | 5.13246 |
 | uer_time_lag_1 | 621370 | 6.44502 | 1.90925 | 3.8 | 10 |
 | balance_orig_time | 621383 | 256479 | 219744 | 4791.5 | 8e+06 |
-| FICO_orig_time | 621653 | 673.611 | 71.7204 | 400 | 840 |
-| LTV_orig_time | 621653 | 78.976 | 10.1249 | 50.1 | 218.5 |
-| Interest_Rate_orig_time | 531724 | 6.60354 | 2.0149 | 0.95 | 19.75 |
+| FICO_orig_time | 621653 | 673.638 | 71.6468 | 400 | 834 |
+| LTV_orig_time | 621653 | 78.9687 | 10.1178 | 50.1 | 218.5 |
+| Interest_Rate_orig_time | 540904 | 6.67884 | 1.9908 | 0.95 | 19.75 |
 | hpi_orig_time | 605378 | 198.025 | 33.9399 | 75.71 | 226.29 |
 | balance_time_lag_2 | 525386 | 247234 | 216062 | 0 | 8.70186e+06 |
 | balance_ratio_lag_1_to_2 | 525385 | 0.995451 | 0.0247703 | 0 | 6.31763 |
@@ -452,10 +455,10 @@ The source's macro columns hold the quarter's own values (the house price index 
 |---|---|---|---|---|
 | investor_orig_time | 1 | 0 | 535893 | 86.2 |
 | investor_orig_time | 2 | 1 | 85760 | 13.8 |
-| real_estate_type | 1 | single_family | 380503 | 61.21 |
-| real_estate_type | 2 | other | 121490 | 19.54 |
-| real_estate_type | 3 | planned_urban_development | 77640 | 12.49 |
-| real_estate_type | 4 | condominium | 42020 | 6.76 |
+| real_estate_type | 1 | single_family | 379940 | 61.12 |
+| real_estate_type | 2 | other | 122127 | 19.65 |
+| real_estate_type | 3 | planned_urban_development | 77609 | 12.48 |
+| real_estate_type | 4 | condominium | 41977 | 6.75 |
 | status | 1 | active | 579911 | 93.29 |
 | status | 2 | payoff | 26588 | 4.28 |
 | status | 3 | default | 15154 | 2.44 |
@@ -464,10 +467,10 @@ The source's macro columns hold the quarter's own values (the house price index 
 
 | field | value |
 |---|---|
-| uuid | 01a217ff-af52-78b5-aed6-5bd778747d58 |
-| checksum | v2:079ec309191ef1c5bab9cd45cf54afe7da8d07b1abacfe4f9a1b973c88889f40 |
-| built_at | 2026-11-26T13:16:20+00:00 |
-| path | mortgage/01a217ff-af52-78b5-aed6-5bd778747d58 |
+| uuid | 01a27284-090e-72c4-8d4f-c9c0772f42e3 |
+| checksum | v2:42cc151c4f62e34bc37e71aaa0be5f933f8f2132d466a58f353af1703b85b2dc |
+| built_at | 2026-12-14T03:06:35+00:00 |
+| path | mortgage/01a27284-090e-72c4-8d4f-c9c0772f42e3 |
 | data_foundry_version | 0.0.5 |
-| git_sha | e3ddd55462cc45eed6aa71c38abd183086888b36 |
+| git_sha | 6f5006b8f83a823045a5c6aca8f830f1bc8f8cf8 |
 | libraries | {'python': '3.12.3', 'pandas': '2.3.3', 'numpy': '2.1.3', 'pyarrow': '20.0.0', 'scikit-learn': '1.7.2', 'polars': '1.41.1'} |
