@@ -282,10 +282,10 @@ decision; by our pattern this record keeps the verdict its own data earns.
    * **Problem:**
      - 690 credit card applications to an unnamed bank (Quinlan 1987), every attribute disguised as a symbol (`Anonymized`), the label the bank's own approve-or-decline decision rather than repayment (`Not Representative`), already marked `Outdated`.
      - v0.2 holds twelve consumer-credit default tasks of 9,871 to 1,526,659 rows with named features (table below); for the approve-or-deny decision itself, `hmda_mortgage_application_decision` (the US regulator's register, about 10 million applications a year) was screened `TBD -> Yes` and is not added.
-     - The methods bunch: of the 40 benchmark methods the best scores 0.940 ROC AUC and the median 0.936, logistic regression 0.918 to 0.923, so 690 rows say little between methods.
-     - The record is the only one of the credit block marked `Yes (Disagreement)`.
      - Retire it now, keep it until the HMDA record is added, or keep it?
    * **Background:**
+     - The methods bunch: of the 40 benchmark methods the best scores 0.940 ROC AUC and the median 0.936, logistic regression 0.918 to 0.923, so 690 rows say little between methods.
+     - The record is the only one of the credit block marked `Yes (Disagreement)`.
      - The task (screening credit applications) is still done today; the data for it are what aged, and its features cannot be checked[^6outdated]. Consumer-credit default tasks in v0.2 and in this PR:
 
      | Dataset | Lender and product | Rows | Split | Status |

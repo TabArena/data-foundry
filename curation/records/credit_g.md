@@ -227,9 +227,9 @@ A, 2026-11-10); the random split is tagged `ForcedIIDFromTemporal` (issue 2, B, 
    * **Problem:**
      - 1,000 consumer loans granted in 1973-1975 by one regional bank in southern Germany, in Deutsche Mark, with bad loans sampled up from about 5% to 30%; how the loans within each class were chosen is undocumented.
      - v0.2 holds twelve consumer-credit default tasks of 9,871 to 1,526,659 rows from named or documented lenders, seven of them split by time (table below); credit_g adds no lender, product or period they lack.
-     - The methods separate (1-AUC 0.192 for the best method to 0.234 for default LightGBM), but a hand-built scorecard comes close, so on 1,000 rows the task ranks little beyond small-data behaviour.
      - Retire it as replaced, or keep it at the verdict its own data earn?
    * **Background:**
+     - The methods separate (1-AUC 0.192 for the best method to 0.234 for default LightGBM), but a hand-built scorecard comes close, so on 1,000 rows the task ranks little beyond small-data behaviour.
      - The task (a lender scoring an application for later default) is still done today; the data for it are what aged[^4outdated]. Consumer-credit default tasks in v0.2 and in this PR:
 
      | Dataset | Lender and product | Rows | Split | Status |

@@ -339,11 +339,11 @@ already says.
 
    * **Problem:**
      - 1,723 consumer loans for goods such as phones and appliances from a Kaggle upload (podsyp, 2020) that names no lender, country or period and does not define "bad" (11.4%); the fit carries the gap as approximate (issue 1).
-     - `family_status` is independent of every other column, age included; no mark of generated data was found (issue 1).
      - v0.2 holds twelve consumer-credit default tasks of 9,871 to 1,526,659 rows from named or documented lenders with a defined default (table below).
-     - The task is close to an additive score: a hand-built logistic score with a separate slope for phone loans (1-AUC 0.227) is ahead of the best of the 40 benchmark methods (0.244).
      - Retire it as replaced, or keep it at the verdict its own data earn?
    * **Background:**
+     - `family_status` is independent of every other column, age included; no mark of generated data was found (issue 1).
+     - The task is close to an additive score: a hand-built logistic score with a separate slope for phone loans (1-AUC 0.227) is ahead of the best of the 40 benchmark methods (0.244).
      - Consumer-credit default tasks in v0.2 and in this PR, each with a named or documented source and a defined outcome:
 
      | Dataset | Lender and product | Rows | Split | Status |

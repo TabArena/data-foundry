@@ -75,6 +75,8 @@ CC (2026-12-17, Andrej): drop the HPI LTV column (issue 12 C): on the three wind
 
 CC (2026-12-17, Andrej): use 3 windows spread over 2014, 2018 and 2022 (the target for 587,200 rows is 3 splits, not the sample files' 9; Horizon, F).
 
+CC (2026-12-17, Andrej): the declared horizon (one-year windows 2014, 2018 and 2022 on the default month, each training on the losses disclosed before the window starts, no further gap, history from 1999; Horizon, F) is checked.
+
 CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (review issue 9, B), not the sample files: the newest windows need more than the sample's 97-220 losses. The definition moves to the quarterly files once they are downloaded.
 
 **Assessment (AI, 2026-12-17):** rebuilt on the full Standard Dataset of release 48 (issue 9 B, implemented): 587,800 loans instead of 19,141, the same 41 inputs and nine yearly windows, now 3,213-29,876 test rows each; `dataset check` 0 errors and the one warning of issues 5 and 6; the open issues' numbers are measured again on the full data. Priority 2 unchanged: shape + (the windows are now large), risk - (the population and the target's tail stay open: 1,205 rows outside [-2, 2] carry 70% of the squared error in the 2022 window, issue 3).
@@ -126,19 +128,6 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 
 * **Recommendation:** A: the newest mostly resolved year, one window per year at the annual cadence, the target count, and every window above the floor; B buys one recent year at a larger truncation tilt, C has fewer windows and the oldest under half, D loses 2014-2017 (on the full data every half-year holds over 1,400 rows), E fits another actor. **Decision:** sign off A, or change to B, C, D or E?
 
-**Andrej (2026-12-17, change):** use 3 windows spread over 2014, 2018 and 2022 (asked why the target is 9 splits with 587k rows: 9 was the target of the sample files; at 587,200 rows SPLIT-33 gives an IID split one repeat of 3 folds, so SPLIT-15's target is 3).
-
-**Resolved (2026-12-17, Andrej):** F: `TemporalSplits(window=1, unit="years", cutoffs=(2014, 2018, 2022))`, each trained on the losses disclosed before the window starts, no further gap; 29,821, 10,891 and 3,237 test rows; trains on 61.1%, 89.1%, 96.8%. Over these windows LightGBM scores RMSE 0.349 against 0.406 for the training mean (R² 0.16).
-
-**Notes for the AI:** A is `Temporal(on="default_month", splits=TemporalSplits(window=1, unit="years", n_windows=9), label_known_on="loss_known_month")` with `LAST_DEFAULT_MONTH = 2022-12-01`. On A, as sf_permit_time: save the ids of the 14 defaults of 2022 still open at the June 2026 cutoff in the notes and re-read their losses in the next release. B: `LAST_DEFAULT_MONTH = 2023-12-01`. C: `window=2, n_windows=5` and the SPLIT-14 exception for 2013-2014 recorded as a CC line. D: `window=6, unit="months", n_windows=10`. E: add `label_known_by="train_end"` with a three-month gap. On any change rewrite `splits_comment` and `task_summary.split`, and re-run `dataset check`, `dataset windows` and the task probe.
-
-[^h12]: **SPLIT-12** (Should): the horizon is a human judgment from the source (how far ahead the actor predicts, the refit cadence); the curator signs off the horizon and the test windows of every new temporal dataset.
-[^h14]: **SPLIT-14** (Must): at least 3 windows, each training on at least half of the data (an exception down to 30% is the curator's); every test window holds at least 33 rows.
-[^h10]: **SPLIT-10** (Should on main; Must as rewritten by Andrej on 2026-12-04, "train as deployed", a draft rule not yet merged): train on the rows whose outcome is known by the window's start; "Training only on the rows whose outcome is known by the window's start ... meets the rule without a further gap."
-[^h24]: **LEAK-24** (Must): a target right-censored in the newest periods is cut where follow-up is complete. **SPLIT-9** (Must): a training row whose label was not known at the prediction point and tells a test row's outcome is not in train.
-[^h15]: **SPLIT-15** (Must for the newest window, Should for the others): the newest window is always tested; walking back needs a reason (here the half floor).
-[^h20]: **SPLIT-20** (Should): the history a refit would train on, with breaks checked; **SPLIT-21**: the history is not chosen on window scores.
-
 **Andrej (2026-12-16, discuss):** measure the training starts from 2005 and 2008.
 
 **Answer (AI, 2026-12-16):** the training start does not change the model's score: starting the history in 2005 or 2008 instead of 1999 moves the mean RMSE by less than the seed noise; only a constant (mean-only) model gets worse.
@@ -178,6 +167,19 @@ CC (2026-12-16, Andrej): the task uses the full Standard Dataset of release 48 (
 - The seed SD of a paired difference is 0.0005; the per-window seed SD is at most 0.003, in the 2021 and 2022 windows.
 - The dummy's RMSE rises under both later starts again (+0.003 and +0.006); from 2008 the 2014 window sits 0.4 points above the floor.
 - The scores give no reason to cut the history; the recommendation A is unchanged.
+
+**Andrej (2026-12-17, change):** use 3 windows spread over 2014, 2018 and 2022 (asked why the target is 9 splits with 587k rows: 9 was the target of the sample files; at 587,200 rows SPLIT-33 gives an IID split one repeat of 3 folds, so SPLIT-15's target is 3).
+
+**Resolved (2026-12-17, Andrej):** F: `TemporalSplits(window=1, unit="years", cutoffs=(2014, 2018, 2022))`, each trained on the losses disclosed before the window starts, no further gap; 29,821, 10,891 and 3,237 test rows; trains on 61.1%, 89.1%, 96.8%. Over these windows LightGBM scores RMSE 0.349 against 0.406 for the training mean (R² 0.16).
+
+**Notes for the AI:** A is `Temporal(on="default_month", splits=TemporalSplits(window=1, unit="years", n_windows=9), label_known_on="loss_known_month")` with `LAST_DEFAULT_MONTH = 2022-12-01`. On A, as sf_permit_time: save the ids of the 14 defaults of 2022 still open at the June 2026 cutoff in the notes and re-read their losses in the next release. B: `LAST_DEFAULT_MONTH = 2023-12-01`. C: `window=2, n_windows=5` and the SPLIT-14 exception for 2013-2014 recorded as a CC line. D: `window=6, unit="months", n_windows=10`. E: add `label_known_by="train_end"` with a three-month gap. On any change rewrite `splits_comment` and `task_summary.split`, and re-run `dataset check`, `dataset windows` and the task probe.
+
+[^h12]: **SPLIT-12** (Should): the horizon is a human judgment from the source (how far ahead the actor predicts, the refit cadence); the curator signs off the horizon and the test windows of every new temporal dataset.
+[^h14]: **SPLIT-14** (Must): at least 3 windows, each training on at least half of the data (an exception down to 30% is the curator's); every test window holds at least 33 rows.
+[^h10]: **SPLIT-10** (Should on main; Must as rewritten by Andrej on 2026-12-04, "train as deployed", a draft rule not yet merged): train on the rows whose outcome is known by the window's start; "Training only on the rows whose outcome is known by the window's start ... meets the rule without a further gap."
+[^h24]: **LEAK-24** (Must): a target right-censored in the newest periods is cut where follow-up is complete. **SPLIT-9** (Must): a training row whose label was not known at the prediction point and tells a test row's outcome is not in train.
+[^h15]: **SPLIT-15** (Must for the newest window, Should for the others): the newest window is always tested; walking back needs a reason (here the half floor).
+[^h20]: **SPLIT-20** (Should): the history a refit would train on, with breaks checked; **SPLIT-21**: the history is not chosen on window scores.
 
 **Issues for Andrej:**
 
