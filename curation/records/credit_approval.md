@@ -74,7 +74,7 @@ the same kind of task -. Time basis: forced from temporal (issue 3, 2026-11-11);
 (2026-11-13) was withdrawn when the prototype was dropped (issue 4); the forced tag stays after the stationarity
 reasoning of 2026-11-18 (issue 5, A, Andrej).
 
-**Main points:** nothing open. Issues 1-3 settled on 2026-11-11: ship as defined (issue 1), `A4` dropped (issue 2), the
+**Main points:** Open: issue 6 for Lennart (2026-12-17), retire as replaced by better credit data? Decided: Issues 1-3 settled on 2026-11-11: ship as defined (issue 1), `A4` dropped (issue 2), the
 random split tagged forced from temporal (issue 3). Issue 4 withdrawn on 2026-11-13. Issue 5 resolved on 2026-11-18:
 `ForcedIIDFromTemporal` stays, not `AssumedStationaryRelation`. Needs a rebuild.
 
@@ -85,7 +85,7 @@ is rejected as `Duplicate`; this copy keeps the original values and the real mis
 `hmda_mortgage_application_decision` (screened `TBD -> Yes`, not added) as better data for a lender's approve-or-deny
 decision; by our pattern this record keeps the verdict its own data earns.
 
-**Issues for Andrej:**
+**Issues for Andrej (1-5) and Lennart (6):**
 
 1. **Ship in TabArena v0.2 as defined?**
 
@@ -276,6 +276,49 @@ decision; by our pattern this record keeps the verdict its own data earns.
    **Andrej (2026-11-18, ok):** as implemented.
 
    **Resolved (2026-11-18, Andrej):** A, as implemented: the forced tag stays; the `Time basis:` line gives the reasoning (A lender's approval decision follows credit policy and markets, the data is decades old and anonymized; there is no domain reason for interchangeability.)
+
+6. **Retire credit_approval from v0.2 as replaced by better credit data?**
+
+   * **Problem:**
+     - 690 credit card applications to an unnamed bank (Quinlan 1987), every attribute disguised as a symbol (`Anonymized`), the label the bank's own approve-or-decline decision rather than repayment (`Not Representative`), already marked `Outdated`.
+     - v0.2 holds twelve consumer-credit default tasks of 9,871 to 1,526,659 rows with named features (table below); for the approve-or-deny decision itself, `hmda_mortgage_application_decision` (the US regulator's register, about 10 million applications a year) was screened `TBD -> Yes` and is not added.
+     - Retire it now, keep it until the HMDA record is added, or keep it?
+   * **Background:**
+     - The methods bunch: of the 40 benchmark methods the best scores 0.940 ROC AUC and the median 0.936, logistic regression 0.918 to 0.923, so 690 rows say little between methods.
+     - The record is the only one of the credit block marked `Yes (Disagreement)`.
+     - The task (screening credit applications) is still done today; the data for it are what aged, and its features cannot be checked[^6outdated]. Consumer-credit default tasks in v0.2 and in this PR:
+
+     | Dataset | Lender and product | Rows | Split | Status |
+     |---|---|---|---|---|
+     | home_credit_default_stability_1m | Home Credit, consumer loans | 1,526,659 | temporal | ships in v0.2 |
+     | alfa_battle_2_0_task_2 | Alfa-Bank, retail credit products | 963,811 | temporal | ships in v0.2 |
+     | lending_club | LendingClub, US personal loans | 609,544 | temporal | ships in v0.2 |
+     | home_credit_default_risk | Home Credit, cash and revolving loans | 307,507 | random | ships in v0.2 |
+     | bondora_p2p_loan_default | Bondora, P2P consumer loans (Estonia, Finland, Spain) | 300,246 | temporal | verdict ship (2026-12-16), not on main |
+     | lt_vehicle_loan_default_prediction | L&T, vehicle loans (India) | 233,154 | temporal | ships in v0.2 |
+     | give_me_some_credit | an unnamed lender, consumer credit | 150,000 | random | ships in v0.2 |
+     | cobranded_credit_card_default | a co-branded credit card | 79,984 | grouped | verdict ship (2026-12-17), not on main |
+     | prosper_loan_data | Prosper, US personal loans | 67,783 | temporal | verdict ship (2026-12-17), not on main |
+     | african_credit_scoring_challenge | African lenders, consumer loans | 52,826 | temporal | ships in v0.2 |
+     | credit_card_clients_default | a Taiwanese card issuer | 30,000 | random | ships in v0.2 |
+     | heloc | FICO sample, home equity lines | 9,871 | random | ships in v0.2 |
+
+   * **Effect on the task:** none on the definition under A. Under B, v0.2 has no approve-or-deny task until a decision task such as HMDA is added; the credit use case stays covered by the default tasks. BeyondArena keeps it as shipped.
+   * **Consistency:** the better-data pattern keeps an old record at the verdict its own data earn until the curator decides[^6better]; option B is that decision. body_density_prediction was retired as replaced on 2026-11-26 (`No (Retired)`, no new decision marker), fiat_500 and thyroid_discordant_archive were kept next to their better data. This round asks the same question for credit_g and bad_customer_detection, each in its own record.
+   * **Options:**
+
+     | | Option | What it does | Pro | Con |
+     |---|---|---|---|---|
+     | A | Keep (implemented) | credit_approval ships in v0.2 as it is | the only approval-decision label; the verdict its own data earn | 690 disguised rows from 1987, a label that imitates a decision, methods within 0.02 AUC |
+     | B | Retire as replaced by better data | `No (Retired)`, definition moved to the maintenance folder | the credit block rests on documented, larger data; no symbol-coded task left in it | no approval-decision task until one is added; departs from the default of the better-data pattern |
+     | C | Keep until `hmda_mortgage_application_decision` is added, then retire | a CC line names HMDA as the replacement; B follows when HMDA ships | never leaves the benchmark without an approval task | waits on an add nobody has scheduled; HMDA is a mortgage decision with post-decision fields to drop |
+
+   * **Recommendation:** B: the approval label imitates one bank's 1980s decision on attributes nobody can read, and the lending use case is covered by twelve larger default tasks; an approval task, if wanted, enters on its own merits (HMDA), not as a condition for retiring this one. Confidence: high. **Decision:** A, B or C?
+
+   **Notes for the AI:** On B: `suggestion: No (Retired)`, no new decision marker (the body_density precedent); the concern markers already on the record stay; `data_foundry_status` keeps `BeyondArena` (shipped collections stay as shipped). The definition moves unchanged to `datasets/_maintenance/_out_of_scope/_replaced_by_better_data/credit_approval/` (the convention of 2026-12-12 for retired v0.2 definitions; the bucket lists in `datasets/_maintenance/_deprecated/README.md` and `datasets/README.md` name the new subfolder), `v2_path` cleared, a CHANGELOG entry, and the Outcome starts "added, then retired". A task change: named in the PR description.
+
+   [^6better]: Pattern "Small or dated, and the task is still done today": a larger or newer public dataset with the same target and use case is its own record; the old record is not rejected automatically and keeps the verdict its own data earn until the curator decides.
+   [^6outdated]: SEL-18: `Outdated` alone does not leave a dataset out; a dataset leaves for being outdated only when the task is gone, and the record then names what replaced it. `Anonymized` is a concern flag, no exclusion reason.
 
 ## Reference
 

@@ -1,5 +1,55 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-17, freddie_mac_single_family_lgd: review decisions applied, HPI-updated LTV added (no container built)
+
+- Andrej's calls on the review (issues 2-8, 10, 11 and the windows, as recommended): the task is loss severity given a
+  credit event (`fit="direct"`, no `Selection Bias`); the target is winsorised to [-1, 2] (148 rows set to -1, 1,175
+  to 2); the 600 loans whose default month is the REO acquisition are dropped (587,200 rows); the missing-in-test
+  warning of the 2014 flags and ELTV is accepted; ELTV's possible AVM revision is a kept potential leak; the
+  denominator, numerator, metric and yearly windows 2014-2022 stay.
+- New input `mtm_ltv_at_default` on Andrej's ask: the current balance over the origination value moved by FHFA's
+  quarterly all-transactions index of the loan's three-digit ZIP area (state as fallback), up to the quarter released
+  by the default month; FHFA's `hpi_at_3zip.xlsx` and `hpi_at_state.csv` (2026Q3 release) are a new `part` source.
+  LightGBM over the nine windows: RMSE 0.333 against 0.413 for the training mean (R² 0.25); the new input adds 0.0007.
+  FHFA's revisions of past quarters are review issue 12. `dataset check`: 0 errors.
+- Later the same day, Andrej's change of the windows: three test years spread over the history, 2014, 2018 and 2022
+  (`cutoffs=(2014, 2018, 2022)`), the count SPLIT-33 gives an IID split of 587,200 rows (one repeat of 3 folds) instead
+  of the sample files' 9; 29,821, 10,891 and 3,237 test rows. LightGBM RMSE 0.349 against 0.406 (R² 0.16); on these
+  windows the HPI-updated LTV costs 0.003 (issue 12).
+- Then, Andrej's call on issue 12 (C): `mtm_ltv_at_default` and the FHFA source are dropped again; 41 inputs, LightGBM
+  RMSE 0.346 against 0.406 (R² 0.18) over the three windows.
+
+## 2026-12-17, freddie_mac_single_family_lgd rebuilt on the full Standard Dataset (no container built)
+
+- Andrej's call on review issue 9 (B): the definition reads the 28 yearly zips of release 48
+  (`historical_data_1999.zip` to `historical_data_2026.zip`, 110 origination quarters, 43.65 GB) instead of the
+  sample files; `_prepare_raw_files` unpacks one quarter at a time in forked worker processes and keeps the same
+  filters. 587,800 credit events with a disclosed loss (19,141 before), the same 41 features and yearly windows
+  2014-2022, now with 3,213-29,876 test rows each and training sides of 61.1-96.8%. LightGBM over the nine windows:
+  RMSE 0.428 against 0.501 for the training mean (R² 0.22, five seeds); training from 2005 or 2008 instead of 1999
+  moves it by at most 0.0005. The open review issues are measured again on the full data; issue 3 now recommends
+  winsorising the target at [-1, 2] (1,205 rows outside [-2, 2] give 70% of the squared error in the 2022 window).
+  `dataset check`: 0 errors, the warning of issues 5 and 6.
+
+## 2026-12-16, prosper_loan_data trains as deployed; freddie_mac_single_family_lgd built on the sample files (no container built)
+
+- `prosper_loan_data`, Andrej's horizon decision (review H, row F, the second answer's option c): the history runs
+  from November 2005; each test month April-December 2012 trains only on loans whose 12-cycle label was known at its
+  start (origination plus 12 months, `label_known_on`); the five rate fields set by the auction before 2011 are
+  missing, and the warning that follows is accepted with the decision (an exception to the regime-break rule, also a
+  row in its Cases table). A focused re-check followed: 471 default labels whose recorded first-default cycle (under
+  5) contradicts the loan's close now take the close-date fallback (review issue 4, for the curator); the `MemberKey`
+  borrower filter is dropped, since the known-date filter keeps every unknown label out; earlier-loan fields are
+  missing before Prosper recorded them (2007-08-16) and `ListingCategory` "Not Available" is missing. 67,783 loans,
+  9.2% default, training sides 56.6-68.6%, untuned LightGBM ROC AUC 0.713. `dataset check`: 0 errors.
+- `freddie_mac_single_family_lgd`: the definition now runs on the release-48 sample files (28 zips, 1,375,000
+  loans): 19,141 credit events with a disclosed loss, 41 features, yearly windows 2014-2022 on the default month,
+  each training loss disclosed before its window. A full review panel followed; applied without a decision: fit
+  `approximate`, the disaster and assistance flags missing before 2014 (not recorded), the source year 2026 (the
+  pinned release), text corrections. Ten review issues are open for the curator (population, denominator, target
+  scale, default month, date-limited fields, ELTV, metric weight, sample or full data). `dataset check`: 0 errors.
+- `bondora_p2p_loan_default`: review issues 4 and 5, the split and the metric signed off; verdict ship.
+
 ## 2026-12-14, the last four containers for the dev registry rc8 (193 containers built)
 
 - Built with the same setup from their manual downloads, each file at the checksum its definition states:
@@ -31,6 +81,26 @@
   gse40279_methylation_age (its container did not load back: the 109 MB schema in the parquet footer is above
   pyarrow's default limit of 100 MB; the loaders now raise the limit) and economic_well_being_prediction_challenge
   (raw files missing; the public copies the definition names match its pinned checksums).
+
+## 2026-12-12, cobranded_credit_card_default drops its four post-default columns (no container built)
+
+- Andrej's call on review issue 4 (C): `dues_collected_after_default` and the three `default_severity_*` columns are
+  collected after a default, so their timing against the application cannot be shown; they leave the inputs after
+  the copy check and the applicant link, which still compare all 47 source columns (185 links, 184 applicants,
+  369 rows). 43 inputs remain. Task probe on all nine splits, LightGBM: ROC AUC 0.8380 to 0.8371,
+  `budgeted_selection_score` 35.96 to 35.94 points per row. `dataset check`: 0 errors, the licence warning left.
+
+## 2026-12-12, review marks on the credit datasets of PR #180 (no container built)
+
+- `bondora_p2p_loan_default`: `Gender` leaves the inputs (Andrej, review issue 1 B: sex is no input of an EU lender's
+  credit decision; the other credit datasets go to issue #201). The code tables and notes drop it; `dataset check`
+  0 errors, the task probe's ROC AUC falls by 0.005-0.008 (LightGBM 0.667 to 0.662). Bondora's own assessment stays
+  out (issue 2, as implemented) and the horizon is signed off (H). Two new review issues ask about the
+  kept-on-purpose `AppliedAmount` note and the LEAK-9 protocol note.
+- `cobranded_credit_card_default`: the declared split and metric are signed off; a new review issue asks about the
+  kept-on-purpose `dues_collected_after_default` note.
+- `prosper_loan_data`: no change to the definition; the review answers the curator's question on the gap with
+  measured designs (at each test month's start 68-90% of the shipped training loans had no 12-cycle label yet).
 
 ## 2026-12-06, predict_students_dropout_and_academic_success: the year column states its unit (container rebuilt)
 
@@ -298,6 +368,41 @@ and the closing turns are in each record's `## Review`.
 - The five ChEMBL activity pages, downloaded again on 2026-11-30, match the checksums of 2026-11-25. `dataset check`
   on astrazeneca_chembl_logd74 and gse40279_methylation_age: 0 errors, 0 warnings, 0 info over 29 checks.
   genomic_prediction_soy_yield was not checked: its raw files are not in this warehouse.
+
+## 2026-11-30, cobranded_credit_card_default: the curator's review marks (no container built)
+
+- Andrej's marks on the review: the split keeps whole applicants rebuilt from the features (issue 1 A), and the
+  `task_group_labels_mismatch` warning is accepted with it (9 of 184 applicants have both labels); the record's time
+  tag is `Time: Inferred` (issue 2 B), the split stays forced and grouped; the competition's budgeted score is the
+  metric (issue 3 A).
+- New library metric `budgeted_selection_score` (`src/data_foundry/metrics.py`): each row is labelled by the larger
+  expected points per dollar and processed by that value until a budget per row runs out; the score is points per
+  scored row. Tested against a plain transcription of the competition's rules, a hand-computed case and ties; 0.18 s
+  on 1M rows. Declared with $2 per row, costs 5/10 and points +100/+100/-50/0: LightGBM 36.0 points per row on the
+  shipped splits, the dummy 20.2. `dataset check`: 0 errors, the licence warning left.
+
+## 2026-11-30, four credit datasets of a credit-risk TFM benchmark added (no container built)
+
+- From the public datasets of Baesens et al. 2026, "Tabular Foundation Models for Credit Risk Prediction" (arXiv
+  2605.18147) and better data found for them, four definitions are added, each attacked by a full review panel; the
+  open questions are in each record's `## Review`.
+- `prosper_loan_data`: Prosper's loan export (Udacity's 2014 snapshot), funded loans listed 2011-2012, default within
+  the first 12 payment cycles (30,996 loans, 7.2%); temporal, nine monthly windows April-December 2012, no gap (at
+  equal training size the newest labels add +0.007 ROC AUC, 95% CI -0.008 to +0.021), repeat borrowers left out of
+  training by `MemberKey`. After the panel: the requested amount replaces the funded amount, the monthly payment is
+  recomputed (198 stored zeros were set after payoff), `LenderYield` (a copy of `BorrowerRate` - 0.01) dropped.
+- `bondora_p2p_loan_default`: Bondora's public loan dataset (Kaggle copy of its `LoanData.csv`), loans issued
+  2009-02 to 2023-04, default within 12 months of issue (300,246 loans, 20.6%), Bondora's own rating, PD and rate
+  left out; temporal, nine monthly windows December 2021-April 2023 with a 12-month gap (without it the newest labels
+  add +0.04 to +0.09 ROC AUC at equal size, and a rebuilt borrower key links test loans to earlier defaults). After
+  the panel: the code tables are decoded from Bondora's archived field table, kroon amounts before 2011 converted to
+  euro, changed category scales merged.
+- `cobranded_credit_card_default`: the training file of American Express's 2018 "Analyze This" campus competition,
+  default within 12 months of a co-branded card application (79,984 rows, 24.6%); a forced split grouped by a
+  rebuilt applicant (184 repeat applicants with 369 rows, labels agreeing in 95%); ROC AUC from context, the
+  competition's budgeted score named as overruled pending the curator.
+- `freddie_mac_single_family_lgd`: loss given default at the default month on Freddie Mac's loan-level sample; the
+  definition is drafted but not checked against data, which needs the curator's Clarity download.
 
 ## 2026-11-30, fugaku_hpc_job_failure_1m: the one-day gap is the label's delay (no container built)
 
