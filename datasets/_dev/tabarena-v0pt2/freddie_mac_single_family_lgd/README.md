@@ -129,8 +129,7 @@ splits:
 bundle_checks:
   ok: true
   errors: []
-  warnings:
-  - raw_files_changed
+  warnings: []
   infos:
   - dataset_conflicting_duplicate_rows
   - splits_rows_unused
@@ -413,9 +412,8 @@ Each test window against its train side, by statistics of the data, never of a m
 
 ## Bundle checks
 
-0 error(s), 1 warning(s), 3 info (29 checks run, plus the dataset's own checks).
+0 error(s), 0 warning(s), 3 info (29 checks run, plus the dataset's own checks).
 
-- **warning** `raw_files_changed`: The raw files differ from those README.md was written from; gone: ['hpi_at_3zip.xlsx', 'hpi_at_state.csv']. (hint: A source may have published a new version: check what changed before writing the README again.)
 - **info** `dataset_conflicting_duplicate_rows`: 153 row(s) (0.0%) share all features with another row but carry a different target. (hint: Either the rows differ in a dropped column, or the label is noisy — this caps the achievable score.)
 - **info** `splits_rows_unused`: 13,969 row(s) (2.4%) appear in no train and no test set. (hint: Expected of a temporal split (the rows of a gap, history no window trains on, rows a filter keeps out of every training side); say why in `splits_comment`.)
 - **info** `splits_feature_rare_rate_shift`: 9 feature(s) mostly one value whose other values become much rarer or more common in a test window: `first_time_homebuyer` (r0f0 9.52% of the train rows other than no, 21.87% of the test rows); `special_eligibility_program` (r0f0 7.06% of the train rows other than Home Possible, 11.84% of the test rows); `harp_indicator` (r0f0 8.28% of the train rows other than not relief refinance, 16.81% of the test rows); `non_interest_bearing_upb_at_default` (r0f0 1.71% of the train rows other than 0.0, 16.90% of the test rows); `cumulative_modification_cost_at_default` (r0f0 9.91% of the train rows other than 0.0, 23.32% of the test rows); and 4 more. (hint: A change of recording (a zero-coded column filled less often from some date on, which the missing check cannot see) or of the population (a real shift the windows should test). For a change of recording, find the date, name it in `curation_comments` and raise it for the curator (keep with a note, drop, or start the data at the change). An info: it fires on most temporal tables (Lennart, 2026-11-29).)

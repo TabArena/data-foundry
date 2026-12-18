@@ -2,7 +2,7 @@
 report_format: data-foundry-report-v2
 unique_name: bondora_p2p_loan_default
 container_format: 2
-checksum: v2:324b65bf58b42fea488908a1d6ac2304d07d56c536a3fe9cdf425a4b791d160a
+checksum: v2:332d53c4209766c7915d7ede80e1ea6d037a0b2831598dd930dc483b41f77c18
 build: null
 build_stale: false
 raw_files:
@@ -147,7 +147,7 @@ decisions: []
 
 Binary classification of `default_within_12_months`, scored with `roc_auc` on temporal splits by `LoanDate`. 300,246 rows and 23 features. Source: Other (2024).
 
-Not built yet. The current definition gives checksum `v2:324b65bf58b42fea488908a1d6ac2304d07d56c536a3fe9cdf425a4b791d160a`.
+Not built yet. The current definition gives checksum `v2:332d53c4209766c7915d7ede80e1ea6d037a0b2831598dd930dc483b41f77c18`.
 
 ## In brief
 
@@ -370,7 +370,7 @@ We start with LoanData.csv, Bondora's loan dataset as copied to Kaggle (marcobey
   cost 0.003 to 0.004 ROC AUC in three windows (LightGBM, 3 seeds) and 0.005 to 0.008 in the mean of the task
   probe's five windows (random forest 0.670 to 0.662, LightGBM 0.667 to 0.662, linear 0.655 to 0.649). The
   credit datasets that keep sex (home_credit_default_risk, credit_card_clients_default and others) are left to
-  the cross-dataset issue on sex in credit.
+  the cross-dataset issue on sex in credit (https://github.com/TabArena/data-foundry/issues/201).
 - Note: no borrower id ships (Bondora's `UserName` is not in this copy). A borrower's next loan can be linked on
   a rebuilt key (its previous-loan count one higher, its previous-loan amount higher by this loan's funded
   amount, the same country and gender, read from Bondora's file, the age 0 to 3 years higher); the splits
