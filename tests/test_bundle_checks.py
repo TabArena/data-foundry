@@ -278,6 +278,33 @@ def test_continuous_stratify_column_is_an_error():
     assert "task_stratify_dtype" in slugs_of(make_container(df, task_metadata=task))
 
 
+def _many_class_frame(n: int = 120) -> pd.DataFrame:
+    df = make_iid_frame(n)
+    df["target"] = pd.Categorical([f"c{i % 60}" for i in range(n)])
+    df["feat_many"] = pd.Categorical([f"g{i % 60}" for i in range(n)])
+    return df
+
+
+def test_high_cardinality_stratify_on_a_feature_warns():
+    task = PredictiveMLTaskMetadata(
+        target_column_name="target",
+        problem_type="multiclass_classification",
+        objective_metric_name="log_loss",
+        stratify_on="feat_many",
+    )
+    assert "task_stratify_high_cardinality" in slugs_of(make_container(_many_class_frame(), task_metadata=task))
+
+
+def test_high_cardinality_stratify_on_the_target_does_not_warn():
+    task = PredictiveMLTaskMetadata(
+        target_column_name="target",
+        problem_type="multiclass_classification",
+        objective_metric_name="log_loss",
+        stratify_on="target",
+    )
+    assert "task_stratify_high_cardinality" not in slugs_of(make_container(_many_class_frame(), task_metadata=task))
+
+
 # --- Splits against the frame --------------------------------------------------------
 def test_out_of_bounds_split_index_is_an_error():
     splits = PredictiveMLSplitsMetadata(splits_comment="s", splits={0: {0: ([0, 1], [2, 10_000])}})

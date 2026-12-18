@@ -24,6 +24,7 @@ EXAMPLE_PARAMS = {
     ("precision_at_k", "binary_classification"): {"k": 5},
     ("average_precision_at_k", "binary_classification"): {"k": 5},
     ("average_precision_at_base_rate", "binary_classification"): {"base_rate": 0.01},
+    ("partial_roc_auc", "binary_classification"): {"max_fpr": 0.05},
     ("par_k", "regression"): {"cutoff": 100},
     ("mean_group_top_k_overlap", "regression"): {"k": 3},
     ("mean_tweedie_deviance", "regression"): {"power": 1.5, "min_prediction": 1.0},
@@ -55,6 +56,7 @@ def _inputs(name: str, n: int) -> dict[str, np.ndarray]:
         "group": np.repeat(np.arange(n // 6 + 1), 6)[:n],  # groups of 6 rows (an era, a patient, an instance)
         "order": np.tile(np.arange(6), n // 6 + 1)[:n],  # each group's hours or weeks
         "weight": np.random.default_rng(5).uniform(0.5, 2.0, n),
+        "effort": np.random.default_rng(6).integers(0, 400, n).astype(float),  # lines of code, a few files empty
     }
     return {role: values[role] for role in roles}
 

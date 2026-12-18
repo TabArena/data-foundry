@@ -419,7 +419,8 @@ class ScoringColumn:
     column: str
     """The column of the frame."""
     role: str
-    """The role it plays for the metric: a key of :attr:`MetricSpec.inputs` (``group``, ``weight``, ``order``)."""
+    """The role it plays for the metric: a key of :attr:`MetricSpec.inputs` (``group``, ``weight``, ``order``,
+    ``effort``)."""
     used_by: str
     """The name of the metric that uses it, or ``"training"`` (:data:`TRAINING_ONLY`) for a weight that only the fit
     reads: the task's ``sample_weight`` when the metric does not weight the rows by it (MET-16)."""
@@ -1079,8 +1080,8 @@ class TrainSampling:
     Attributes:
         default: The default sampler: ``"newest_year"`` (a temporal task: the newest year of the train side, extended
             back in time until it holds the budget's rows, and a random sample of those; the year of a numeric time
-            column from ``task_metadata.time_unit``) or ``"random"`` (an IID or grouped task: a random sample of the
-            train side).
+            column from ``task_metadata.time_unit``, and on a numeric one without it, an order with no calendar, the
+            newest rows) or ``"random"`` (an IID or grouped task: a random sample of the train side).
         unit: What any sampler keeps whole (:data:`SamplingUnit`).
         stratify_on: The column the default sampler stratifies on, or None.
     """

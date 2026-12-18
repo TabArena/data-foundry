@@ -1,5 +1,532 @@
 # Changelog: TabArena v0.2 working copy
 
+## 2026-12-16, third-round decisions applied to eight datasets, two containers built
+
+The curator's answers to the third review round of the wide and many-class batch, applied to the definitions, the
+records and, for one metric, to the shared metric library. Two decisions change what a method gets, so the
+curator asked for those two containers: `fpa_fod_wildfire_cause_1m` is built as
+`01a27e55-4c32-73a5-8382-0742b43d22ef` (checksum `v2:8ce2f2da8ea8`, 0 errors, 0 warnings, 4.6 GB peak) and
+`sorel_malicious_pe_1m` as `01a27e6d-04ab-7a95-8284-ae72c4854931` (checksum `v2:c980c786b134`, 0 errors, 0
+warnings, 334 GB peak, 42 minutes); both reload with the stored checksum, and both were built from a clean tree at
+`b646d5b9`. The six other datasets change no row, fold or value, so no container of theirs is rebuilt.
+
+The task probe was re-run on both containers. `sorel_malicious_pe_1m` flags `solved` again, on the plain ROC AUC
+(LightGBM 0.996), which is the flag the declared metric already answers: up to a 0.1% false positive rate the
+families spread 0.924, 0.892, 0.565 and 0.549 for the best single feature. `fpa_fod_wildfire_cause_1m` flags
+`one_feature` for the first time (`nwcg_reporting_unit_id` on all three splits, skill +0.187 against +0.183 for
+untuned LightGBM), and the flag is the probe's 200,000-row cap: on the whole training sides the unit's shrunk
+class rates give log loss 1.5022 / 1.5275 / 1.4796 against 1.4051 / 1.4415 / 1.3747 for LightGBM tuned on an inner
+time-ordered validation, the model ahead on 3 of 3 splits by 0.0960 (sd 0.0095), 22% of its margin over the class
+shares. Both are kept with no change to the definition, and both answers are in the records and in the task-probe
+reference's cases.
+
+- `fpa_fod_wildfire_cause_1m`: the use case leads with the discovery-time use, the one the split tests, and names
+  the retrospective attribution of the fires whose record carries no cause as the same model applied later (issue
+  12, b). The record carries `Class-dependent Recording` with the one note the rule asks for: the hour's
+  missingness per window (0.0% to 30.6% in 2022, 0.0% to 27.9% in 2024, against the 2.8% to 21.5% pooled), the
+  county code missing only in training, the land owner, and what the recording alone gives away once the reporting
+  unit is in the model (unit-conditioned Cramer's V 0.057 to 0.090; a format-and-missingness model 1.85973 against
+  the class shares' 1.83804) (issue 13, b). `source_reporting_unit`, `nwcg_reporting_unit_id` and `state` are
+  stripped and upper-cased in cleaning: 22 levels collapse, 4,718 rows (0.43%) change value, 189 of them in a test
+  window, and no collapsed group carries more than one unit name (issue 14, b).
+- `sorel_malicious_pe_1m`: the three windows keep the reason that does not depend on our sample size, the
+  release's own test set, with the note that the training floor bounds nothing at this size (issue 10, A); the ten
+  hashed bins that hold one flag name each ship as named yes/no categories, under the sibling's names, with the
+  hashed-block note rewritten and its cancelling bins corrected against LIEF 0.9.0's lists (issue 12, B). The
+  metric reason now states a resolution measured on the windows that ship instead of the earlier sample's: a
+  bootstrap SE of 0.0012 to 0.0022 per tree family and 0.0061 to 0.0079 for a linear model, and the same figures
+  when the near-copy groups of our own five-column key are resampled in place of single files, the release
+  labelling no family (issue 11, C).
+- `smartshark_release_defect_prediction`: the declared Popt reads a submission by the score per logical line.
+  `mean_group_popt` takes a `rank_by` parameter (`score`, the default, or `score_per_effort`) with its tests, and
+  the definition declares the new key (issue 12, A).
+- `tcga_pancancer_tumor_type`: the keep of the non-poly-A rows covers all seven, six of which no field marks
+  (issue 16, a); the splits comment states what the 34-tumour bile-duct class carries of a fold's loss, with the
+  random-patient control beside it (issue 17, b).
+- `cns_tumor_methylation_classification` and `sarcoma_methylation_classification`: the short-class keep stays a
+  recorded exception, restated on the shipped sets (4.4% of the scored tumours carrying 16.3% of the best family's
+  loss; 3.8% carrying 11.1%), filed in the rule's Cases table for both (sarcoma issue 13, b, which decides the
+  pair). The CNS merge criterion is corrected to the one that was applied, so the WHO 2016 variants that reach the
+  floor as their own diagnosis stay (cns issue 18, a); `material` stays dropped on the cohort tie and the chordoma
+  class keeps the source's value (sarcoma issues 14 and 15, a).
+- `cesnet_quic22_service_classification_1m`: no `Selection Bias` marker, with the distinguishing fact written into
+  the rows bullet (issue 13, A).
+- `ember2024_malware_detection_1m`: the question drops "alone", so the text no longer contradicts a feature set
+  that holds the arrival time (issue 8, B).
+
+## 2026-12-15, `cesnet_quic22_service_classification_1m`: third review round (no container built)
+
+A full panel on the definition as it stands, eleven documents. No defect, no leak, and nothing in the rows, the
+features, the folds or the metric changes; the round is text. Nineteen corrections are made and three questions go
+to the curator.
+
+The round was convened on the task probe's `few_minority` flag. Four panelists counted the shipped folds
+independently: all 102 services are present in every 500,000-row test window, the rarest holding 9, 18 and 6 flows,
+and no class is under 5 in any window. The flag describes the probe's own unstratified 200,000-row test-side cap,
+not the folds.
+
+The two heavy bundle checks, which the cell budget has always skipped here, were run outside the bundle on all
+18,350,075,070 cells of the shipped frame and come back empty: no duplicate column, no column all missing, no
+duplicate row over the 135 columns or over the 134 features. Both answers are now recorded in
+`accepted_check_warnings` with the frame they were measured on, as `gse40279_methylation_age` does. A sample would
+have answered the column question wrongly: on the first 2,097,152 rows `psize_bin1` and `psize_bin1_rev` read as an
+exact copy pair, because their 16 and 79 non-zero flows are spread over the month.
+
+- The overrunning flows are 133 of the 140,473,648 service flows and 131 of the shipped frame, not 112, which is
+  the count on no frame; the millisecond rounding explains the 30.5% that exceed `duration` by at most a
+  millisecond, not these.
+- The whole-flow gain is 0.013 to 0.018 by its own numbers, which excluded their own middle window, and 0.018 to
+  0.020 on a fresh 200-tree fit. The first-30-packets arm is named as a lower bound rather than the cost of a
+  pre-close prediction point: `ppi_len` is min(`packets` + `packets_rev`, 30) on every test flow and the missing
+  pattern of the 88 per-packet columns repeats the counts, so such a frame cannot be built by dropping columns.
+- The copies across the split are restated with their frames and the equality relation each belongs to: 635 pairs
+  of the frame's rows and 785 of the release's are equal without `time_first`, compared bit for bit and then read
+  value by value, and 826 under a hash that treats a stored -0.0 in `duration` or `ppi_duration` as 0.0. At most 6
+  of a window's 500,000 test flows have such a copy anywhere in its train side, and none once the start time
+  counts. The range of 20 to 64 that stood here counts the whole test day before the stratified draw, and "at most
+  0.001%" was wrong on its own terms (64 of 500,000 is 0.013%).
+- The pure-value sentence is re-run on the shipped frame: eight values, not seven, the eighth `ppi_size_03` = 114
+  bytes on 1,403,074 `apple-privaterelay` flows. Both the level counts (19,046 addresses and 1,250 networks on the
+  release, 18,859 and 1,230 in the frame) now name their frame.
+- The difficulty note is rewritten. The probe's linear model and its default LightGBM are saturated rather than
+  weak: with 102 classes the multiclass hessian is about 0.02 a row, so an unbounded leaf runs the margins away
+  within a few rounds and the default fit reaches 19% accuracy on its own training rows; the same model and tree
+  count give macro ROC AUC 0.504 as released and 0.9957 with a hessian floor. Reference points are given so a
+  diverged run can be told from a bad one.
+- `time_first` is named as a model input, which it is at the export point. Handed to a tree as a raw epoch second
+  it costs 0.0006 to 0.0024 log loss on the three windows, reversing the sign the first round recorded, because
+  under a temporal split every test value lies beyond the training range.
+- Where the unlisted flows would land is measured: 63.7% of the release's 12,752,625 background flows go to a
+  server address that also serves a listed service, so the misattribution is concentrated. Scaled to the network,
+  it raises the reported byte volume of `google-services` by 150% and of `google-play` by 44%, against +5.0% over
+  all 102.
+- The fold spread is a spread across kinds of day, and the three 1M training draws share 62% to 84% of their rows
+  because the sampler permutes the frame once with one fixed seed for every fold.
+- The comparison the field rule asks for is on the page, quoted from the source's own Table I: its best model
+  reaches 80.87% accuracy against 97.5% here, and the difference is the four identity columns the paper leaves out
+  and a one-day horizon against its three test weeks, not a better model.
+- Smaller: the gap's export counts (3,387 / 3,318 / 2,012, mapped to the right windows), the rounding behind "21 of
+  the 102 services", the statistic behind "about 1.7 times" that no natural measure reaches, the capture end as a
+  start time, the row budget's train-side ground, the score's per-flow weight against the report's per-byte weight,
+  and the nearest opposite precedent named.
+
+The stale figures this dataset's row carries in the use-case rule file are corrected in the same change.
+
+## 2026-12-15, `ember2024_malware_detection_1m`: third review round (no container built)
+
+A full panel on the definition as it stands, eleven documents. No Must is breached and no agent asks for a different
+split, metric or window. The two heavy checks the cell budget skips were run at full size and pass (0 duplicate
+column pairs of 2,543; 3, 1 and 1 exact copies among the 539,925 scored rows, all same-label), the authors'
+extractor was read in full and reads no network, clock or trust store, and the split rebuilds to the row. Nothing in
+the rows, the features, the folds or the metric changes; twenty-two corrections are made and three questions go to
+the curator.
+
+The panel's two largest measurements:
+
+- Every collection shortcut and every transductive channel is worth nothing where the task is scored. The DLL bit
+  alone is full ROC AUC 0.829 and 0.503 in the scored region, the signature bit 0.722 and 0.501, the whole
+  submission-clock channel 0.710 and 0.50166. A bound at 0.5% of the benign files cannot be reached by a binary
+  feature that only sorts inside its own block.
+- The one gain that clears the noise trains on rows the fold's own train index withholds. The kit hands out one
+  table with all three folds, so crossing the 91-day gap is worth +0.01449 at 200,000 training rows and +0.01249 at
+  the shipped million, and a model trained only on rows after the test window beats an honest one on two of three
+  folds. The benchmark's protocol already excludes it; whether the notes say so is issue 9.
+
+The corrections, in short: the source citation named a sentence the paper's first section does not contain; the
+benign side discards the grey zone rather than holding "only clear cases" (9, 13 and 40 of a test window's roughly
+90,000 benign files carry any engine detection, against 43% to 46% in the sibling, whose own control moves the
+score +0.003 to +0.016 for tree families and +0.03 to +0.07 for an MLP, with the family order unchanged); 66 parser
+warnings ship, not 87; 59 files carry the extra static analysis in both copies; the time column's separation is
+0.548 to 0.579 on the full curve and 0.4997 to 0.5005 in the scored region, and the recorded +0.003 is the gain
+from *adding* derived calendar features on top of the raw timestamp, which re-measures at +0.00005 (z 0.07); the
+near-copy bullet described the release's twelve test weeks rather than the shipped windows and its AUC pair does
+not reproduce, so it is rewritten on the shipped windows with the nearest-neighbour baseline named; a new bullet
+says what the 0.5% false positive rate averages over, with a carrier-aware drop (-0.0032, -0.0006, -0.0037)
+replacing one that left three carrier columns in the table; the oldest window lies inside the release's own
+training period, so the authors' 14 published models have seen every file of it; the newest window scores above the
+older two because about 12% of its malicious files are one wave of malformed PE droppers; two check warnings gain
+acceptance entries; the sentinel reason named only the section bins and over-stated one group; the metric reason
+was wrong about the sibling, since both papers name the same rate and what differs is what a window resolves (about
+90 false positives bound the region at 0.1% here against 214 to 254 there); the gap's written basis was the
+authors' query date, not when a verdict existed; two week-numbering bases are told apart; and the label filter
+leaves the week of 23 June 2024 at 31.0% malicious against 50.0% elsewhere, at the middle train side's edge.
+
+## 2026-12-15, `tcga_pancancer_tumor_type`: third review round (no container built)
+
+A full panel on the definition as it stands, eleven documents. No validity failure: the column audit over all
+457,197,440 cells found 0 duplicate rows, 0 duplicate columns and 0 pure feature values, the leak probe finds 0 exact
+copies among the 155,380 test rows, and the 60 splits reproduce from the definition to the row. No row, feature, fold
+or metric changes. One code line, one record field, one source link and a set of page facts measured before the
+second round's drops are corrected; two weighing calls go to the curator (issues 16 and 17).
+
+- `_decisions` counted the group column as a feature, so the generated decision table printed 2,345 genes dropped and
+  58,315 kept while the same page declares 58,314 features. The count is `df.shape[1] - 2` (the frame also holds the
+  target and the group column).
+- `required_split: [Grouped (NON-IID)]` is added to the record, which both methylation siblings carry and this one
+  did not.
+- The GDC mRNA analysis pipeline, which produced the shipped `tpm_unstranded` values, is named in the source bullet
+  and added to the record's `source_links`. Both links the record and the definition offered for the shipped values
+  pointed at the PanCanAtlas page, which publishes the EB++ batch-adjusted 20,531-gene matrix the definition
+  deliberately does not use.
+- The site-against-random cost sentence read its two numbers in the reverse order of its own subject.
+- The route's localisation was measured with the glioblastomas that were dropped on 2026-12-07. On the rows that
+  ship, the read-layout route is in every gene family (ROC AUC 1.00 from the non-polyadenylated small RNAs alone,
+  1.00 from the 51,569 columns outside them, 0.98 to 0.99 from the protein-coding genes alone), so no gene-set cut
+  removes it. The sentence claiming a cut would is replaced.
+- "Pathology-confirmed" is replaced: the source ships an exclusion file, so a kept row means the review did not
+  reject it.
+- The centre-and-library clause is false for the one total-RNA re-sequenced lung adenocarcinoma, which is a test row
+  in 20 of the 60 splits; it now carries that exception in all three places it appears.
+- The colon-and-rectum cost is the pre-merge task's. Merged, those rows carry 0.0 to 1.8% of a fold's loss.
+- The group key is not simply one institution's submissions to one study: 16 institution-and-type pairs sit on two
+  site codes (738 rows, 9.4%), four of them inside one study, so 7.0% of test instances have a submission batch of
+  their own institution in training. The clause is corrected in five places and in the `GROUP` docstring.
+- The plate pair is the weaker of the two batches (0.70 against the site batch's 0.77), and against a matched control
+  that removes as many random same-class rows it is worth about 0.05 log loss and 1.2 accuracy points, not the 0.016
+  measured without a control. The keep itself stands: plate and site together leave one connected component of 8,191
+  rows, and purging the test plates leaves 201 to 542 training rows with 6 to 10 of the 27 classes empty.
+- TCGA-05-4245's own figures are restored. The route bullet quoted misc_RNA 52%, protein-coding 36% and "about
+  2.6 times lower than its class"; those are the mean of that row and TCGA-21-1070, the second total-RNA row, which
+  the same round dropped. The row alone is misc_RNA 68.4% (0.2% on average in the poly-A lung adenocarcinomas) and
+  about a quarter on protein-coding genes (86%), so about 3.5 times lower than its class.
+- The kidney proportions were inverted, "a TCGA project" was described wrongly, and nine counts were stale.
+- A per-row transform cannot align the two sequencing protocols: the route is in which gene types the library
+  captures, not in a per-sample scale, so no rescaling of a row's values recovers the poly-A composition.
+
+The task gamer's two largest gains read other test rows and are outside the benchmark's protocol, which lets a fit
+read only a split's training rows and each test row's own features: the membership signatures of the 60 splits
+rebuild all 618 sites exactly, every site holds one class, 98.08% of test rows have a same-site sibling in their own
+test fold, and pooling an honest model's probabilities inside the recovered sites takes the log loss from 0.1416 to
+0.0086, while caching each row's label across the 60 splits scores 0.0000. The ruling of 2026-12-12 on the same kind
+of channel stands; both are recorded in the record against the larger measurement.
+
+## 2026-12-15, `fpa_fod_wildfire_cause_1m`: third review round (no container built)
+
+A full panel on the definition as it stands. No validity failure: three independent attacks (the column audit column
+by column with the codebook open, the split audit, and a task gamer told to win with no rules) found no leak, no test
+fire has a feature copy on its own training side, the split reproduces from the definition to the row, and the task
+probe's `one_feature` flag clears on measurement (a tuned honest baseline beats the single best column by 0.166 log
+loss). Nothing in the data, the split, the target or the metric changes here; everything below is text, and three
+questions go to the curator (the prediction point, the `Class-dependent Recording` marker, and whether the
+whitespace and case variants of the two unit codes and `state` are normalised before the first container is built).
+
+- The row count is corrected to 1,094,292. The known-cause filter leaves 450 fires of 2020-2021 in no window (38 of
+  2020 and 412 of 2021, whose cause reached the national record in 2024, 2025 or 2026; Nebraska 248 and North Dakota
+  110, debris burning 230 and natural 91), and a row no split uses is not kept. The train-side shares (84.3%, 87.8%,
+  92.6%) are the same on either count, and the clause claiming the train sides keep every fire since 2005 up to the
+  gap goes with it.
+- The noise floor is re-measured with the configuration behind the quoted scores (300 rounds, learning rate 0.08, 63
+  leaves, 0.8 row and column sampling), over 5 seeds on the whole shipped train sides: 0.031 (2022), 0.101 (2023, one
+  seed at 1.5054) and 0.016 (2024), standard deviations 0.012, 0.042 and 0.006. The band the record carried
+  (0.009-0.027) was measured on 300,000-row training samples and is 3 to 10 times too small; two seeds give
+  0.0002-0.0088 and miss the tail entirely. Every comparison that leaned on the floor now carries the band and its
+  configuration, the single-seed triples whose configuration is not recorded are struck, and the differences the
+  start-year and recent-history sentences rest on are stated as inside the spread. The decisions do not move: they
+  rest on the collection break, not on the scores.
+- The interagency shares are restated from the shipped splits: the training sides are 2.7% (2022), 6.5% (2023) and
+  11.4% (2024) interagency, not "5.3% to 14%", and 88.6% to 97.3% of the training fires come from the older systems,
+  not 86-95%. The correction runs the way the two sentences warn: the known-cause filter removed the newest
+  interagency rows, so the reporting shift from training to test is larger after it, not smaller.
+- The domain practitioner's nine wording corrections are applied: what the undetermined value holds (418,586 fires
+  the release classifies `Human` with no general cause and 270,796 with no cause information at all, none `Natural`);
+  why "Other causes" is near-empty before 2021 (the legacy residual was crosswalked into the undetermined pool, so
+  leaving the class out is what keeps the training and test populations comparable across the break); the standard's
+  12 named general causes, with `Natural` rather than a lightning class; the target as the cause the record carries
+  at the edition's extraction rather than a value fixed once; `source_system` as the compilation's field rather than
+  the fire report's; the pool as the fires whose record names none rather than those whose cause is never found; the
+  land owner dropped as a reason for the 2005 start, which the hour and the collection break carry; and the note that
+  every row is a closed report, since a fire enters the release only with a discovery date, a final size and a
+  survey-precise point.
+- The protocol line now covers training on rows the fold withholds, measured at -0.0367 log loss on the 3-split mean,
+  and its own figure is restated at the third round's 0.0115 for the same channel. The known-cause filter is named as
+  a selection on who reports (state and local reports take 93-96% of every window's removals against 75% of the
+  eligible rows; Indiana loses 59.7% of its 2024-window training fires), and a clause at the head of the split
+  comment says which use the windows, the gap and the filter serve.
+- Nine counts measured wrong are replaced: the hour's post-change range (2020 is 35.3%, the 4-16% holds from 2021);
+  the land owner's range over the kept fires (16.7-43.2%, against 37-64% over the raw records); Florida's coordinate
+  precision, whose example was wrong and is struck; the number format's leak-probe score (0.506); "Other causes" read
+  off the state and the date, re-measured per window and stronger than written (0.805 / 0.767 / 0.799 against 0.807 /
+  0.790 / 0.668); the three states' never-coded causes ("never" holds for firearms in all three and throughout for
+  Georgia only); the states reporting without a time (5 of 55 have none, the median state 3.1%); the 2020-start
+  counterfactual (57,500 of 229,751, 25.0%); and the logistic regression that prefers keeping the reporting fields,
+  marked as measured before the train filter of 2026-12-12. Two notes are added: the three-month fallback decides for
+  5,108 of the 36,876 fires in the 2024 window's last nine months, and the 2022 window ends on 30 December because
+  the release holds no record dated 2022-12-31.
+
+## 2026-12-14, `sarcoma_methylation_classification`: third review round (no container built)
+
+A third panel on the definition as it stands. No validity failure: no column leaks, the shipped probe set is GEO's
+408,768 CpG probes minus the authors' two applicable lists exactly, the five centre sets reproduce from the
+definition to the row and reach the analytic ceiling of 711 scored tumours, no exact feature copy crosses the split,
+and no attempt to game the task beat a tuned honest model by more than a fifth of the gap between two model
+families. Nothing in the data, the split, the target or the metric changes; everything below is text, and the README
+is regenerated from it.
+
+- The short-class share is re-measured on the sets that ship: the 13 scored diagnoses of 7 to 9 tumours hold 31 of
+  the 711 scored tumours (4.4%) and carry 16.3% of the best family's log loss, 9.2% of a linear model's and 6.5% of
+  a random forest's, and training without the 23 short diagnoses lowers the other diagnoses' loss from 0.1109 to
+  0.0755. The figures the note carried (40.4% on 11.9%) are the 863-tumour sets' and go, with the clause that
+  claimed the share was larger than the short-class rule's kept cases reach; the recorded exception itself is left
+  as it stands until the curator answers issue 13.
+- Four statements measured on the retired sets are restated on the shipped ones. The never-tested tumours are the
+  harder ones by 0.153 log loss against 0.074 under random folds, with the hardness in the 152 whose diagnosis is
+  thin (0.209) rather than in the 156 of the single-centre diagnoses (0.099); the rank transform is a loss and not a
+  gain (0.475 to 0.651, against 0.480 for dropping the probes with a missing value and 0.478 for the array as a
+  feature); the recurrences score +0.057 log loss (SE 0.080) like the primaries of the 18 diagnoses that hold both,
+  where the note had -0.118; and the random-fold pair of the array-route control, which nothing on file measures on
+  the shipped sets, is struck rather than carried over.
+- The array route's four control numbers are the shipped sets' own: EPIC tumours put 0.121 of their probability on
+  EPIC-only diagnoses and 450k tumours 0.069, while on 450k-only diagnoses the two sides are level (0.045 against
+  0.048), so only the EPIC-only direction shows a gap. The sentence on the array mix now carries it: the EPIC share
+  of the held-out rows is 0.33, 0.75, 0.38, 0.87 and 0.42 against 0.61, 0.51, 0.60, 0.46 and 0.58 in training.
+- The within-diagnosis centre separation is restated with the preprocessing written down: a multinomial logistic
+  regression on 10,000 random probes at C=0.05, missing values filled with the training mean and no scaling, tells
+  one centre's tumours from the others' at a median ROC AUC of 0.78 over the same 46 diagnosis-centre pairs (0.46
+  permuted) and 0.68 within one diagnosis and array type (0.45). The pair counts, the diagnoses and the permuted
+  nulls were already right; the sizes were 0.92 and 0.82. A closing sentence says how every model figure in these
+  notes was fitted and that the probe sample draws no clinical column.
+- The missing-value figure is corrected and the reason the gaps are harmless is stated: the missing pattern alone
+  reaches macro ROC AUC 0.554 on the centre sets, at the level of the array type alone (0.563) and against 0.999 for
+  10,000 betas, where the note said 0.81; the exact 0 and 1 pattern reaches 0.718 and is the stronger of the two.
+  The gaps are GEO's own `NA`, written with the same constant detection p-value as every other value, and a probe's
+  missing rows sit on one chip 27 times as often as chance and on one array date 14 times, against 7 for the
+  diagnosis and 2.9 for the centre.
+- Both shipped clinical columns are described as they ship: `site` leaves 184 places (173 in the kept rows) and 102
+  kept tumours missing, which are the 87 the source leaves blank, the 10 blood controls and the 5 impossible places;
+  `site_tissue` has six levels (soft tissue 479, bone 216, visceral 131, skin 49, intracranial 45, lymph node 2) and
+  97 missing rows, the five impossible places keeping the tissue they name. The task summary's input sentence names
+  the same six levels.
+- The question and the use case stop describing a narrower task and a one-sided validation: the question is a tumour
+  sent for sarcoma typing, of bone or soft tissue and also of skin, viscera, an intracranial site or a lymph node
+  (227 of the 1,019 rows), and the use case adds that 26 of the 59 discrepant cases kept the histological diagnosis
+  and 4 of the classifier's calls were judged misleading beside the 29 revised in its favour.
+- The reasons for the two drops become statements about these cases. The 19 BCOR and CIC rows are dropped because
+  both classes were built from round-cell-NOS and Ewing or Ewing-like histology and the fusion is asserted for the
+  class rather than per case, so for those rows alone the diagnosis carries the class's wording; the 14 "not
+  otherwise specified" are all intracranial tumours sent by neuropathology departments, 13 in one provisional class
+  of the source's own. What the drop costs is written in full: the round cell differential is the commonest reason
+  the array is ordered and is not tested here, and a model trained on these rows will answer Ewing confidently for a
+  CIC- or BCOR-rearranged tumour.
+- The batch control covers the array date as well as the slide, which is the larger route: removing a scored
+  tumour's same-diagnosis training batch-mates and refitting costs 0.013 log loss by slide (SE 0.015) over the 4.1%
+  of scored tumours that have one and 0.009 (SE 0.009) by array date over the 8.9% that do, beyond removing as many
+  training tumours of that diagnosis from other batches — together under 1% of the score, with neither key shipped.
+  The sentence also says that the arrays were not run at the sending centre, and that a few rare diagnoses admit no
+  matched control at all.
+- The split notes say what the headline number is a number about, what the published scoring rule hands everyone and
+  what the score never covers: the same model scores 0.183, 0.137, 0.074, 0.174 and 0.064 on the five splits, the
+  largest sender of a set carries 57% to 83% of its loss and a single scored tumour 5.1%, so the spread is case mix
+  and not an estimate of the error, while the family ranking is the same in all five; moving probability mass off
+  the diagnoses a split cannot score is worth 0.006 log loss (SE 0.0015) to every participant alike; and 4 of the 28
+  control samples are ever scored, all of them blood, as skeletal muscle and reactive tissue are two of the 17
+  diagnoses one centre sent alone.
+- Smaller text: the chordoma class gets the source's own class table beside its name (median age 7, range 1 to 17, a
+  recurrent SMARCB1 deletion and INI-1 loss in every case, the WHO poorly differentiated chordoma rather than the
+  adult dedifferentiated one), the classes whose counts differ by one case are three and not four, the closest pairs
+  of tumours are 0.994 to 0.996 and not 0.98 to 0.99, the plain grouped alternative's seed-dependent figures are
+  given over three seeds (about 12 unseen-class test rows, folds of 29 to 481), and the download recipe adds GEO's
+  two series matrices (65 KB), which carry the per-sample material the clinical note compares with the case list's
+  and which the definition does not read.
+- In the record: the two checks skipped for width are recorded as run on the 1,019 shipped rows and all 405,844
+  feature columns (0 duplicate columns exact and at four decimals, 0 duplicate rows, 0 pure feature values) rather
+  than on the 1,077 cases; `site` and `site_tissue` are rested on this dataset's own measurement instead of on the
+  CNS sibling, which dropped its clinical columns five days earlier; and the record judgment drops the sentence that
+  still read open on the recurrences, which the same day's decision settled.
+
+Open for the curator: whether the exception recorded against the short-class rule is withdrawn, now that the figures
+it was recorded on are known to be the retired sets' (issue 13; 4.4% of the scored tumours and 6.5% of a random
+forest's loss, inside the rule's kept band), whether `material` stays dropped on the reason that holds — the
+material is the sending cohort here, 70 of 84 frozen samples from one trial cohort and 44 of 84 rhabdomyosarcomas —
+or is measured and shipped as the sibling ships it (issue 14), and whether the chordoma class keeps the source's
+value with the clinical reading as a clause or is renamed (issue 15). No container is built: nothing in this round
+changes the data.
+
+## 2026-12-14, `cns_tumor_methylation_classification`: third review round (no container built)
+
+A third panel on the definition as it stands. No validity failure: no column leaks, the probe set is the array's CpG
+probes minus the authors' four exclusion lists exactly, the three source sets reproduce from the definition to the
+row, no exact feature copy crosses the split and no missing-indicator or number-format channel shows, and sixteen
+attacks by a participant with the data in hand failed. Nothing in the data, the split, the target or the metric
+changes; everything below is text, and the README is regenerated from it.
+
+- The chip sentence is corrected on the sets that ship: 62% of the tested samples have no training sample on their
+  chip (68%, 60% and 59% per split) and 5 to 9% have a same-diagnosis chip-mate there, where the text said about two
+  thirds and 2 to 9%. The parenthesis that went with it (log loss 0.78 against 1.04 within the diagnosis) is a
+  91-class figure that was never re-run and is struck, and so is the claim that a route test on the processing date
+  shows no pull towards a date-mate's class: that test was run on the retired target and the retired sets.
+- The chip note's label now matches what it measures. The sentences measured before the re-target keep that label;
+  the shipped-split sentences move into a second note, the array batch on the shipped target and sets, with the 240
+  of 541 chips that hold samples of several sources, the corrected figures above, and the 590 of 2,389 tested
+  samples (23%, 26% and 26% per split) that have a training sample of their own diagnosis on their processing date.
+  Neither the chip nor the date is shipped.
+- The record's outcome and record judgment stop describing the retired 91-class task, and the material's
+  justification is re-measured on the shipped target: the material alone scores a log loss of 3.96 against 3.69 for
+  the training-side class shares (the old pair pointed the other way), it is worth 0.0013 (SE 0.0004) beside the
+  betas on the scored samples, and 37 of the 74 diagnoses are FFPE only (634 samples).
+- The accepted few-groups reason counts the sources a set scores, not those it holds out: 7, 20 or 24 of 52, because
+  the commercial supplier's 19 normal-tissue rows are held out in one set and scored in none.
+- The splits comment says what the headline number is a number about: the same model scores 0.370, 0.706 and 0.610
+  on the three splits, one sender carries 73.5% of the third split's scored samples and 83.5% of its loss and
+  another 47.5% and 46.4% of the second's, so the spread between the splits is case mix and not an estimate of the
+  error. It also says why three sets and not five: each split already scores about 796 samples.
+- What the score never covers is written down: 3 of the 72 normal-tissue samples are ever scored, as the commercial
+  supplier's 19 rows (12 of the 13 normal cortex and 7 of the 8 normal cerebellum cortex samples) are scored in no
+  split; the 393 samples that are never scored are the easier ones, not the harder (0.321 against 0.396 for the
+  2,389 scored, under random folds); and the public scoring rule lets any participant move probability mass off the
+  diagnoses a split cannot score, worth 0.005 to 0.007 log loss, under 1% of the score, for everyone alike.
+- The time basis's "Not tested" list names two channels the source hold-out leaves open: an array run in another
+  laboratory, the cohort's arrays having been generated at two core facilities rather than at the sending centre,
+  and the labelling practice, 2,006 of the 2,782 cases having been centrally reviewed at one institution and sitting
+  in all three sets.
+- Four claims the data does not support are repaired: the class description names the alteration for three of the
+  four molecularly defined classes, with the WNT class's monosomy 6 plus CTNNB1 quote added for the fourth; the
+  melanoma sentence becomes the fact that all 12 malignant melanoma rows here are named metastases in the case list,
+  where it claimed melanoma reaches the brain only as a metastasis; the families quote is restored the right way
+  round, the distinction without clinical impact being the one between the classes inside a family; and the material
+  note drops a contrast against random folds that does not reproduce (+0.0013, SE 0.0004, on the source sets against
+  +0.0013, SE 0.0006, under random folds).
+- The use case says what the array settles and who writes the diagnosis: the classification settles the molecular
+  part of the integrated WHO diagnosis and the lab writes that diagnosis with the slide beside the array, which no
+  longer contradicts the fit reason two lines below. The metric reason carries the sign-out threshold sentence
+  again: the source's calibrated score of 0.9 decides whether a case gets a class at all, not which class, so it
+  fixes no threshold metric.
+- Smaller text: the material bullet is renamed to the class-dependent recording convention and records that 35 of
+  the 52 sources sent one material only while the 17 that sent both hold 1,933 of the 2,782 rows, so the column is
+  no coarsening of the group key; and the clinical-fields note adds the case list's tumour-purity column, computed
+  from these same methylation values (the 72 normal-tissue samples, which hold no tumour, get 0.43 to 0.66), left
+  out with the rest.
+
+Open for the curator: whether the array-batch channel is kept with its size on file or closed by re-splitting
+(issue 16; removing a scored sample's same-diagnosis training batch-mates costs 0.093 log loss by processing date
+and 0.121 by chip beyond a matched random removal, 4.1% of the score, and neither key is shipped), whether the short
+classes' share is filed with the keep or the keep recorded as an exception as the sibling's was (issue 17; 11.1% of
+the loss on 3.8% of the scored samples, against the sibling's 40.4% on 11.9%), and whether the merge criterion the
+definition states reaches the WHO 2016 variants that ship as their own diagnosis (issue 18; pilomyxoid astrocytoma,
+8 samples, 3.8% of the whole score at accuracy 0). No container is built: nothing in this round changes the data.
+
+## 2026-12-14, `sorel_malicious_pe_1m`: third review round (one name list changed, no container built)
+
+A third panel on the definition as it stands. No validity failure: every feature comes from the file's bytes at the
+first sighting, the three windows reproduce row for row with no training file first seen at or after its window, and
+no attack from the participant kit beat the refit noise inside a fold. Nothing in the data, the split, the target or
+the metric changes. One name list does change, which renames two levels of a decoded column, so the container has to
+be rebuilt before it ships; everything else is text, and the README is regenerated from it.
+
+- The near-copy share is re-measured on the shipped sample, by the bullet's own recipe, against both training pools:
+  14.2%, 15.0% and 13.6% of the test files (newest window first) have a look-alike within distance 0.5 in the million
+  a benchmark fits on, and 17.6%, 18.7% and 16.3% in the whole train side, with the same label in 99.6 to 99.9% of
+  cases. The figures the bullet carried were measured on an earlier, four times smaller sample; the with/without
+  scores of the same bullet stay and are labelled as that sample's.
+- The splits comment gets the protocol line for the rows the split withholds, with what reading them is worth:
+  training on the gap rows at equal training size is +0.0315, +0.0165 and +0.0147 partial ROC AUC (newest window
+  first) and the rows after the window another +0.0171 and +0.0236, against a refit-noise range of 0.0041 and 0.026
+  between the best and second-best model family.
+- The train sampler is described as it ships: a million of each side, drawn at random from the newest year before the
+  window and stratified on the target, not "a random million". The oldest window's newest year holds about 1.95M
+  files at about 62% malicious, against 65.9% for the whole side.
+- Four counts are corrected to the shipped build: 4,876,749 files are prepared, of which 4,465,222 are rows; the
+  table is 51.72% malicious (2,309,301) against 50.83% of the sampled files, because the gap months that fall out of
+  every split are the benign-heavy ones; the files in the gap are in no split and in no table; and the exact copies
+  across the split are 6, 15 and 4 test files (newest first, 25 of 1,052,185 test rows), where the text said none.
+- The gap's cost and the first sighting's worth are restated at the shipped size: no gap at all is +0.0215, +0.0254
+  and +0.0374 partial ROC AUC and a 30-day gap +0.0152, +0.0197 and +0.0230; dropping the first sighting costs
+  0.0068, 0.0042 and 0.0176 (oldest window first), against the same refit noise of 0.0041.
+- The metric reason says what each number is measured on: the 0.942 to 0.979 spread is the earlier sample's, the
+  three windows that ship give 0.923, 0.897 and 0.563 against ROC AUC 0.996, 0.993 and 0.974, and no bootstrap of any
+  kind has been run on the shipped windows.
+- The window length's two bounds are written down: 30 days is the longest length that gives three windows above the
+  training floor (45-day windows leave 64.8%, 53.0% and 41.2%) and the shortest that keeps a few hundred false
+  positives in each window's scored region (14-day windows halve them).
+- `header_coff_machine`'s name list becomes the parser's own: `ARM64` is dropped, as the parser's version has no such
+  name and 321,885 rows (7.2%) read "AMD64 / ARM64" because of it, and `RISCV128` is added, so the 243 files in that
+  bin read "R4000 / RISCV128". This is the change that needs the rebuild.
+- Smaller text: Berlin and Saxe (2016), the paper the source cites for its time split, is quoted for the gap's length
+  ("several months (e.g. 100 days)"); the `Selection Bias` bullet contrasts the two malware sets' benign sides (one
+  vendor flag here against zero detections after a 30-day rescan); the download description documents the
+  `baselines/` folder and the two data-directory fields whose names do not say what they hold; the repair bullet
+  states that the five yes/no flags of the 489 unparsed files read "No" for the same reason as the rest of those
+  rows' 1,701 parse-dependent values, which stay as the authors wrote them; the label delay reads "about 20 months
+  after the newest file was first seen and longer for every other file"; the volume and intake anomaly is restated on
+  the shipped sample; and the limit on the sample's size is stated as a property of the build, without naming the
+  machine it was measured on.
+
+Open for the curator: a fourth test window from 13 December 2018 under an exception to the training floor (issue 10),
+the resolution the metric reason states and the unit it is measured on (11), and the ten hashed columns that are one
+PE flag each (12). The container is not rebuilt here: the machine name list and whatever the curator decides on
+issues 10 and 12 belong in one rebuild.
+
+## 2026-12-14, `smartshark_release_defect_prediction`: third review round (no container built)
+
+A third panel on the definition as it stands. No validity failure: the features are all pre-release, the cohort cut
+is label-free, the split is the source's cross-project design and reproduces row for row, and no attack from the
+participant kit found a channel a deployed model would lack. Nothing in the data, the split, the target or the
+metric changes; everything below is text, and the README is regenerated from it.
+
+- The protocol bullet states the sat-out releases' channel in the declared metric: matching a test row to a later
+  release of its project on a 66-column syntax-tree and size profile and adding that row's label gains
+  +0.073 ± 0.018 Popt (8 of 9 splits) on the 40% of test rows that find a match, where the bullet named
+  +0.018 ROC AUC, measured under the retired metric, before the release filter and on the mildest form of the
+  exploit.
+- The repeats exception is restated in the declared metric, in the splits comment, in both accepted warnings and in
+  the repeats rule's cases row: in 2,000 draws of 10 of the 20 repeats no pair of rankers more than 0.019 Popt apart
+  changed its 60-split order (the largest gap that flipped is 0.0128, a random order against file size, in 0.4% of
+  draws), and the 30 shipped splits give the 60-split order for every pair measured. The record's exception line
+  says half the compute (19 minutes against 37), not a third.
+- The splits comment and the never-tested warning give the coverage in the metric's own unit: the 30 splits score
+  141 of the 192 releases the filter admits (183 of them at 60 splits), each 1.55 times on average, and
+  six projects hold no release that passes it, so they are tested but never scored.
+- Two facts of the 2026-12-12 scoring choice are written down: the filter is the source's rule read on our label,
+  so 192 of 279 releases pass against 213 on the source's, and a mean 26.8% of a split's test rows lie in releases
+  the filter scores nothing on.
+- The metric reason no longer claims the source reports recall and precision but no F1: all three are computed only
+  in the replication package.
+- Four numbers corrected: the median fix delay in the record (232 days), the median project (5.5 releases), the
+  defect rate before 2017 ("4-9% from 2003 on"), and the group probe in the few-groups acceptance
+  (0.801 ± 0.031). The record judgment counts 2,769 `SM_*` columns, 2,716 of them aggregates.
+- The size note names the baselines that win under the declared key: file size falls below a random order, while
+  `MOSER_revisions` (0.565) and `MOSER_authors` (0.558) rank at or above untuned LightGBM (0.554). It also says
+  what these splits separate: model families from the simple orders, and not tuning (600 trees against 200 is
+  +0.0000 ± 0.0021 Popt over 60 splits, where the same pair is +0.0230 ± 0.0014 ROC AUC within release).
+- The anomaly bullet covers all four dispersion families, not `_gini` alone: `_shannon_entropy` (171 columns) sums
+  `p^2 ln p`, `_generalized_entropy` (214) and `_theil` (205) divide by the floored mean (202 generalized-entropy
+  columns hold negative values), and one `_hoover` column leaves [0, 1] on the signed maintainability index. The
+  values stay as published, and the bullet says that 0 is also these statistics' undefined return.
+- The two notes the second round decided and never wrote are in: the `REFACTOR_*` counts are the commit's whole
+  refactoring list counted once per tracked file, and `MOSER_weighted_age` is -1 to -3 months in 213 rows.
+- The time basis names where the label still moves with time: 0% defective in the 2002-2003 releases against 2.3%
+  to 5.3% from 2005, and the cohort's two cuts are recording cuts.
+
+Open for the curator: whether the metric ranks by the model's probability or by its probability per logical line
+(issue 12; the same model gains +0.040 ± 0.006 Popt by dividing, the key orders model families almost independently
+of how well they predict, and a training-side-selected single column matches the fitted methods under it), and
+whether the restated protocol line is remedy enough for a channel now measured at +0.073 Popt or the test sides
+should keep only each held-out project's latest release (issue 13).
+
+## 2026-12-14, three datasets: the second round's last decisions (no container built)
+
+The curator's decisions of 2026-12-14.
+
+- `cns_tumor_methylation_classification` and `sarcoma_methylation_classification`: the rows the sources name as
+  recurrences stay (87 and 72), with cns's 20 named metastases, under the test "drop if there is a leak and keep if
+  otherwise". No leak shows: each source gives one row per patient, the closest pair of rows holding a recurrence
+  stays inside the band same-type tumours reach (0.9907 against a 99th percentile of 0.9925; 0.979 against 0.992 to
+  0.996 for the control pairs), almost every close pair sits inside one held-out place set, and neither source records
+  a carried-over diagnosis or treatment between two specimens. The findings and the reason go into the label and row
+  notes; no row, feature or split changes, so the place sets of both stand.
+- `cns_tumor_methylation_classification`: a sample is tested only where its diagnosis keeps five or more training
+  samples once its tissue source is held out (`MIN_TRAIN_PER_DX`), and the three held-out source sets are searched
+  again under that floor (issue 13, c): 2,389 of the 2,782 samples are tested (796 / 796 / 797, 64 diagnoses) against
+  training sides of 1,832 / 1,937 / 1,795, and 393 are never tested (the 128 of the 10 diagnoses one source sent
+  alone, and 265 below the floor). 2,389 is the most any assignment can test under the floor. What the earlier sets
+  measured beyond these was the starved training sides, not the source: on the samples both test they give a log loss
+  of 0.581 against 0.579, while the source shift stays (0.579 against 0.389 under random folds). The splits comment,
+  the task summary, the group definition, the accepted warnings and the material and clinical-field notes are
+  rewritten on the new sets. The 20 rows named metastases stay, with the reason in the label-origin note (15, a). No
+  row and no feature changes; `dataset check` 0 errors, 0 warnings.
+- `smartshark_release_defect_prediction`: the 10 repeats and 30 splits stay (issue 10, A), with the reason restated:
+  each repeat draws a new partition of the 38 projects and scores 5 to 11 releases per split, 141 over the 30, and in
+  2,000 draws of 10 repeats every pair of methods more than 0.018 apart keeps the order it has over 60 splits, against
+  a frame of 112,388 rows by 3,231 features. Definition text only.
 ## 2026-12-14, the last four containers for the dev registry rc8 (193 containers built)
 
 - Built with the same setup from their manual downloads, each file at the checksum its definition states:
@@ -32,6 +559,154 @@
   pyarrow's default limit of 100 MB; the loaders now raise the limit) and economic_well_being_prediction_challenge
   (raw files missing; the public copies the definition names match its pinned checksums).
 
+## 2026-12-13, `sorel_malicious_pe_1m`: four sixteenths of the release (no container built)
+
+- Sample (Andrej, review issue 9, b): the sample grows from one to four sixteenths of SOREL-20M, the files whose
+  SHA-256 starts with 0, 3, 8 or a (4,876,749 files, 50.83% malicious against the release's 51.16%). It is the largest
+  sample that builds with its checks and probes here: the probe step peaks at 611 GiB against the largest node's
+  739 GB, so the whole release does not fit. Prefixes 3 and a sit closest to the median prefix month by month (0.93
+  to 1.14 times it); prefix 1 was not taken, as it shares prefix 0's benign batches.
+- The folder is renamed `sorel_malicious_pe_1m`: every train side now passes the 1M-row budget (2,598,196 /
+  2,994,046 / 3,413,037 files, 53 to 70% of the rows), and the test windows hold 305,132 to 396,553 files, each
+  under the 500,000-row test budget. About 214 to 254 benign test files fall above the metric's 0.1% false positive
+  rate, so the partial ROC AUC is read on more files than before.
+- Marker (Andrej, review issue 8, B): `Selection Bias`, with `ember2024_malware_detection`. Both releases keep only
+  clear cases, dropping the files in a grey detection band (2 to 4 detections here, 1 to 4 in EMBER2024); those
+  files have a true class and reach a deployed detector.
+- Gap (Andrej, review issue 7, A): the 90-day gap stays, its cost now stated in the declared metric (0.010 to 0.033
+  partial ROC AUC) together with the 43.9% of rows an earlier window or a 120-day gap would leave for training.
+- Every count naming the sample is recounted in the definition's notes, the splits comment and the task summary;
+  counts measured on the first sixteenth are labelled as such. `dataset check`: 0 errors, 0 warnings. Leak probe
+  clean (best single feature 0.838, no exact copy across a split); task probe: LightGBM partial ROC AUC 0.923.
+
+## 2026-12-13, fourteen datasets: second review round (no container built)
+
+A second review of the datasets of this batch, with a fresh panel per dataset; the curator's decisions of 2026-12-12
+and 2026-12-13. Still open: `cns_tumor_methylation_classification` issues 13 to 15, `sarcoma_methylation_classification`
+issue 10 and `smartshark_release_defect_prediction` issue 10; `sorel_malicious_pe` follows in its own entry.
+
+- `aegis_bronchial_airway_lung_cancer`: each replicate patient keeps its last array, which removes the link between
+  class and scan day (issue 9, B); the two AEGIS-1 windows stay out on the 50% floor, not on their score (10, A).
+- `alfa_bank_credit_history_default_1m`: the repeat-client key drops the twice-recoded credit type and links from 5
+  products (issue 10, B); the gap is 670,000 applications, the label delay's estimate (about 5 months), and every
+  window trains on half the rows or more (67.5 / 58.8 / 50.0%), so the floor exception is gone (11, B).
+- `cesnet_quic22_service_classification_1m`: the packet directions `ppi_dir_02` to `ppi_dir_30` ship as categories in
+  words (issue 9, B); the whole-flow columns stay with the potential-leak note at the shipped-frame gain of 0.013 to
+  0.017 log loss (10, A); the stratify warning on the target is no longer raised (8, A); model figures re-measured on
+  the shipped frame, stale counts corrected.
+- `ember2024_malware_detection_1m`: each train side keeps only files last analysed before its window's start (34,071 /
+  34,004 / 35,039 fewer; train sides 72.3 / 61.3 / 50.3%; issue 5, B); the Capa drop is reasoned as a one-class
+  recording, `Class-dependent Recording` (6, B) and `Selection Bias` (7, B) added; metric, sentinel, time and copy
+  notes corrected - the 0.5% bound is the tuning helper's as context only, not a rate the authors tune by (the
+  2026-12-02 entry below says otherwise).
+- `fpa_fod_wildfire_cause_1m`: each training fire enters only once its cause reached the national record (approval
+  date, else the InFORM record's creation, InFORM snapshot of 2026-12-04), on top of the 3-month gap (issue 11, b);
+  train sides 922,491 / 960,911 / 1,014,087; the short-December warning accepted.
+- `kumc_inpatient_aki_prediction`: pulse and temperature ship as ordered bands, their order read from the admission
+  types (issue 8, B); the reason for keeping repeat stays restated as not recoverable, with a potential-leak note on
+  the later-stay channel (7, B); both blocks kept (6, A).
+- `sarcoma`: the random split over patients kept for a reference centre typing its own patients, with the institution
+  cost stated (+0.09 forest / +0.15 logistic log loss, of which +0.03 / +0.06 beyond the class mix; issue 8, B); the
+  source's preprocessing over all patients accepted with its measurement (9, B); `Class-dependent Recording` added
+  (10, B).
+- `sarcoma_methylation_classification`: the floor of seven tumours a diagnosis stays, the source's own floor for a
+  class, recorded as an exception to the short-class rule (issue 9, reply a), and the held-out centre sets are
+  searched again so that a tumour is scored only where its diagnosis keeps five training tumours in that split: 711
+  scored of 1,019 (141 to 145 per set), against 863 with 163 below five; `site` and `site_tissue` are missing for the
+  10 blood controls, whose `Blood` level is their class (11, b), and the 4 femurs and the thigh listed under the
+  upper limbs are missing rather than read as lower limbs, with two site synonyms merged (12, reply b).
+- `smartshark_release_defect_prediction`: the metric is the mean Popt within release on the source's release filter
+  (at least 100 files and 5 defective; effort in logical lines), with a new library metric `mean_group_popt` and an
+  `effort` metric-input role (issue 8, C); the few-groups warning accepted (11, B); the protocol line names the
+  held-out projects' other releases left in the table and the +0.018 ROC AUC a link to them would gain (9, B).
+- `tcga_pancancer_tumor_type`: the source's quality flags apply per tumour sample (7,846 to 7,840 rows; issue 13, B);
+  site OR (71 adrenocortical carcinomas) trains in every split (12, B); the split basis is rewritten as site-and-study
+  batches, the institution in training for about 80% of test tumours (11, B); TCGA-05-4245's total-RNA scale noted
+  (15, B); no protocol line for the test fold's class mix, which only a method reading other test rows can use (14,
+  A).
+- `treehouse_pediatric_tumor_type`: the patient's age restored in whole years, blanks missing, sex left out (issue 12,
+  A'); `lymphoma` and the supratentorial embryonal class kept with their ICD-O facts (13, a); the ribo-depletion-like
+  rows kept, their shortcut measured on never-scored rows (11, b); stale counts corrected.
+- `uniform_soybean_tests_yield`: stays retired (issue 5, A); the record corrects two grounds of the retirement.
+- `wioa_employment_after_exit`: the use case is the local board's planning at exit, with a note on exit-timing gaming
+  (issue 9, B); PIRL 935 code 1 kept with its distinguishing fact written (7, A); three windows kept (6, A); the
+  occupation and industry codes kept at the public file's detail with a potential-leak note on DOL's disclosure
+  shortening (8, A).
+- Knowledge files: case rows for `sarcoma` (split by institution declined; preprocessing kept with a note) and for
+  `Selection Bias` on the two malware datasets.
+
+## 2026-12-12, `alfa_bank_credit_history_default_1m`: the train sampler for an order without a calendar; constant-column warning accepted (no container built)
+
+- Framework (Andrej, review issue 5, a, implementing C): a numeric time column without `time_unit` whose windows count
+  rows (`TemporalSplits(unit="rows")`) is an order without a calendar. The unit guard accepts it, and the default
+  train sampler (`sample_train_positions`) takes the newest N rows of a train side on a numeric time column without a
+  unit, where it stopped before; the splits comment and the README say so. No change to the container schema; tests
+  for both; definitions.md names the case. A version that forgot its unit on a real time column still stops.
+- The definition builds: a benchmark trains on the newest 1M applications of each train side, the draw every unit gave
+  here (no unit's year holds 1M ids).
+- Accepted warning (Andrej, review issue 8, A): `dataset_constant_column` on `pre_loans3060__4`. Its only non-zero
+  application, 2,004,475, lies in ids 1,880,000-2,099,999, which no window trains or tests on, so it leaves the container
+  and the column is 0 in every shipped row. The column stays as the organiser encoded it.
+
+## 2026-12-09, the four tumour-type datasets: last open review issues decided (no container built)
+
+- `cns_tumor_methylation_classification`:
+  - Features (Andrej, review issue 11, e): age, sex and location are dropped, reversing issue 8 (b). Their gain came
+    only from blanks that follow the source and through it the diagnosis (log loss −0.0069 against the same columns
+    with blanks imputed); their values add nothing beside the betas (+0.0011, SE 0.0011).
+  - Text (Andrej, review issue 7, b): the protocol line on rebalancing a test fold's probabilities is dropped; on the
+    held-out source sets neither pulling predictions to the training shares nor adapting them to the test set's own
+    class mix pays (log loss 0.632 to 1.773 and 2.182).
+  - Definition (Andrej, review issue 2, a, re-deciding b1): `FAMILY` is dropped and no family column or score ships.
+    Capper et al. 2018 report their eight methylation class families beside the classes (error 1.14% against 4.28%),
+    never weighted against them, and under the diagnosis target four of the families are one diagnosis each; the
+    17-chapter mapping had no source basis. No data change.
+- `sarcoma_methylation_classification`:
+  - Notes (Andrej, review issue 3, a): both array types ship with no extra preprocessing; the curation notes give the
+    array route on the centre sets (0.126 against 0.039 of the probability on EPIC-only diagnoses) and show that no
+    harmonisation within a tumour removes it.
+  - Decision (Andrej, review issue 4, b): ships as is; the model families spread widely on the centre split (0.313 to
+    1.582).
+  - Accepted warnings (Andrej, review issue 5, A): `task_stratify_high_cardinality` and `groups_test_groups_few`.
+- `tcga_pancancer_tumor_type`:
+  - Decision (Andrej, review issue 8, c): confirmed as built (the clear-cell and papillary kidney tumours of the 2011
+    50 bp runs stay dropped).
+  - Notes (Andrej, review issues 9 and 10, a): the 603 single-end endometrial and colorectal tumours, the plates and the
+    50 bp lung squamous and breast batches are kept with the marker; the curation notes and the splits comment give
+    their numbers.
+- `treehouse_pediatric_tumor_type`:
+  - Reason (Andrej, review issue 10, A): the class floor of 10 donors stays, with a measured reason: on the hospital
+    split, lower floors would give the rarer diagnoses 22% to 62% of a linear model's log loss on 4% to 19% of the
+    tested rows and raise the common classes' log loss.
+- No rows or splits change except the three CNS columns.
+
+## 2026-12-09, `cns_tumor_methylation_classification`: three sets of tissue sources held out (no container built)
+
+- Split (Andrej, review issue 12, b): one repeat of three splits instead of random folds stratified by diagnosis.
+  The 52 tissue sources form three fixed sets (885, 884 and 885 tested samples), as the source is readable from the
+  profile and models gain from it (log loss 0.37 on random folds against 0.81 on held-out sources). The 128 samples
+  of the 10 diagnoses held by one source alone train and are never tested. Leaf `L-PLACE.sets`, time basis
+  `UnseenGroup`; the group basis is dropped.
+- Classes (Andrej, review issue 9, a): the merges and the diagnoses left out below the source's minimum of 8 cases
+  stand as built; 74 diagnoses on 2,782 samples.
+
+## 2026-12-09, `sarcoma_methylation_classification`, `treehouse_pediatric_tumor_type`: the split tree's place-set leaf (no container built)
+
+- Leaf (Andrej): both splits, fixed sets of whole places held out with the classes one place holds alone always
+  training, now have their own leaf in the split tree, `L-PLACE.sets`, shared with
+  `cns_tumor_methylation_classification`; their departure rows are removed. No rows, classes or splits change.
+
+## 2026-12-07, `sarcoma_methylation_classification`: `manifestation` dropped (no container built)
+
+- Features (Andrej, review issue 8, b): `manifestation` no longer ships. No rows, classes or splits change.
+
+## 2026-12-07, `tcga_pancancer_tumor_type`: glioblastomas and the 2011 50 bp kidney runs dropped (no container built)
+
+- Rows (Andrej, review issue 7, c): the 284 glioblastomas are dropped, as their sequencing route follows the class.
+- Rows (Andrej, review issue 8, c): the 466 kidney tumours of the 2011 50 bp runs (453 clear-cell, 13 papillary) are
+  dropped, the read length taken from the source's read groups, as models read the class from the run.
+- 27 classes and 7,846 rows ship over 618 sites and 58,314 genes.
+
 ## 2026-12-06, predict_students_dropout_and_academic_success: the year column states its unit (container rebuilt)
 
 - `Temporal(..., time_unit="years")`: one step of `enrolment_year` is a year, so the horizon and the gap have a
@@ -39,6 +714,252 @@
   of 2026-11-26; the task metadata gains `time_unit`, which changes the checksum. Built as
   `01a24b30-39b5-7d74-9c37-5f3ed9ad7211`; `dataset build` 0 errors, 0 warnings, 1 info
   (`splits_feature_rare_rate_shift`, a check newer than the last build).
+
+## 2026-12-04, seven datasets: decisions of 2026-12-04 (no container built)
+
+- `aegis_bronchial_airway_lung_cancer`: no gap on the scan order, which is the processing order of two finished trials,
+  not the time a patient is seen (Andrej, review issue 8, A as implemented). No change.
+- `alfa_bank_credit_history_default_1m`:
+  - Rows (Andrej, review issue 8, B): the newest 150,000 applications (ids from 2,850,000) are dropped, as their
+    default rate (2.79%) falls below every earlier period and immature labels cannot be ruled out. The windows move
+    back (test ids 2,100,000-2,849,999); the oldest trains on 48.3%, accepted as the curator's floor exception.
+  - Text (Andrej, review issue 9, B): a protocol line for a client's later application, which may list a test
+    application's loan and carry its outcome: each test row is predicted from the training side and its own features.
+  - Kept (review issue 7, A): the organisers' interval codes, with the note. Split and metric signed off.
+- `fpa_fod_wildfire_cause_1m`: Split (Andrej, review issue 10, b): a 3-month gap, so each window trains on the fires
+  discovered by 30 September of the year before (the final report is approved a median 67 to 78 days after discovery);
+  86.6%, 90.9% and 95.0% of the kept fires train the 2022, 2023 and 2024 windows. Split signed off.
+- `kumc_inpatient_aki_prediction`: split (IID, 3 x 3 stratified folds) and metric (ROC AUC) signed off. No change.
+- `smartshark_release_defect_prediction`: Split (Andrej, review issue 7, B): 10 repeats of the 3 project folds (30
+  splits) instead of SPLIT-33's 20, the curator's exception: each repeat scores one release per project, so more repeats
+  only draw other releases of the same projects, and the ranking of methods is stable from 30 splits; 57 releases (22.6%
+  of the rows) are never tested. Split and metric signed off.
+- `sorel_malicious_pe` (renamed from `sorel_20m_malicious_pe_1m`; the task holds a sixteenth of the release, 1,251,351
+  files, not its 20 million):
+  - Split (Andrej, review H, D): the 90-day gap stays, as antivirus detections arrive over weeks to months.
+  - Metric (Andrej, review issue 2, b): partial ROC AUC up to a 0.1% false positive rate (`partial_roc_auc`,
+    `max_fpr` 0.001), the range the paper names; the ROC AUC ranks the non-linear families on the third decimal.
+  - Accepted warning (Andrej, review issue 5, A): `dataset_missing_value_sentinel`; the -1 values are signed counts of
+    EMBER's hashing.
+  - Text (Andrej, review issue 6, C): near copies across the windows stated as natural, with their share (a fifth of
+    each window's test files; leaving them out costs under 0.001 ROC AUC).
+  - Kept (review issues 1, 3, 4): the SHA-256 prefix 0 sample, the first sighting to the minute, the plain hashed blocks.
+- `wioa_employment_after_exit`: Split (Andrej, review issue 5, D): the gap rises from nine to twelve months, the
+  outcome's delay (DOL's two-quarter lag after the outcome quarter); the windows stay April to December 2024, and April
+  to June 2024 trains on 43.6%, the curator's floor exception. Split signed off.
+
+## 2026-12-04, `sarcoma_methylation_classification`: referring centres held out (no container built)
+
+- Split (Andrej, review issue 2, d): one repeat of five splits instead of 10 x 3 random. The test sides are the 29
+  referring centres and studies (`Supplier`, now the group column `centre`, no feature) in five fixed sets, searched
+  so that every tested diagnosis keeps a training tumour from another centre: 164, 175, 175, 178 and 171 tested
+  tumours. The 156 tumours of the 17 diagnoses one centre sent alone train in four splits and sit out the fifth.
+- Time basis (Andrej, review issue 6, c): `UnseenGroup`, a tumour from a centre the classifier was not built from;
+  `split_leaf = "L-PLACE.random"`, listed in the split tree's table of definitions that ship another split. The use
+  case names such a centre.
+- Accepted warnings: `splits_rows_never_tested`, `splits_class_missing`, `splits_dimensions_off_protocol`.
+- Task probe on the new splits: log loss 0.310 (linear on selected probes) to 1.58 (random forest), dummy 4.29.
+
+## 2026-12-04, `treehouse_pediatric_tumor_type`: `Selection Bias` marker, use case names the sending hospital (no container built)
+
+- Marker (Andrej, review issue 6, b): the class floor drops 116 of the 416 partner-hospital datasets (28%) against 95
+  of the 3,061 research datasets (3%), and every label is settled. `fit_reason` names the 27 common classes; the
+  curation notes give the label's source as the descriptor states it.
+- Use case: the tumour is sent by a hospital the model has not seen, as the split tests it.
+- No rows, classes or splits change.
+
+## 2026-12-03, six datasets: decisions of 2026-12-03 (no container built)
+
+- `aegis_bronchial_airway_lung_cancer`: Split (Andrej, review issues 4, 6 and 7): forward windows on the scan order
+  stay; five windows of whole scan days, all testing patients of the later trial (cutoffs 2013-11-20 to 2013-12-10).
+  The two windows of the earlier trial were dropped, as every model scored them near chance; the window of 2013-11-20
+  trains on 46.6%, the curator's floor exception. Split and metric signed off.
+- `alfa_bank_credit_history_default_1m`:
+  - Split (Andrej, review H, C): windows of 250,000 applications after a gap of 720,000 (about 6 months, the default's
+    delay), in place of the competition's 500,000 with no gap.
+  - Time column (Andrej, review issues 2 and 6, B): `time_index` orders and splits the rows and is no model input.
+  - Build (Andrej, review issue 5, C): the benchmark's train sample is to come from a sampler for an order without a
+    calendar, a framework change; no nominal time unit is set, so the definition does not build until then.
+  - Kept (review issue 1, A): the data read as anonymised bureau records, with `Anonymized`.
+- `fpa_fod_wildfire_cause_1m`:
+  - Rows (Andrej, review issues 1, d, and 5, b): the training history starts in 2005: 1,094,742 fires, training sides
+    953,494 to 1,048,035. All history since 1992 made LightGBM and the linear model worse.
+  - Kept as implemented (review issues 2 to 9): "Other causes" out, the reporting fields,
+    the map-service download, the 2022-2024 test windows (now with the reason in the splits comment), the discovery
+    hour and county code with their gaps. Metric signed off.
+- `kumc_inpatient_aki_prediction`:
+  - Features (Andrej, review issue 2, B): BMI, diastolic and systolic blood pressure ship as ordered bands with the
+    labels of the authors' earlier study; pulse and temperature stay codes.
+  - Features (Andrej, review issue 3, B): race decoded into White, African American, Asian and Other.
+  - Kept (review issues 1, 4, 5): the diagnosis groups and comorbidities, the forced random split, a patient's repeat
+    stays on both sides.
+- `smartshark_release_defect_prediction`:
+  - Features (Andrej, review issue 3, B): the 25 `ISSUE_*` counts are dropped, as they sort the issues by the priority
+    and type Jira held at the 2018-2019 collection, not at the release.
+  - Metric (Andrej, review issue 4, B): the mean ROC AUC within each test release (`mean_group_roc_auc`, group
+    `release`), as the team ranks one release's files.
+- `wioa_employment_after_exit`: split and metric signed off. No change.
+
+## 2026-12-03, `sarcoma_methylation_classification`: the diagnosis as the target (no container built)
+
+- Target (Andrej, review issue 1, e): Supplementary Data 1's `Diagnosis` instead of the methylation class, which the
+  source drew by clustering these profiles. Dropped: 14 "not otherwise specified", 19 BCOR or CIC diagnoses that may
+  follow the class, 25 tumours of diagnoses under 7 cases; 59 diagnoses, 1,019 of 1,077 tumours.
+
+## 2026-12-03, `treehouse_pediatric_tumor_type`: partner hospitals held out (no container built)
+
+- Split (Andrej, review issue 1, D): one repeat of five splits instead of 10 x 3 grouped by patient. The research
+  studies (TARGET, St. Jude, TCGA, the Treehouse `THR*` studies; 2,956 datasets) always train; the test sides are the
+  11 clinical partner hospitals in five sets of at least 33 datasets (TH40 79, TH27 74, TH03 54, TH02 + TH34 57,
+  TH06 + TH38 + TH16 + TH04 + TH44 + TH46 36). No test patient has a dataset outside the held-out hospitals.
+- Time basis (Andrej, review issue 7, c): `UnseenGroup`, a new hospital's tumour; `split_leaf = "L-PLACE.units"`,
+  listed in the split tree's table of definitions that ship another split.
+- Accepted warnings: `splits_rows_never_tested` (the research datasets), `splits_dimensions_off_protocol` (fixed
+  sets, nothing to repeat), `splits_class_missing` (each set holds 9 to 19 of the 27 classes).
+- Task probe on the new splits: log loss 0.492 (linear on selected genes) to 0.808 (random forest), prior 3.029.
+
+## 2026-12-03, `smartshark_release_defect_prediction`: one release tested per held-out project (no container built)
+
+- Split (Andrej, review issues 6 and 2, D): the project folds stay (3 x 3); each test side keeps one release of each
+  held-out project, chosen per repeat from a fixed shuffle of the project's releases, and the project's other releases
+  sit that fold out, as the source tests one release at a time (Herbold et al. 2022, Sec. 5.9). Testing all releases
+  of a held-out project together put each file's next release, whose change and issue counts fall in the label
+  window, in the same test side: linking the two gained +0.019 ± 0.003 ROC AUC, now -0.008 ± 0.004.
+- Accepted warning: `splits_rows_never_tested` (64.5% of rows; three repeats test up to three releases per project).
+- The frame is unchanged (112,388 rows); the release is kept as a number for the split only.
+
+## 2026-12-03, `uniform_soybean_tests_yield` retired as `No Good Target (yet)` (folder removed)
+
+- `genotype_cluster` dropped as a leak (Andrej, review issue 2, b): the authors' K-means ran on each line's
+  relatedness to all 5,839 lines, the later-tested lines included, and breeders cross the lines that yielded well, so
+  the clusters can reflect yields recorded after the test season; they cannot be refit on earlier lines only
+  (LEAK-30 gains the case).
+- Retired (Andrej, review issue 4): in a decision test on the 7 windows (the top 20% of each test's entries picked by
+  each predictor), no model picked better lines than each line's own earlier yields (1.30 bu/acre over the test's
+  mean, 17% of the ceiling; models -0.10 to -0.96), and every gain on the lines new to a season came through the
+  dropped cluster. The weather adds nothing measured. The record holds the measurements; the folder is removed.
+
+## 2026-12-03, `cesnet_quic22_service_classification_1m`: three diverse one-day windows (no container built)
+
+- Split (Andrej): three one-day test windows, each after a one-day gap, in place of the twelve days of 16 to 27
+  November 2022: Thursday 17 November (the public holiday), Tuesday 22 November (a working day) and Sunday 27
+  November (a weekend day, the newest); train 59.7% to 96.4% of the service flows (83.8M to 135.4M rows), test 500k
+  each. 26 November lies in no split, so the frame holds 135,926,482 rows.
+- Kept as implemented (Andrej): plain log loss; the whole-flow columns at the export point.
+
+## 2026-12-02, `ember2024_malware_detection_1m`: label-delay gap, spread windows, partial ROC AUC (no container built)
+
+- Split (Andrej): three windows of four release weeks, from 11 Aug, 29 Sep and 17 Nov 2024, each after a 13-week
+  (91-day) gap, the shortest whole number of weeks covering the authors' label pull 90 or more days after a file's
+  first submission; train 51.6% to 73.4%. Files that fall in no window (first seen 8 to 28 Sep and 27 Oct to 16 Nov
+  2024) leave the container: 2,609,925 of 2,879,940 rows.
+- Metric (Andrej): partial ROC AUC up to a 0.5% false positive rate (McClish-standardised), the rate the authors tune
+  for, in place of the ROC AUC; new library metric `partial_roc_auc` (`max_fpr` required).
+- Accepted warnings: `dataset_missing_value_sentinel` (the -1 values are signed hashing counts, Andrej) and
+  `dataset_constant_column` (`strings_pattern_start_process`, constant once the files in no window leave; constant
+  columns are judged over all task rows, Andrej).
+
+## 2026-12-02, `aegis_bronchial_airway_lung_cancer`: fRMA per array and forward windows (no container built)
+
+- Expression rebuilt from the CEL files with fRMA, one array at a time (R `frma` with the `hugene.1.0.st.v1frmavecs`
+  frozen vectors, core level), in place of the source's per-cohort RMA (Andrej); 32,641 transcript clusters, values
+  rounded to 5 decimals.
+- Split: forward on the arrays' scan order, four windows of whole scan days, trained on 54.5% to 89.0% of the patients
+  (Andrej); the stationary-relation test reads "not flat" (the benign share moves 7-fold between scan periods).
+- `Class-dependent Recording` marker (Andrej): the scan batch is strong within a class, but under the forward windows
+  neither the scan date nor the most batch-tied clusters move the score.
+
+## 2026-12-02, `smartshark_release_defect_prediction`: a cohort cut that does not read the label (no container built)
+
+- Each project now starts at its first release with a linked issue in the `ISSUE_*` counts (Andrej), in place of its
+  first linked bug fix, which read the label: 8 releases come in (744 rows, none defective, their label year closed
+  before the project's first linked fix) and 9 go out (1,422 rows, 29 defective). 279 releases and 112,388 rows
+  (was 280 and 113,066), 4,045 defective (3.6%).
+
+## 2026-12-02, `wioa_employment_after_exit`: codes decoded (no container built)
+
+- Occupation (PIRL 403, 1306, 1311, 1316), industry (404 to 406) and field-of-study (1305) codes are decoded into
+  "title [code]" (Andrej), from the official SOC 2018, NAICS 2022 and CIP 2020 tables shipped beside the definition
+  (the editions the codes in the files belong to; the record layout names older ones). A coarsened code reads as its
+  parent; a code no table holds keeps "[code]" (730 occupation and 3,861 CIP exits).
+- The constant-column warning on PIRL 913 is accepted: blank is the "not served" level. Kept as implemented (Andrej):
+  age and disability and the items that reveal them stay out; three windows, April to December 2024.
+
+## 2026-12-02, `tcga_pancancer_tumor_type`: Selection Bias and the split's basis (no container built)
+
+- `Selection Bias` marker (Andrej): the rows are confirmed primary tumours (394 metastatic files dropped, 368 of them
+  melanomas), while the use case types cancers of unknown primary.
+- The split's basis is declared as a tumour from another hospital and laboratory (Andrej): place leaf, with a group
+  basis naming the tissue source site and the sequencing centre and why neither is held out yet; 2.5% of test tumours
+  come from a site not seen in training. The folds are unchanged.
+- Kept as implemented (Andrej): colon and rectum merged into colorectal; samples excluded by either quality flag stay
+  out.
+
+## 2026-12-02, `milk_nir_composition`: six test windows (no container built)
+
+- Split: six test windows instead of four (Andrej): week 4 (from 2017-06-08, train 47.8%) and week 3 from its second
+  day (from 2017-06-03, train 30.6%) join weeks 5 to 8, under the curator's exception for a training share under
+  half, as the source trained on week 1 alone; each window stays three days long with the laboratory's three-day gap.
+- The raw count blocks of the sensor stay out (Andrej): the shipped spectrum is the one rebuilt from each milking's
+  own readings.
+
+## 2026-12-02, `milk_nir_composition`: answers, no change
+
+- The rebuilt 256-column spectrum uses only each milking's own readings (rebuilt alone, it matches the shipped row
+  exactly); TabPFN v3.5 is also worse with the raw count blocks. The horizon's scheme with the most windows under the
+  rules is offered for the curator's confirmation.
+
+## 2026-12-02, `cesnet_quic22_service_classification_1m`: the full release and daily windows (no container built)
+
+- The full release, no sample before the split (Andrej): the definition reads all 140.47M service flows instead of a
+  fixed 1-in-20 hash sample; the train sides keep every earlier flow (76.5M to 135.4M) and the benchmark's common
+  sampler draws its million at fit time; each test window keeps 500k flows. The shipped frame has 136,426,482 rows.
+- Split: twelve one-day test windows (16 to 27 November 2022), each after a one-day gap, in place of three four-day
+  windows without a gap: the monitor holds a flow's label only at export, up to about six minutes after its start, so
+  the old windows trained on 1,783 to 3,915 flows per window whose labels were not yet out. The windows cover weekend
+  days, the 17 November holiday and working days; every window trains on 54.4% to 96.4% of the service flows. Open for
+  the curator's confirmation.
+- The smallest size bins of both packet histograms ship (`psize_bin1_rev`, 79 non-zero flows; `psize_bin1`, 16):
+  134 features.
+- Kept as implemented (Andrej): the server's address and network as inputs (a row in the use-case Cases table), the
+  closed world of 102 services, and the stratify warning left unaccepted.
+
+## 2026-12-01, `milk_nir_composition`: the curator's first decisions (no container built)
+
+- `cow_id` stays a feature and the 59 samples of the five fresh cows stay, both as implemented (Andrej); the notes
+  name the decisions. No data, split or metric change.
+- The split and the metric are checked: the declared `rmse` of fat in % w/w is the source's RMSEP on each window (test
+  residuals combined into a root-mean-square error, no bias correction, no SEP); only the average over four windows
+  instead of one pooled test set is the benchmark's.
+- Record: `domain`, `required_split` and `tag` set to the definition's values. Still open: the raw count blocks
+  (models reading them, measured on the four windows, are worse or equal) and the horizon (with the 30% floor at most
+  six windows: week 4 and week 3 from its second day added).
+
+## 2026-12-01, 15 wide and many-class datasets of the large add run, ported onto main (no container built)
+
+The definitions, records and reviews of 15 datasets of the large add run (2026-11-09, Lennart), taken unchanged from
+its branch and brought to main's definition API and record rules, so they can be curated on their own:
+`aegis_bronchial_airway_lung_cancer`, `alfa_bank_credit_history_default_1m`,
+`cesnet_quic22_service_classification_1m`, `cns_tumor_methylation_classification`, `ember2024_malware_detection_1m`,
+`fpa_fod_wildfire_cause_1m`, `kumc_inpatient_aki_prediction`, `milk_nir_composition`,
+`sarcoma_methylation_classification`, `smartshark_release_defect_prediction`, `sorel_20m_malicious_pe_1m`,
+`tcga_pancancer_tumor_type`, `treehouse_pediatric_tumor_type`, `uniform_soybean_tests_yield`,
+`wioa_employment_after_exit`.
+
+- Each folder's review moved into its record's `## Review`; imports from `data_foundry.definition`; `sources` in place
+  of the single source fields; `split_leaf` on every definition and `time_basis` on the splits that are not temporal
+  (kumc's `ForcedIIDFromTemporal` tag becomes its time basis).
+- The `_1m` versions keep every training row: `version_of` and their own row budgets go, and
+  `alfa_bank_credit_history_default_1m`'s own `_make_splits` becomes a declared `Temporal(...,
+  exclude_test_entities_on="client_key")` with the same positions. The texts that said a random million per train side
+  now say the benchmark samples the train sides.
+- Records: collection type, collection facts and `collection_period` set from each source; the claim copy leaves the
+  records (the claims board holds them); `WIP (DF)` becomes `DF: Yes`.
+- New issues in the reviews, each one decision for the curator: the horizon sign-off of the temporal ones, the forced or
+  open split leaves (aegis, kumc, alfa_bank), and points where a rule amended since 2026-11-09 bears on an open issue.
+- Not checked: the raw files are not in this worktree's warehouse, so no `dataset check` ran and the READMEs are those
+  of 2026-11-09. `alfa_bank_credit_history_default_1m` needs a `time_unit` decision (its review) before it builds, and
+  its README fails the row-budget test until it is rebuilt.
 
 ## 2026-12-01, danish_ed_triage_30day_mortality: the 2010 cohort as training rows (no container built)
 

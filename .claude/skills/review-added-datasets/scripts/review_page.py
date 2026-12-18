@@ -186,6 +186,10 @@ CELL_HTML = re.compile(r"<(t[hd])>(.*?)</t[hd]>", re.DOTALL)
 CELL_POINTS = re.compile(r";\s+(?![^<]*</code>)")
 RECOMMENDED = re.compile(r"\*\*Recommendation:\*\*\s*\**([A-Za-z])\b")
 IMPLEMENTED = re.compile(r"\s*\((?:implemented|as implemented)\)", re.IGNORECASE)
+# The page also reads a tag with a note after it, "(implemented; the curator's choice)" or "(implemented, 9 folds)",
+# and the tag of the row a decision replaced, "(implemented until 2026-12-03)".
+IMPLEMENTED_NOTE = re.compile(r"\s*\((?:as )?implemented(?:[;,:]\s*([^)]*))?\)", re.IGNORECASE)
+IMPLEMENTED_UNTIL = re.compile(r"\s*\(implemented until ([^):]+)[^)]*\)", re.IGNORECASE)
 
 
 def _option_cell(cell: str, i: int, option: int, tags: list[str]) -> str:
@@ -201,12 +205,15 @@ def _option_cell(cell: str, i: int, option: int, tags: list[str]) -> str:
     return cell
 
 
-def _options_tables(out: str, text: str) -> str:
+def _options_tables(out: str, text: str, *, decided: bool = False) -> str:
     """Restyle the options tables (``| | Option | What it does | Pro | Con |``) of a rendered text.
 
     A table whose header names an ``Option`` column gets the class ``opttab``; a cell with several points separated
     by ``;`` shows them as bullets; the row marked ``(implemented)`` and the row the text's ``**Recommendation:**``
-    names get a tag each, so the curator sees both without reading the cells.
+    names get a tag each, so the curator sees both without reading the cells. ``decided``: the issue has a Resolved
+    turn. The implemented row then reads "implemented, decided" and carries the highlight; a recommendation the
+    decision did not follow reads "recommended before the decision" and is muted, and a row tagged
+    "(implemented until <date>)" reads "implemented until <date>" and is muted too.
     """
     rec = RECOMMENDED.search(text)
     recommended = rec.group(1) if rec else ""
@@ -224,13 +231,26 @@ def _options_tables(out: str, text: str) -> str:
             cells = [c for _, c in CELL_HTML.findall(row)]
             key = re.sub(r"<[^>]+>", "", cells[0]).strip() if cells else ""
             tags, classes = [], []
-            if option < len(cells) and IMPLEMENTED.search(cells[option]):
-                cells[option] = IMPLEMENTED.sub("", cells[option])
-                tags.append('<span class="otag impl">implemented</span>')
-                classes.append("impl")
+            impl = False
+            if option < len(cells) and (until := IMPLEMENTED_UNTIL.search(cells[option])):
+                cells[option] = IMPLEMENTED_UNTIL.sub("", cells[option])
+                tags.append(f'<span class="otag was">implemented until {until.group(1).strip()}</span>')
+                classes.append("was")
+            elif option < len(cells) and (found := IMPLEMENTED_NOTE.search(cells[option])):
+                cells[option] = IMPLEMENTED_NOTE.sub("", cells[option])
+                if found.group(1):
+                    cells[option] += f" ({found.group(1).strip()})"
+                label = "implemented, decided" if decided else "implemented"
+                tags.append(f'<span class="otag impl{" decided" if decided else ""}">{label}</span>')
+                classes.append("impl decided" if decided else "impl")
+                impl = True
             if key and key == recommended:
-                tags.append('<span class="otag rec">recommended</span>')
-                classes.append("rec")
+                if decided and not impl:
+                    tags.append('<span class="otag rec old">recommended before the decision</span>')
+                    classes.append("rec-old")
+                else:
+                    tags.append('<span class="otag rec">recommended</span>')
+                    classes.append("rec")
             tds = [
                 f'<td class="{names[i] if i < len(names) else ""}">{_option_cell(cell, i, option, tags)}</td>'
                 for i, cell in enumerate(cells)
@@ -254,7 +274,7 @@ def _options(text: str) -> dict[str, Any]:
     return {**found, "options": named}
 
 
-def render(text: str, *, fold: bool = False) -> str:
+def render(text: str, *, fold: bool = False, decided: bool = False) -> str:
     """Markdown to HTML (raw HTML in the source is escaped).
 
     Footnotes (``[^id]`` with a ``[^id]: ...`` line) are numbered by their first reference and shown in a collapsed
@@ -265,7 +285,9 @@ def render(text: str, *, fold: bool = False) -> str:
     if not text.strip():
         return ""
     body, notes, defs = rv.cut_notes(text.strip())
-    out = _options_tables(_fold(body) if fold else (MD.render(body.strip()) if body.strip() else ""), body)
+    out = _options_tables(
+        _fold(body) if fold else (MD.render(body.strip()) if body.strip() else ""), body, decided=decided
+    )
     if notes:
         out += '<details class="ainotes"><summary>Notes for the AI</summary>' + MD.render(notes) + "</details>"
     if not defs:
@@ -347,7 +369,8 @@ def _thread(text: str) -> dict[str, Any]:
     # The AI's last turn, when the issue waits on the curator: the page counts the issue as unmarked until the curator
     # marks it (or writes a note) in reply to this turn, stored as `re` next to the mark.
     ask = hashlib.sha256(turns[-1]["html"].encode()).hexdigest()[:12] if turns and turns[-1]["who"] == "ai" else ""
-    return {"html": render(original, fold=True), "thread": turns, "askId": ask, **_options(original)}
+    decided = any(t["who"] == "closed" for t in turns)
+    return {"html": render(original, fold=True, decided=decided), "thread": turns, "askId": ask, **_options(original)}
 
 
 def _frontmatter(text: str | None) -> tuple[dict, str]:
