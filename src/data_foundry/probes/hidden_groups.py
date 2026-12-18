@@ -101,6 +101,9 @@ into model inputs.
 Known group columns (``known``) are marked among the candidates and left out of the near-copy tokens, the composite
 keys and the text keys; a key with the same groups is marked as the known group. Running a grouped task this way, as
 if it were IID, gives the positive controls for the thresholds.
+
+A version with a row budget (``_1m``) is searched on the rows the benchmark scores: the benchmark's draw of each train
+side and the stored test sides (``inputs.within_row_budget``); keys and near copies are found among those rows.
 """
 
 from __future__ import annotations
@@ -963,6 +966,7 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
     result: dict = {"name": name, "regime": regime, "origin": data.origin}
     if data.feature_sample is not None:
         result["feature_sample"] = data.feature_sample.as_dict()
+    result |= inputs.row_sample_fields(data)
     if regime == "grouped" and not args.include_grouped:
         return result | {"skipped": f"{regime} task"}
     result |= run(

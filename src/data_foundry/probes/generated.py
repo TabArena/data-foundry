@@ -43,6 +43,9 @@ target (a computed score, a label defined by thresholds) or a leak gives the fir
 design (a uniform grid, a Latin hypercube) can give the last two. Read the source (simulated, generated, "artificial")
 and look for other signs (independence that the world would not show, identical distributions across columns) before
 proposing anything.
+
+A version with a row budget (``_1m``) is read on the rows the benchmark scores: the benchmark's draw of each train
+side and the stored test sides (``inputs.within_row_budget``), not the whole frame.
 """
 
 from __future__ import annotations
@@ -443,6 +446,7 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
     result = {"name": name, "origin": data.origin}
     if data.feature_sample is not None:
         result["feature_sample"] = data.feature_sample.as_dict()
+    result |= inputs.row_sample_fields(data)
     result |= check_frame(data.df, data.target, data.problem_type, data.group_cols, feature_cols=data.features)
     result["seconds"] = round(time.time() - started)
     return result

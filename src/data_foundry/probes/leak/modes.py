@@ -75,6 +75,15 @@ flat, not flat or inconclusive over the newest three periods, whatever their tra
 (``--test-period``, or fewer ``--windows``) is ``partial``, and ``stationarity.combine_runs`` joins the jobs.
 The probes use the shipped target; when the definition changed the target (merged, dropped or binned classes), run
 the same checks on the source's labels in a scratch notebook as well (section 1 of that file).
+
+A version with a row budget (a ``_1m`` version) is probed on the rows the benchmark scores
+(``data_foundry.probes.inputs.within_row_budget``): each train side is the benchmark's default draw of at most
+``row_budget.train`` rows (``subsample_train``), each test side the stored one, and ``--max-rows`` then draws at random
+from those. Three checks keep the whole container, and the output names them: the exact copies (probe 5) are counted
+against the whole train sides, by a key of each row of the full frame; the target by period (probe 13) reads the full
+frame's time and target columns; and ``--raw`` reads every row (the raw state is a check of the frame itself). The
+straight-line fills read the raw table as before. The first line says which rows were probed
+(``train_sampling`` and ``rows_probed`` in the JSON).
 """
 
 from __future__ import annotations
@@ -98,13 +107,22 @@ def target_by_period(data: inputs.ProbeInput, args: argparse.Namespace) -> dict 
     if not time_on:
         leak.say("target by period (probe 13): not run (no time column; name one with --time-on)")
         return None
-    if time_on not in data.df.columns:
+    # a check of the frame itself: on a row budget's draw, the full frame's time and target columns
+    rows = getattr(data, "row_sample", None)  # None also for an input built by hand
+    full = rows.frame if rows is not None else None
+    frame = full if full is not None and time_on in full.columns else data.df
+    if time_on not in frame.columns:
         leak.say(f"target by period (probe 13): not run (no column {time_on!r})")
         return None
+    if full is not None:
+        where = (
+            "the full frame" if frame is full else f"the row budget's draw (`{time_on}` is not kept of the full frame)"
+        )
+        leak.say(f"target by period (probe 13) on {where}: {len(frame):,} rows")
     try:
         return leak.target_by_period(
-            data.df[time_on],
-            data.df[data.target],
+            frame[time_on],
+            frame[data.target],
             data.problem_type,
             freq=args.period,
             tz=args.tz,
@@ -433,18 +451,30 @@ def stationary_relation(data: inputs.ProbeInput, args: argparse.Namespace) -> di
     )
 
 
+def _load(ds: object, args: argparse.Namespace) -> inputs.ProbeInput:
+    """The definition's frame as the mode of ``args`` reads it: the raw state is a check of the frame itself (every
+    row); the other modes probe a row budget's draw, and the default run keeps the full frame's copy keys.
+    """
+    if getattr(args, "raw", False):
+        return inputs.from_definition(ds, raw=True, row_budget=False)
+    modes = ("period_only", "weight_proxy", "stationary_relation", "forced_split")
+    return inputs.from_definition(ds, copy_keys=not any(getattr(args, mode, False) for mode in modes))
+
+
 def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
     """Print the probes for one dataset and return their numbers; see the module docstring."""
     started = time.time()
     args = argparse.Namespace(**{**vars(args), "name": name, "root": root})
     ds = inputs.definition(args.name, args.root)
     raw = getattr(args, "raw", False)  # a Namespace built by hand may not have it
-    data = inputs.from_definition(ds, raw=True) if raw else inputs.from_definition(ds)
-    data = data.sample_features(inputs.feature_cap(args))
-    sample: dict = {}
+    data = _load(ds, args).sample_features(inputs.feature_cap(args))
+    sample: dict = inputs.row_sample_fields(data)
+    rows = getattr(data, "row_sample", None)  # None also for an input built by hand
+    if rows is not None:
+        leak.say(rows.line())
     if data.feature_sample is not None:
         leak.say(data.feature_sample.line())
-        sample = {"feature_sample": data.feature_sample.as_dict()}
+        sample["feature_sample"] = data.feature_sample.as_dict()
     if raw:
         result = {"name": args.name, "raw_state": raw_state(ds, data, args), **sample}
         result["seconds"] = round(time.time() - started)
@@ -478,6 +508,7 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
         max_single_features=args.max_single_features,
         n_jobs=args.n_jobs,
         sample_weight=data.weights,
+        full_copies=rows.full_copies(data.target) if rows is not None else None,
     )
     result |= sample
     result["target_by_period"] = target_by_period(data, args)

@@ -31,6 +31,9 @@ near-smooth number), which is how a file was put together, not a clock; ``class_
 are themselves several pieces. Names that say a duration or an age (``duration_months``, ``age_in_days``) are not
 time columns, nor are fractional numbers outside 1900-2100 (a ratio named ``three_year_...``) or numbers named with
 ``dt`` (``edge_dt``, a delta t).
+
+A version with a row budget (``_1m``) is read whole, every row in its order: the time order is a property of the
+frame, not of the benchmark's draw (``inputs.within_row_budget`` with ``row_budget=False``).
 """
 
 from __future__ import annotations
@@ -641,19 +644,21 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
     """
     started = time.time()
     include_temporal = getattr(args, "include_temporal", False)
+    # a check of the frame itself (its row order and columns): every row, also of a version with a row budget
     if args.built:
-        data = inputs.load(name, root, built=True)
+        data = inputs.load(name, root, built=True, row_budget=False)
     else:
         ds = inputs.definition(name, root)
         if ds.temporal is not None and not include_temporal:  # decided before the raw frame is built
             return {"name": name, "origin": "definition", "regime": "temporal_non_iid", "skipped": "temporal split"} | {
                 "flags": []
             }
-        data = inputs.from_definition(ds, raw=True)
+        data = inputs.from_definition(ds, raw=True, row_budget=False)
     data = data.sample_features(inputs.feature_cap(args))
     result = {"name": name, "origin": data.origin, "regime": data.regime}
     if data.feature_sample is not None:
         result["feature_sample"] = data.feature_sample.as_dict()
+    result |= inputs.row_sample_fields(data)
     if data.regime == "temporal_non_iid" and not include_temporal:
         return result | {"skipped": "temporal split", "flags": []}
     result |= check_frame(

@@ -126,9 +126,10 @@ A dataset that fails is reported and the others run on; the exit code is then 1.
   group-unit task with `mean`, `any` or `last`; the best single feature chosen per split; the flags `no_signal`,
   `solved`, `no_spread`, `one_feature`, `drift_baseline`, `unstable`, `few_minority`. Each train and test side is capped
   at `--max-rows` (default 200,000): a temporal task's train side keeps its newest rows, any other side random rows; the
-  dummy uses the whole train side. Raise the cap when a dataset needs it and compute allows (Lennart, 2026-10-21: "feel
-  free to raise the row cap maybe as needed and as we have compute"). With `--out` it writes one JSON per dataset
-  (per-split skill and dummy loss included) and `summary.md`.
+  dummy uses the whole train side. On a version with a row budget the train side is the benchmark's draw and the cap
+  takes random rows of it (the row budget section below). Raise the cap when a dataset needs it and compute allows
+  (Lennart, 2026-10-21: "feel free to raise the row cap maybe as needed and as we have compute"). With `--out` it
+  writes one JSON per dataset (per-split skill and dummy loss included) and `summary.md`.
 * `probe group`, for a grouped task: the IID against grouped gap, the task probe's model families and kNN scored per
   group, and a permutation test across groups. A task without a grouping is skipped.
 * `probe hidden-groups`, for an IID task: entity-like columns (categorical, text and numeric, floats included),
@@ -200,6 +201,31 @@ A dataset that fails is reported and the others run on; the exit code is then 1.
   format-1 containers: say so when the v2 definition changed the split, the columns or the scoring.
 * `check_collection_bundles.py [--collection BeyondArena] [--json PATH]`: the bundle checks over every container of a
   registered collection, for the v1 collections ([DATA_FOUNDRY_V1.md](../../../../DATA_FOUNDRY_V1.md)).
+
+### The row budget: probes on the rows the benchmark scores
+
+A dataset whose container records a row budget (a `_1m` version: `experiment_metadata.row_budget`) is probed on the
+rows the benchmark scores, not on the whole frame. For each split the train side is the draw of the benchmark's
+default sampler (`subsample_train`, with its seed: the newest year before the window and a random 1M of it for a
+temporal task, whole groups for a grouped one, stratified rows for an IID one), and the test side is the one the
+container stores (at most the budget's test rows). The frame is cut to the rows of those sides before anything reads
+it, so the probes' time and memory follow the budget; each probe's own cap (`--max-rows`) then draws from these
+sides, at random (the task probe no longer keeps the newest rows of a temporal train side: the draw is already the
+newest year). The definition's full frame is still built first, so the peak memory of loading is unchanged.
+
+Some checks ask about the whole container and keep it:
+
+* **Exact copies between a test side and its train side** (leak probe 5) are counted against the whole train side: a
+  model that reads past the draw can use a copy anywhere in it. The loader keeps a 64-bit key of each row's model
+  inputs over the full frame and joins the test rows on it.
+* **Checks of the frame itself** read the full frame: the target by period (leak probe 13, on the full frame's time
+  and target columns only), the raw state (`probe leak --raw`), the straight-line fills (the raw table), `probe time`,
+  `probe later-rows` and `probe dtypes`.
+
+Every probe says which rows it used: a line such as `row budget 1M train / 500,000 test rows: train sides are the
+benchmark's draw (...), test sides as stored; N of M rows probed`, or `not applied, this probe
+checks the frame itself`, and in its JSON `train_sampling` (`row_budget` or `full_train_side`), `rows_probed` and
+`row_sample`. A dataset without a budget is probed exactly as before.
 
 ### The column budget: `--max-features`
 
