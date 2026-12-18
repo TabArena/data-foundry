@@ -80,7 +80,8 @@ that dataset's own record, never only a line in another dataset's issue or answe
    optional `**Trade-off:**` (when the options weigh realism against leak risk), `**Background:**`,
    `**Effect on the task:**`,
    `**Experiments:**`, `**Consistency:**`, `**Panel:**`, `**Unknown:**` (and any other bold lead that helps), then
-   `**Options:**` with its table and `**Recommendation:**`, which ends with `**Decision:**` and the question. No
+   `**Options:**` with its table and `**Recommendation:**`, which ends with `**Decision:**` and the question, then
+   `**Why:**`, the reasoning behind the recommendation (writing.md). No
    paragraph of prose outside a bullet.
 2. Optionally `**Notes for the AI:**` at the start of a line: what Claude needs to apply a decision (the code, the
    exact record or exception text, the probes to re-run). It runs to the footnotes or the end of the issue's text.
@@ -95,8 +96,9 @@ row and the row the `**Recommendation:**` names by its letter. The work an optio
 encoding, framework code) is no Con: state it under the table as an effort note. A rule ID belongs in
 a footnote or the notes for the AI, never in the bullets or the title. The page shows the problem, then every other
 bullet before the options in a closed box "Details" (its summary lists their leads), then the options and the
-recommendation. It shows the footnotes in a closed box "Rules and references" (a click on a reference opens it) and the
-notes in a closed box "Notes for the AI". The same holds for the review of a record without a folder. The parser
+recommendation, then the `**Why:**` bullet in a closed box "Why is <letter> recommended?". It shows the footnotes in a
+closed box "Rules and references" (a click on a reference opens it) and the notes in a closed box "Notes for the AI".
+The same holds for the review of a record without a folder. The parser
 warns (and the page is still built) for an open issue without the three required bullets or the table, with a table
 that has no `(implemented)` row, with a problem of more than three bullets or a bullet of more than one sentence, or
 with a rule ID in its text.
