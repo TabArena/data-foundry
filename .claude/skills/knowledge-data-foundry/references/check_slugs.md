@@ -129,6 +129,7 @@ Errors a definition may accept:
 
 | slug | severity | acceptable | what it means |
 |---|---|---|---|
+| `groups_below_floor` | error | no | A grouped split rests on fewer than 3 groups, the floor below which a held-out score cannot be read. |
 | `groups_largest_share_high` | warning | yes | One group holds more than 20% of the rows. |
 | `groups_not_clustered` | info | yes | Rows are no closer to their own group than chance: the grouping may not be needed. |
 | `groups_test_groups_few` | warning | yes | A test fold holds fewer than 20 groups, or the data fewer than 10 in all. |
@@ -211,4 +212,4 @@ Errors a definition may accept:
 |---|---|---|---|
 | `check_crashed` | error | no | A check raised an exception: a bug in the check or an unexpected bundle. |
 
-165 slugs; 96 can be errors, 61 warnings, 19 infos.
+166 slugs; 97 can be errors, 61 warnings, 19 infos.

@@ -7,6 +7,8 @@ checked_by:
 suggestion: 'No'
 decision_markers:
 - No Good Target (yet)
+- Trivial
+- Too Small
 tags:
 - AI-Filled (Verify)
 - Tiny Data
@@ -19,8 +21,8 @@ collections:
 - RamanBench
 original_source: Other
 year: '2020'
-domain: environmental science & climate
 collection_period: Unknown
+domain: environmental science & climate
 problem_type: Multiclass Classification
 source_links:
 - https://doi.org/10.1016/j.scitotenv.2020.139990
@@ -61,3 +63,20 @@ CC (2026-11-25, Andrej): the source release was checked, and it settles the reco
 - as published: 77 spectra x 1,144 wavenumber features; 3 classes (raman-data id: microplastics_weathered); target: polymer type.
 - Why: Identify the polymer type of naturally weathered microplastic particles from river sediments
 - Notes: Raw Raman spectral bins (1,144 wavenumber points, 202-3498 cm-1) as features; SEL-15 judges such signals case by case. 3 of 10 polymer classes kept after rare-class filtering. HF mirror: https://huggingface.co/datasets/HTW-KI-Werkstatt/RamanBench/tree/main/microplastics_weathered
+
+**Assessment (AI, 2026-12-11):** second round (focused tier: a devil's advocate and a mediator, for Lennart): the `No` stands, now with the rule-backed markers `Trivial` (the label is a rule's output whose input is the whole task, SEL-5 and TP-4) and `Too Small` (TP-5, TP-8) beside Andrej's `No Good Target (yet)`. No rule backs that marker: the marker table in selection.md lists none, and its definition (real data without a predictive target so far, which mostly waits as `TBD -> 2nd Tier`) does not fit a record that has a target and a `No`. Measured on the Mendeley v2 release (173 rows, rebuilt from its files and `content.xlsx`; no definition built), which replaces the screening's "TP-4 to probe":
+
+| Test | Rows | Result |
+|---|---|---|
+| Nearest of the 18 standards by correlation after an ALS baseline and SNV (no training) | 123 weathered, KnowItAll-scored | 120/123 agree with the label (Savitzky-Golay first derivative 119/123, raw 77/123) |
+| Logistic regression, repeated stratified cross-validation, PE/PP/PET/PVC | 119 KnowItAll-scored | accuracy 0.995, macro-F1 0.997, log loss 0.014 (first derivative: 0.999, 1.000, 0.008) |
+| Logistic regression, all identification routes, PE/PP/PET/PVC | 153 | accuracy 0.965, log loss 0.12 |
+| Trained on the library labels and the standards, tested on the rows ATR-FTIR or Py-GC-MS identified | 14 | 7-8 of 14 correct, against 5 of 14 for always predicting PE |
+
+The model reproduces the library search and does no better than a near-majority guess on the particles identified independently. Counts that correct Andrej's CC lines of 2026-11-25, which stay as written (EV-2):
+- the 140 KnowItAll-scored rows are 123 weathered particles and 17 purchased standards;
+- the independently identified units are 32, not 14, since the 18 standards have a known polymer (14 weathered and 18 standards: PE 7, PP 7, PET 6, PVC 4, PA 4, PS 2, PC 1, NC 1), still too few for any split;
+- the unidentified rows are 8 (all typed `/`), not 9; the ninth is most likely `sta-17` (NC), whose score is `/`;
+- the files run `wea-13` to `wea-169` without `wea-91` and `wea-92`; "1-155" is the "ID in RDWP" column. Check sum: 123 + 18 + 14 + 10 (identified by eye) + 8 = 173.
+
+Set apart from `raman_rruff_mineral_raw`, which ships in the same PR with a classifier standing in for the library search: RRUFF's species is settled by X-ray diffraction and chemistry, independently of the spectrum, while here 123 of the 155 weathered labels are the search's own output.
