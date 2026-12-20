@@ -30,11 +30,14 @@ from data_foundry.collections import (
     list_collections,
 )
 from data_foundry.collections._dev import (
+    DEV_REPO_ENV,
     TABARENA_V0PT2_DEV_LOCAL_ONLY,
     TABARENA_V0PT2_DEV_REPO,
     TABARENA_V0PT2_DEV_REVISION,
     TABARENA_V0PT2_DEV_TAG,
+    _DevHubSource,
     _EnvWarehouseSource,
+    dev_hub_source,
 )
 from data_foundry.collections._sources import rebuild_hub_layout_folder
 from data_foundry.curation_container import CuratedContainer
@@ -90,7 +93,7 @@ def test_hub_only_drops_exactly_the_local_only_entries(monkeypatch):
         assert hub is get_dev_collection(full.name, hub_only=True)
         assert (hub.name, hub.row_budget) == (full.name, full.row_budget)
         assert list(hub) == list(full)
-        assert all(isinstance(s, HubLayoutSource) for s in hub.source.routes.values())
+        assert all(isinstance(s, _DevHubSource) for s in hub.source.routes.values())
 
     monkeypatch.setattr(_dev, "TABARENA_V0PT2_DEV_LOCAL_ONLY", frozenset({"credit_g"}))
     for full in (TABARENA_V0PT2_DEV_TINY, TABARENA_V0PT2_DEV):
@@ -99,7 +102,7 @@ def test_hub_only_drops_exactly_the_local_only_entries(monkeypatch):
         assert len(hub) == len(full) - 1
         routed = _dev._dev_source(tuple(p.as_posix() for p in full.relative_paths)).routes
         assert routed["credit_g"] == _EnvWarehouseSource(DATA_FOUNDRY_WAREHOUSE_ENV)
-        assert isinstance(routed["musk"], HubLayoutSource)
+        assert isinstance(routed["musk"], _DevHubSource)
 
 
 def test_prefetch_of_the_hub_only_collection_needs_no_warehouse(tmp_path, monkeypatch):
@@ -126,7 +129,31 @@ def test_dev_entries_route_to_the_hub_or_the_local_warehouse():
             if name in TABARENA_V0PT2_DEV_LOCAL_ONLY:
                 assert source == _EnvWarehouseSource(DATA_FOUNDRY_WAREHOUSE_ENV)
             else:
-                assert source == HubLayoutSource(TABARENA_V0PT2_DEV_REPO, TABARENA_V0PT2_DEV_REVISION)
+                assert source == _DevHubSource()
+
+
+def test_the_dev_registry_is_read_from_the_pinned_repo_or_the_mirror_the_environment_names(tmp_path, monkeypatch):
+    monkeypatch.delenv(DEV_REPO_ENV, raising=False)
+    assert dev_hub_source() == HubLayoutSource(TABARENA_V0PT2_DEV_REPO, TABARENA_V0PT2_DEV_REVISION)
+    monkeypatch.setenv(DEV_REPO_ENV, "mirror/TabArena-v0.2-dev")
+    assert dev_hub_source() == HubLayoutSource("mirror/TabArena-v0.2-dev", TABARENA_V0PT2_DEV_REVISION)
+    monkeypatch.setenv(DEV_REPO_ENV, f"mirror/TabArena-v0.2-dev@{'a' * 40}")
+    assert dev_hub_source() == HubLayoutSource("mirror/TabArena-v0.2-dev", "a" * 40)
+    for bad in ("TabArena-v0.2-dev", "mirror/TabArena-v0.2-dev@main"):
+        monkeypatch.setenv(DEV_REPO_ENV, bad)
+        with pytest.raises(ValueError, match=DEV_REPO_ENV):
+            dev_hub_source()
+
+    seen = []
+
+    def fetch(self, entry, cache_dir, *, force_download=False):
+        seen.append(self.repo_id)
+        return cache_dir / entry.relative_path
+
+    monkeypatch.setattr(HubLayoutSource, "fetch", fetch)
+    monkeypatch.setenv(DEV_REPO_ENV, "mirror/TabArena-v0.2-dev")  # named after import: read at fetch time
+    TABARENA_V0PT2_DEV_TINY.source.fetch(next(iter(TABARENA_V0PT2_DEV_TINY)), tmp_path)
+    assert seen == ["mirror/TabArena-v0.2-dev"]
 
 
 class _Fixed(DataSource):
