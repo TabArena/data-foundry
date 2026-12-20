@@ -3,7 +3,8 @@
 ``TabArena-v0.2-dev-tiny`` (16 datasets) is for CI; ``TabArena-v0.2-dev`` (193) holds every dataset of the dev
 registry. Each covers split regimes, metrics, weights, special features and row budgets (the catalog of the hub repo,
 ``catalog/datasets.parquet``, says which dataset has which). Every dataset is read from the private hub repo
-:data:`TABARENA_V0PT2_DEV_REPO` at the commit :data:`TABARENA_V0PT2_DEV_REVISION`. A dataset named in
+:data:`TABARENA_V0PT2_DEV_REPO` at the commit :data:`TABARENA_V0PT2_DEV_REVISION`, or from the mirror that
+``$DATA_FOUNDRY_DEV_REPO`` names (:func:`dev_hub_source`). A dataset named in
 :data:`TABARENA_V0PT2_DEV_LOCAL_ONLY` would load from the local warehouse ``$DATA_FOUNDRY_WAREHOUSE`` names instead
 (no default: an unset variable is an error, so a dev run never reads a working copy's warehouse by accident), and
 ``get_dev_collection(name, hub_only=True)`` leaves such datasets out, for a run without that warehouse. The set is
@@ -23,8 +24,14 @@ from data_foundry.collections._registry import TABARENA_V0PT2_ROW_BUDGET
 from data_foundry.collections._sources import DataSource, EntryRoutedSource, HubLayoutSource, LocalWarehouseSource
 from data_foundry.schema import DATA_FOUNDRY_WAREHOUSE_ENV
 
-TABARENA_V0PT2_DEV_REPO = "TabArena/TabArena-v0.2-dev"
+TABARENA_V0PT2_DEV_REPO = "LennartPurucker/TabArena-v0.2-dev"
 """The private Hub dataset repo of the dev registry, in the v0.2 layout (``data/<name>/``)."""
+
+DEV_REPO_ENV = "DATA_FOUNDRY_DEV_REPO"
+"""The environment variable that names another Hub repo to read the dev registry from, a mirror, as ``<org>/<name>``
+(at :data:`TABARENA_V0PT2_DEV_REVISION`) or ``<org>/<name>@<commit>`` (a mirror whose history differs). Every file is
+still checked against the sha256 in its ``container.json`` and every container against the pinned uuid, so a mirror
+can only serve the pinned builds."""
 
 TABARENA_V0PT2_DEV_TAG = "2026.12.0-rc8"
 """The release tag of the hub repo at :data:`TABARENA_V0PT2_DEV_REVISION`, for people; the code reads the commit."""
@@ -262,9 +269,39 @@ class _EnvWarehouseSource(DataSource):
         return LocalWarehouseSource(Path(base_dir)).fetch(entry, cache_dir, force_download=force_download)
 
 
+def dev_hub_source() -> HubLayoutSource:
+    """The Hub repo and commit the dev registry is read from: the mirror :data:`DEV_REPO_ENV` names, else
+    :data:`TABARENA_V0PT2_DEV_REPO` at :data:`TABARENA_V0PT2_DEV_REVISION`.
+
+    Raises:
+        ValueError: The variable names no repo, or a commit that is not a full sha.
+    """
+    named = os.environ.get(DEV_REPO_ENV, "").strip()
+    if not named:
+        return HubLayoutSource(TABARENA_V0PT2_DEV_REPO, TABARENA_V0PT2_DEV_REVISION)
+    repo_id, _, revision = named.partition("@")
+    revision = revision or TABARENA_V0PT2_DEV_REVISION
+    if repo_id.count("/") != 1 or len(revision) != 40:
+        msg = f"{DEV_REPO_ENV}={named!r}: name a Hub repo as <org>/<name> or <org>/<name>@<full commit sha>."
+        raise ValueError(msg)
+    return HubLayoutSource(repo_id, revision)
+
+
+@dataclass(frozen=True)
+class _DevHubSource(DataSource):
+    """The dev registry's Hub repo, resolved by :func:`dev_hub_source` at fetch time.
+
+    A mirror named in the environment after import is therefore used.
+    """
+
+    def fetch(self, entry: CollectionEntry, cache_dir: Path, *, force_download: bool = False) -> Path:
+        """Return the entry's rebuilt container folder from the repo :func:`dev_hub_source` names."""
+        return dev_hub_source().fetch(entry, cache_dir, force_download=force_download)
+
+
 def _dev_source(relative_paths: tuple[str, ...]) -> EntryRoutedSource:
-    """Hub entries through :class:`HubLayoutSource`, local-only entries through the environment's warehouse."""
-    hub = HubLayoutSource(TABARENA_V0PT2_DEV_REPO, TABARENA_V0PT2_DEV_REVISION)
+    """Hub entries through :class:`_DevHubSource`, local-only entries through the environment's warehouse."""
+    hub = _DevHubSource()
     local = _EnvWarehouseSource(DATA_FOUNDRY_WAREHOUSE_ENV)
     names = [p.split("/")[0] for p in relative_paths]
     return EntryRoutedSource({n: local if n in TABARENA_V0PT2_DEV_LOCAL_ONLY else hub for n in names})

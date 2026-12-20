@@ -42,8 +42,10 @@ The working copy `datasets/_dev/tabarena-v0pt2/` is read by benchmark developmen
 
 - `get_dev_collection(name)` returns them; `get_collection` and `list_collections` do not, so they never appear as
   official collections.
-- Every dataset is read from the private Hub repo `TabArena/TabArena-v0.2-dev` at the commit
-  `TABARENA_V0PT2_DEV_REVISION`; `TABARENA_V0PT2_DEV_TAG` is the tag of that commit, for people. The repo is a
+- Every dataset is read from the private Hub repo `LennartPurucker/TabArena-v0.2-dev` (`TABARENA_V0PT2_DEV_REPO`)
+  at the commit `TABARENA_V0PT2_DEV_REVISION`; `TABARENA_V0PT2_DEV_TAG` is the tag of that commit, for people.
+  `$DATA_FOUNDRY_DEV_REPO` points the dev collections at a mirror (`<org>/<name>`, or `<org>/<name>@<commit>` when
+  the mirror's history differs); the sha256 and uuid checks still pin the builds. The repo is a
   private backup that holds every dataset of the registry, so `TABARENA_V0PT2_DEV_LOCAL_ONLY` is empty. A dataset
   added there loads from `$DATA_FOUNDRY_WAREHOUSE` (no default, so a dev run never reads a working copy by accident),
   and `hub_only=True` leaves it out.
