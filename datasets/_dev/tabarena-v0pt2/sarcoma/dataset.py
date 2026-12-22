@@ -66,9 +66,10 @@ class Sarcoma(AbstractCuratedDataset):
     task_summary = TaskSummary(
         question="Which type of soft-tissue sarcoma is this tumour, judged from its molecular profiles?",
         use_case=(
-            "A molecular pathology lab types a sarcoma from the tumour's methylation or expression profile, to support "
-            "or check a hard diagnosis, as the DNA-methylation sarcoma classifier of Koelsche et al. (2021) does; "
-            "TabPFN-Wide uses the task as a benchmark."
+            "A sarcoma reference centre types its own new patients' tumours from their methylation or expression "
+            "profiles, to support or check a hard diagnosis; the DNA-methylation sarcoma classifier of Koelsche et "
+            "al. (2021) offers such typing as a diagnostic service. The first version of TabPFN-Wide benchmarked this "
+            "cohort."
         ),
         row=(
             "The primary tumour of one patient of the TCGA sarcoma study whose type expert pathologists confirmed "
@@ -80,8 +81,9 @@ class Sarcoma(AbstractCuratedDataset):
         ),
         known="25,910 measurements of the tumour: gene expression, DNA methylation and microRNA expression.",
         split=(
-            "Random patients, so the test data stands for new patients' tumours; one hospital gives half the rows, so "
-            "the scores are optimistic for a lab whose patients come from elsewhere."
+            "Random patients, so the test data stands for a reference centre's new patients from its own referral "
+            "stream; one centre gives half the rows and most dedifferentiated liposarcomas, so the scores read better "
+            "than for a classifier used at another centre."
         ),
         changes=(
             "The source is a clustering benchmark without a label; we add the expert-reviewed type of the TCGA study "
@@ -91,10 +93,10 @@ class Sarcoma(AbstractCuratedDataset):
         ),
         fit="approximate",
         fit_reason=(
-            "A closed set of four expert-confirmed types, profiled on three omics, stands in for a classifier that "
-            "faces every referred sarcoma: the review left out uncertain cases and rarer types, so the test tumours "
-            "are cleaner than a lab's, and a lab mostly has one methylation array. The source's preprocessing over "
-            "all patients is a weak potential leak kept on purpose (curation notes), not a reason for the fit."
+            "Four expert-confirmed types, profiled on three omics, stand in for a classifier that faces every "
+            "referred sarcoma: the review left out uncertain cases and rarer types, a lab mostly has one methylation "
+            "array, and the tumour site, known before profiling, is withheld. The source's preprocessing over all "
+            "patients is a weak potential leak kept on purpose (curation notes), not a reason for the fit."
         ),
     )
 
@@ -152,16 +154,17 @@ class Sarcoma(AbstractCuratedDataset):
         We start with the sarcoma files of the multi-omic cancer benchmark of Rappoport & Shamir (2018): gene expression (`exp`), DNA methylation (`methy`, 450k array) and miRNA expression (`mirna`), plus the clinical file `clinical/sarcoma`. The label comes from the master patient table of the TCGA sarcoma study (`SARC_Master_Patient_Table.xlsx`, GDC publication page).
 
         - Prediction point: a primary soft-tissue sarcoma has been profiled on the three platforms, and the model assigns its histological type from these profiles; no clinical column enters.
-        - Task: multiclass classification of the histological type, the subtype classification of TabPFN-Wide (Kolberg et al. 2025, Sec. 5, Table A1); typing sarcomas from molecular profiles is a diagnostic practice (Koelsche et al. 2021). The source is a clustering benchmark without a target.
+        - Task: multiclass classification of the histological type, benchmarked on this cohort by the first version of TabPFN-Wide (Kolberg et al. 2025, arXiv 2510.06162v1, Sec. 5.1, Table 1, Tables A2-A3; 259 patients, label not stated), whose latest version uses the cohort only for attention analysis; typing sarcomas from molecular profiles is a diagnostic practice (Koelsche et al. 2021). The source is a clustering benchmark without a target.
         - Label: the reviewed type (`short_histo`) instead of the clinical file's submitted `histological_type`. The TCGA study confirmed 206 sarcomas by expert pathology review, excluded the others (QC failures, non-sarcomas, uncertain types) and reclassified 20 (decision table). For dedifferentiated liposarcoma the review also required a 12q15 copy-number gain in the study's own data (Cell 2017, Methods), and all 8 relabels into or out of that class follow it. The copy number is not shipped.
         - Rows: the primary tumours (TCGA sample type 01) of the 257 patients with all three omics, restricted to the 206 reviewed patients, one row per patient; the barcode is not a feature. We drop the 5 MPNST (fewer than 10), which leaves 201 rows.
         - Target: four classes, leiomyosarcoma 80, undifferentiated pleomorphic sarcoma or myxofibrosarcoma 61 (44 + 17), dedifferentiated liposarcoma 50 and synovial sarcoma 10 (3-4 per test fold). Soft-tissue and uterine leiomyosarcoma are one type, as in the clinical file: whether the tumour sits in the uterus is known before profiling, so nobody predicts it.
         - Undifferentiated pleomorphic sarcoma (UPS) and myxofibrosarcoma (MFS) are one class (Lennart, 2026-10-22): the TCGA study that supplies the label finds "MFS and UPS to be largely indistinguishable across multiple platforms" and analyses them "as a single spectrum of disease", and the DNA-methylation classifier used in diagnostics has one class for both (Koelsche et al. 2021), so the lab that types from molecular profiles acts on one class. Pathologists tell them apart from the slide, which this table does not hold. Kept apart, the pair barely separated (ROC AUC 0.60-0.66 within the pair, three runs); a random forest predicted MFS for none of the 51 MFS test rows (17 patients over three repeats); the pair, 30% of the rows, carried 51.5% of its log loss, and the merge lowers that log loss from 0.650 to 0.461.
-        - Features: the three omic blocks side by side, each column prefixed with its omic (`mRNA_`, `Methy_`, `miRNA_`), with the gene names as the source wrote them through R's `make.names` and the values as shipped (mRNA and miRNA normalised per sample). We drop the 61 `Methy_rs*` columns, the array's SNP genotyping probes: the patient's germline genotype, not methylation, with no class signal (best one-vs-rest ROC AUC 0.77 among 305 tests). We drop the columns that are constant over the 201 rows and those that copy an earlier column (decision table).
-        - Potential leak, kept on purpose: the benchmark's preprocessing ran over all patients, test rows included: it removed patients and features with over 20% missing values and imputed the rest by k-nearest neighbours on every omic, and kept the 5,000 methylation probes of highest variance over all 269 samples (Rappoport & Shamir 2018, Suppl. File 1). The share of imputed values is not known. Kept (Lennart, 2026-10-19) until the rebuild from the GDC's per-sample values, which should cover every block the imputation touched and drop the genotype probes too.
-        - Split: IID over patients, one row each, since a lab types the tumours of new patients (splits comment; kept over a split by site, Lennart, 2026-10-22). One tissue source site holds 101 of the 201 rows and 40 of the 50 dedifferentiated liposarcomas, and holding out whole sites raises a random forest's log loss from 0.46 to 0.58 (four classes, mean of three seeds; 0.64 to 0.77 with MFS and UPS apart): a known optimism for a new lab.
-        - Split by entry into TCGA, checked and not taken (2026-11-12): the programme is closed (the GDC lists the cohort's 261 cases, none added after the study that supplies the label), so no later wave exists to hold out. The TCGA batch (aliquot plate, 127 codes over the cohort) is recoverable only from the GDC's full barcodes, not from our rows, whose barcodes are trimmed to the sample, and a shipment is the tissue source site under another name. The one date per case, the year of diagnosis (169 of 261 cases, 1996 to 2013, 117 of them 2009 or later), dates the patient, not the case's entry.
-        - Note: the generated-data probe flags rule leaves of dedifferentiated liposarcoma: `mRNA_MDM2.4193` alone separates the class (ROC AUC 1.000), since MDM2 sits on the 12q15 amplicon the review required. Unlike coad's copy-number block, the defining measurement is not shipped, a lab measures MDM2 at typing anyway, and the task is no rule (best single-feature skill 0.24 over 30 splits against 0.75 for the best model, four classes; 0.05 with five), so the column stays (SEL-5).
+        - Features: the three omic blocks side by side, each column prefixed with its omic (`mRNA_`, `Methy_`, `miRNA_`), with the gene names as the source wrote them through R's `make.names` and the values as shipped (mRNA and miRNA normalised per sample). We drop the 61 `Methy_rs*` columns, the array's SNP genotyping probes: the patient's germline genotype, not methylation, with no class signal (best one-vs-rest ROC AUC 0.77 among 244 tests, 61 probes by four classes). We drop the columns that are constant over the 201 rows and those that copy an earlier column (decision table).
+        - Potential leak, kept on purpose: the benchmark's preprocessing ran over all 269 samples of the cohort (261 primary tumours, 4 normal tissues, 3 recurrences, 1 metastasis), test rows included: it removed patients and features with over 20% missing values, imputed the rest by k-nearest neighbours on every omic, and kept the 5,000 methylation probes of highest variance (Rappoport & Shamir 2018, Suppl. File 1). None of the three steps uses the label. The source's steps were not re-run; a step of the same kind fitted on training and test rows, a scaler, moves a logistic regression's log loss over the 60 shipped splits by 0.0001 (0.2958 against 0.2959 fitted on training rows only). The imputed values leave no footprint in the number format, so their share is unknown. Accepted with this measurement (Andrej, 2026-12-12; kept since Lennart, 2026-10-19).
+        - Split: IID over patients, one row each, since a sarcoma reference centre types the tumours of its own new patients (splits comment; kept over a split by institution, Lennart, 2026-10-22, and Andrej, 2026-12-12). Memorial Sloan Kettering (MSK, site codes DX and IS) gives 103 of the 201 rows; the 31 site codes are 29 institutions. Held out as institution folds (MSK one fold, the other 28 institutions in two stratified group folds, 10 seeds), the log loss rises by +0.09 for a random forest and +0.15 for a logistic regression against random test folds of the same size, of which +0.03 and +0.06 remain against random folds with the same size and class counts: most of the cost is the class mix a centre with other referrals sees, the rest the site recognised. MSK holds 40 of the 50 dedifferentiated liposarcomas, shows within them at ROC AUC 0.69 to 0.73 (MSK against the rest, 0.65 for the 95th percentile of shuffled labels), and adds +0.03 (forest) to +0.06 (logistic) log loss beyond the class mix when institutions are held out; the record carries the marker `Class-dependent Recording` for it.
+        - Split by entry into TCGA, checked and not taken (2026-11-12): the programme is closed (the GDC lists the cohort's 261 cases, none added after the study that supplies the label), so no later wave exists to hold out. The TCGA batch (aliquot plate) is recoverable from the GDC API, not from our rows, whose barcodes are trimmed to the sample; the rows' plates are 15 shipment batches of 3 to 8 sites each (DX on all 15), and holding plates out costs nothing (random forest log loss 0.496 against 0.511 for matched random folds, logistic regression 0.342 against 0.351). The one date per case, the year of diagnosis (257 of 261 cases, 199 of the 201 rows, 1994 to 2013, 169 of them 2009 or later), dates the patient, not the case's entry.
+        - Note: the generated-data probe flags rule leaves of two classes: `mRNA_MDM2.4193` alone separates dedifferentiated liposarcoma (ROC AUC 1.000), since MDM2 sits on the 12q15 amplicon the review required, and `mRNA_TLE1.7088` alone separates synovial sarcoma, the standard stain for that diagnosis. Unlike coad's copy-number block, the defining measurements (the 12q15 copy number, the SS18-SSX fusion) are not shipped, a lab measures MDM2 and TLE1 at typing anyway, and the rest of the profile carries the task: over the 60 shipped splits a logistic regression's log loss is 0.296 with all features, 0.302 without the 12q13-15 genes and TLE1, and 0.306 also without every feature that alone separates either class at one-vs-rest ROC AUC 0.90 or more (LightGBM 0.337, 0.457 and 0.589). The label is no cross-check of a diagnosis read from the same profile, as in `tcga_lung_histology`: a separate central expert review set it and reclassified 20 submitted diagnoses. So the columns stay (SEL-5).
+        - Not read: the benchmark's `survival` file, the patients' follow-up after diagnosis.
     """
     split_leaf = "L-EXP.random"
     time_basis = TimeBasis(
@@ -172,7 +175,7 @@ class Sarcoma(AbstractCuratedDataset):
         """,
     )
     splits_comment = """
-        IID over patients, stratified on the type: each patient is one row, and a lab types the tumours of new patients. One tissue source site holds 101 of the 201 rows and 40 of the 50 dedifferentiated liposarcomas, and the features carry the site weakly within a type (that site against the rest among dedifferentiated liposarcomas: ROC AUC 0.69-0.73, against 0.65 for the 95th percentile of shuffled labels). Holding out whole sites raises a random forest's log loss from 0.46 to 0.58 (mean of three seeds), so the scores are optimistic for a lab whose patients come from elsewhere.
+        IID over patients, stratified on the type: each patient is one row, and a sarcoma reference centre types the tumours of its own new patients. Memorial Sloan Kettering (site codes DX and IS) gives 103 of the 201 rows and 40 of the 50 dedifferentiated liposarcomas; the 31 site codes are 29 institutions. Institution folds (MSK one fold, the other 28 institutions in two stratified group folds, 10 seeds) raise the log loss from 0.474 to 0.562 for a random forest (500 trees) and from 0.307 to 0.456 for a logistic regression against random test folds of the same size (+0.09, +0.15), and by +0.03 and +0.06 against random folds with the same size and class counts: most of the cost is the class mix a centre with other referrals sees, a small part the site recognised (within dedifferentiated liposarcomas MSK against the rest: ROC AUC 0.69-0.73, against 0.65 for the 95th percentile of shuffled labels). The scores read better than for a classifier used at another centre.
     """
 
     # Task
@@ -181,10 +184,11 @@ class Sarcoma(AbstractCuratedDataset):
     metric = Metric.fallback(
         reason=(
             "The source (Rappoport & Shamir 2018) is a clustering benchmark without a label, and the TCGA "
-            "study (Cell 2017) defines no prediction metric. The task paper the definition cites, TabPFN-Wide"
-            " (Kolberg et al. 2025, arXiv 2510.06162), reports AUROC and accuracy on COAD/LGG/BRCA/GBM/OV, "
-            "but SARC 'is only used for attention analysis' (Table 1 caption), so no metric is defined for "
-            "this task."
+            "study (Cell 2017) defines no prediction metric. TabPFN-Wide (Kolberg et al. 2025, arXiv "
+            "2510.06162) benchmarked SARC in its first version (AUROC 0.954, with AUPRC and accuracy; 259 "
+            "patients, label not stated; Sec. 5.1, Table 1, Tables A2-A3), and its latest version says SARC "
+            "'is only used for attention analysis' (Table 1 caption). The first version's task is not this "
+            "reviewed four-type label, so no metric is defined for this task."
         ),
     )
 

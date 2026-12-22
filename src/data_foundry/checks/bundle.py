@@ -1299,7 +1299,8 @@ def _check_stratify_column(ctx: _Ctx) -> Iterator[CheckResult]:
                 f"`stratify_on={column!r}` has {int(series.isna().sum()):,} missing value(s).",
                 hint="Stratified splitters cannot handle NaN in the stratification column.",
             )
-        if n_unique > 50:
+        # On the target itself many classes are what stratifying is for, not a sign of the wrong column.
+        if n_unique > 50 and column not in ctx.columns_of(task.target_column_name):
             yield CheckResult(
                 "task_stratify_high_cardinality",
                 "warning",

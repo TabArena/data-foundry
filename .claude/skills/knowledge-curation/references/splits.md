@@ -556,28 +556,29 @@ is not, and the notes give both numbers. Check that the filter removes the short
 hotel_booking_demand, filtering on the status date does not, filtering on the arrival date does. Cases:
 hotel_booking_demand, alfa_battle_2_0_task_2, lt_vehicle_loan_default_prediction.
 
-**SPLIT-10 (Should; applies SPLIT-9; amended 2026-11-04 and 2026-11-05, Lennart, on
-lt_vehicle_loan_default_prediction).** When a label is known only some time after its row (a delivery time, a permit's
-processing time, an outcome after a follow-up), a model refit at a window's start knows only the rows whose label had
-arrived. Simulate that: train on the rows whose outcome is known by the window's start, with a gap of about the label's
-delay between train and test. The gap is part of the task and is stated with it. A planning gap the use case has (a
-forecast made a day ahead) is a gap too. A gap that is a data snapshot (the data a refit sees end a gap before the
-window, for extraction, training and roll-out) bounds the labels as well: a training row needs its outcome known by the
-end of training, not only by the window's start (`Temporal(label_known_by="train_end")`; meituan_food_delivery_time's
-21:00 snapshot before each test day; Lennart, 2026-11-30, #170). Why: without the gap the newest training rows are the
-fast ones, and a model that sees the time as a number is biased. Cases: brazilian_ecommerce, sf_permit_time.
-Amended 2026-11-04 and reworded 2026-11-05 (Lennart, on lt_vehicle_loan_default_prediction: "we argue from measurement
-and context that we dont see this pattern in the data as a problem, the gap is already accounted for by collection or
-other means"): the measurements decide, also where the source or the context documents late labels. A gap is set where a
-measurement shows a shortcut through recent labels (SPLIT-9) or a selection by the outcome at the release end, and where
-late labels are documented and the collection does not cover them. No gap is needed where the collection covers what the
-gap guards against and the measurements show neither: the time column's smallest step is longer than the delay (sales
-dated by month), the newest period is as complete as a later read of it, or a fixed outcome horizon (one due date for
-every row, every label final at release) removes the selection by the outcome, since the unmatured rows are then not the
-fast ones. A fixed horizon does not remove the delay itself: the newest training labels were still unknown at a window's
-start, so the notes give what they add at equal training size. Where the gap a case needs breaks SPLIT-14's floor, the
-departure is an exception (principles.md, Tensions). Cases: ames_housing, perth_house_prices, melbourne_housing_market,
-lt_vehicle_loan_default_prediction.
+**SPLIT-10 (Must; applies SPLIT-9).** Train as deployed. A model refit at a window's start learns only from rows whose
+target is known by then. The gap is the target's delay: rows whose target becomes known only after the window's start
+stay out of training. This holds when the release ships final labels and whatever a measurement shows: the labels a
+release holds were not there at the cutoff, and a model that does not exploit the late labels shows only what the
+models tried. Where the source gives no delay, infer it from how the target is made (detections that accrue, a
+follow-up, an investigation, a reporting lag) and cite the evidence in the splits comment (published timing for the
+same kind of label, a sibling dataset's protocol, the reporting rules). No gap only where the delay is shorter than the
+time column's step (sales dated by month). The gap runs on the time the target's delay runs from, the
+prediction point (a bronchoscopy, an exit, a discovery). Where the split's order is not that time but the order in which
+a completed study was processed (a laboratory's batch or scan order), the order tests a shift between batches, not
+time: no window's start is a moment a model would be refit, the gap cannot be set in it, and the labels, complete when
+the study's follow-up closed, are the ones a model built on such a cohort would have. Such a split needs no gap; the
+splits comment names the order and when the cohort's follow-up closed. Training only on the rows whose outcome is known
+by the window's start (a delivery, a recorded sale) meets the rule without a further gap. A planning gap the use case
+has (a forecast made a day ahead) is a gap too. A gap that is a data snapshot (the data a refit sees end a gap before
+the window, for extraction, training and roll-out) bounds the labels as well: a training row needs its outcome known by
+the end of training, not only by the window's start (`Temporal(label_known_by="train_end")`;
+meituan_food_delivery_time's 21:00 snapshot before each test day). Where the gap breaks SPLIT-14's floor, the gap stays:
+first try later or fewer windows that keep the floor; where none does, the curator's exception for the floor applies
+(principles.md, Tensions). Every dataset's review raises its gap, and where the gap breaks the floor, that choice too.
+Why: without the gap the newest training rows are the fast or already-detected ones, and a model that sees the time as a
+number is biased. Cases: brazilian_ecommerce, sf_permit_time, sorel_malicious_pe, ames_housing, perth_house_prices,
+aegis_bronchial_airway_lung_cancer.
 
 **SPLIT-11 (Should).** Train on everything before the window (an expanding train side). The first split is the newest
 window, with the most training data and the most representative; the others walk back in time.
@@ -795,6 +796,8 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SPLIT-9 | lt_vehicle_loan_default_prediction | not a shortcut, gap 0 kept: the last 30 days' default rates of the supplier, branch, employee and postcode codes add +0.0026 ROC AUC at equal pool size (0.0005-0.0051, 9 of 9 windows; up to +0.0057 in other encodings), the size of alfa_battle_2_0_task_2's removed effect; set apart by the mechanism: each code is shared by many borrowers and no borrower identifier recurs; on a borrower key rebuilt from birth date, postcode, state and employment type, 10.43% of test rows match a training row (12.56% of rows in multi-row groups, 1.59% with the postcode shuffled) and a prior default separates them weakly (30.6% default against 26.8%, base 21.7%; worth +0.0009 ROC AUC as a feature, inside noise; a two-field key separates them below chance), against alfa_battle_2_0_task_2's 95.1% after an earlier default against 2.3%, and the effect does not grow at the release end (0.0025 in the newest window against 0.0028); the notes give its size (2026-11-05, Lennart) | applied |
 | SPLIT-10 | brazilian_ecommerce | a gap of one month; R^2 0.353 with the gap, -0.054 without (2026-10-15, Lennart) | applied |
 | SPLIT-10 | sf_permit_time | a gap of 6 months, since a 1-month gap still censored the slow permits | applied |
+| SPLIT-10 | sorel_malicious_pe | a 90-day gap inferred from antivirus detection timing, as the release dates no label (93% of malware detected within a month; a sibling release pulls the same five-engine label 90 days or more after first submission); before, no gap, argued from final labels and a null gain at equal training size; the longest gap that keeps every window above SPLIT-14's floor | applied |
+| SPLIT-10 | aegis_bronchial_airway_lung_cancer | no gap: the windows follow the arrays' scan order, the processing order of two completed trials (all AEGIS-2 arrays scanned within 20 days), not the time a patient was seen; the diagnosis's delay of up to 12 months runs from the bronchoscopy and cannot be set on that order, and the labels are those of cohorts whose follow-up had closed | applied |
 | SPLIT-10 | alfa_battle_2_0_task_2 | no label dates, a default flagged up to a year after issue: a 12-month gap leaves 13-27% of the rows for training, a 6-month gap 35-53%; SPLIT-9 met by dropping the products of the test window's clients. Serves SPLIT-14 (2026-10-21, Lennart); gap 0 (2026-10-26, Lennart) | exception |
 | SPLIT-10 | lending_club | outcomes known up to 36 months after issue, no outcome dates: a 36-month gap leaves 5-9% of the rows for training, a 12-month gap 33-46%. Serves SPLIT-14 (2026-10-21, Lennart) | exception |
 | SPLIT-10 | ames_housing | no gap: the extract's last month is short (June 2010, 78% of a usual June) but its normal sales show no price selection (mean residual -0.001), and sales are dated by month, so the smallest gap (a month) is longer than the delay. Serves P4: the windows train on every recorded sale before them, as a model refit each month would (2026-10-26, Lennart) (an application since the amendment of 2026-11-04) | applied |
@@ -853,7 +856,7 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SPLIT-27 | mice_protein | LightGBM log loss 2.53 against a baseline of 2.07, while a random forest reached 1.12 | applied |
 | SPLIT-28 | telemonitoring_parkinsons | R^2 -0.17 to -0.31 grouped against 0.75 IID; as warm start 6.33 against 6.48 for the carried-forward value; retired (2026-10-02). Under the amendment of 2026-11-30 its best ridge reached pooled R^2 about +0.037 (issue #177), so the retirement rests on untuned models and wants the second check; not reopened by the amendment | applied |
 | SPLIT-28 | maize_nam_flowering_time | the group probe's untuned families and a ridge at a low penalty scored -0.84 to -0.136 on unseen families, climbing toward zero as the penalty rose; a ridge with its penalty by inner cross-validation +0.044 (20 of 21 folds above 0), shrunk LightGBM +0.056, a random forest of 300 trees +0.047, a ridge on markers centred within each family +0.057: signal, the rule does not fire (issue #177; Lennart, 2026-11-30) | applied |
-| SPLIT-29, SPLIT-31 | sarcoma | IID by patient kept over a split by tissue source site: the site is weakly visible from the features (one site against the rest ROC AUC 0.70-0.75, 0.69-0.73 within dedifferentiated liposarcoma) and holding sites out raises a random forest's log loss (0.64 to 0.77 before the merge of MFS and UPS, 0.46 to 0.58 after), but a lab types the tumours of new patients and one site holds 101 of the 201 rows; the optimism is stated in `splits_comment`. The reason is the use case, not a null gap: in glioma_grading (retired 2026-10-26 on USE-1) the features did not predict the site and a split by site scored like a random one (2026-10-22, Lennart) | applied |
+| SPLIT-29, SPLIT-31 | sarcoma | IID by patient kept over a split by institution: a sarcoma reference centre types its own new patients' tumours. Memorial Sloan Kettering (two site codes) holds 103 of the 201 rows and 40 of the 50 dedifferentiated liposarcomas, and is weakly visible within them (ROC AUC 0.69-0.73). Institution folds cost +0.09 (random forest) / +0.15 (logistic) log loss against size-matched random folds, of which +0.03 / +0.06 remain against class-matched folds, so most of the cost is class mix; the cost is stated in `splits_comment`. The reason is the use case, not a null gap: in glioma_grading (retired 2026-10-26 on USE-1) the features did not predict the site and a split by site scored like a random one (2026-10-22, Lennart; 2026-12-12, Andrej) | applied |
 | Few groups (factor) | covertype | 3 wilderness areas: IID instead of grouped | applied |
 | Few groups (factor) | heart_disease | 3 hospitals, leave one out kept: the source built its model in Cleveland and applied it at the other hospitals, no class drops out (51 or more of each per test fold), and 7 of 15 pairs of model families separate (4 to 5 under a random 10 x 3 split); SPLIT-1, SPLIT-4 and SPLIT-23 outweigh the factor (2026-10-27, Lennart) | applied |
 | Few groups (factor) | huesken_sirna_efficacy | 30 genes, grouped by target gene kept (10 test genes, 648-942 test rows per fold): a new gene is the unit predicted for, and LightGBM beats the training mean on every split (0.1618 against 0.2024); not a general license for few groups, the signal across groups is measured (2026-11-04, Lennart) | applied |
@@ -869,6 +872,7 @@ Precedents: how a rule was applied. They never change a rule; an exception is li
 | SPLIT-33 | sat11_hand_algo_runtime | one row per instance and solver, scored by PAR10 per instance, the instances inside held-out problem families: the repeats follow the 184 instances (20 x 3), not the 1,840 runs (10 x 3) | proposed |
 | SPLIT-33 | protein_model_quality_rf_pcp, huesken_sirna_efficacy, sepsis_prediction_1m | scored per protein, per gene and per patient, each held out whole: 445 proteins and 30 genes give 20 x 3 (the rows 3 x 3 and 10 x 3), 40,336 patients 3 x 3 (the 1.55M rows 1 x 3) | proposed |
 | SPLIT-33 | wadden_sea_sibes_macoma_abundance | scored per survey year (15) over a split by station: every test fold holds part of every year, about 1,300 stations a year, so the years do not set the repeats; the rows do (59,044: 3 x 3, not 20 x 3) | proposed |
+| SPLIT-33 | smartshark_release_defect_prediction | exception: 10 repeats (30 splits) where the rule gives 20, which it sets at any size of the frame. Each repeat draws a new partition of the 38 projects and tests one release of each held-out project, and the frame costs 112,388 rows by 3,231 features per fit; in 2,000 draws of 10 of the 20 repeats, no pair of rankers more than 0.019 Popt apart changed its 60-split order (the largest gap that flipped is 0.0128, a random order against file size, in 0.4% of draws), and the 30 shipped splits give the 60-split order for every pair measured, so the ranking the benchmark reads does not change | exception |
 | SPLIT-37 | apistox | split by the decade of first publication (four expanding windows), not by scaffold: the use case predicts compounds that appear later, and the windows leave 10-24% of the test compounds a close training analog, against 14-19% for scaffold groups and 17-30% at random | applied |
 | SPLIT-37 | qsar_biodeg | scaffold groups kept over windows on the year of the MITI test: the source builds a regulatory screen for chemicals from outside its collection and validates it on chemicals from other sources, so the next chemicals of one testing programme are not its question; the move from 14-day to 28-day tests is recorded as a fact about the labels | applied |
 | SPLIT-37 | superconductivity | composition groups kept over windows on the first report year: the source keeps its model to known chemistry and warns against expecting good predictions for completely new superconductors; the later families and the measured drift are recorded in the notes | applied |

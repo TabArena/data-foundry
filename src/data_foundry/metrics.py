@@ -52,12 +52,13 @@ The custom metrics (``kind="custom"``): ``cost_matrix``, ``precision_at_k``, ``a
 ``normalized_weighted_gini``,
 ``ordered_lorenz_gini``, ``rescaled_mean_tweedie_deviance``, ``weighted_pearsonr``, ``mean_group_pearsonr``,
 ``mean_group_normalized_rmse``, ``hierarchical_balanced_accuracy``, ``gini_stability``, ``par_k``,
-``mean_group_top_k_overlap`` and ``normalized_early_detection_utility``. Each :class:`MetricDef` holds its formula, its
-reference, its prediction kind, its input roles and its params. A metric with inputs takes the values of the scored rows
-by role: ``group`` (rows of one unit: an era, a patient, an instance), ``order`` (sorts rows in time: a week, an hour;
-rows arrive in any order, so no metric relies on row position) and ``weight``. A metric scores the rows it receives:
-when a task's prediction unit is a group (the grouping's ``aggregation``, e.g. a customer's last statement), the caller
-aggregates the predictions first; :func:`scorer` does not.
+``mean_group_top_k_overlap``, ``mean_group_roc_auc``, ``mean_group_popt`` and
+``normalized_early_detection_utility``. Each :class:`MetricDef` holds its formula, its reference, its prediction kind,
+its input roles and its params. A metric with inputs takes the values of the scored rows by role: ``group`` (rows of
+one unit: an era, a patient, an instance), ``order`` (sorts rows in time: a week, an hour; rows arrive in any order,
+so no metric relies on row position), ``weight`` and ``effort`` (what acting on a row costs: a file's lines of code).
+A metric scores the rows it receives: when a task's prediction unit is a group (the grouping's ``aggregation``, e.g. a
+customer's last statement), the caller aggregates the predictions first; :func:`scorer` does not.
 
 TabArena (later, no change there now) would wrap a spec in an AutoGluon scorer::
 
@@ -225,6 +226,27 @@ def _roc_auc(y_true, y_pred, *, labels=None, weight=None, **_):
     if truth.min() == truth.max():
         return float("nan")
     return float(_sklearn_metrics().roc_auc_score(truth, _positive_proba(y_pred), sample_weight=_row_weight(weight)))
+
+
+def _check_max_fpr(params: Mapping[str, Any]) -> None:
+    _require(params, "max_fpr")
+    rate = params["max_fpr"]
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not 0 < rate < 1:
+        raise ValueError(f"max_fpr is a number in (0, 1), not {rate!r}.")
+
+
+def _partial_roc_auc(y_true, y_pred, *, labels=None, params, **_):
+    """The ROC AUC up to a false positive rate of ``params["max_fpr"]``, standardised by McClish (1989) so that a
+    random ranking scores 0.5 and a perfect one 1: scikit-learn's ``roc_auc_score(max_fpr=...)``. NaN when the scored
+    rows hold one class.
+
+    Tied scores form one point of the curve, so the score does not depend on the row order. The region holds
+    ``max_fpr`` times the negatives' count of false positives, so a small region over few negatives is noisy.
+    """
+    truth = _binary_truth(y_true, labels)
+    if truth.min() == truth.max():
+        return float("nan")
+    return float(_sklearn_metrics().roc_auc_score(truth, _positive_proba(y_pred), max_fpr=float(params["max_fpr"])))
 
 
 def _average_precision(y_true, y_pred, *, labels=None, **_):
@@ -566,6 +588,26 @@ METRICS: dict[str, MetricDef] = {
             rank_only=True,
             weighted_definition="area under the ROC curve, each positive-negative pair counted with w_i * w_j, w the "
             "weight input (finite, >= 0)",
+            one_class_undefined=True,
+            optimum=1.0,
+        ),
+        _standard(
+            "partial_roc_auc",
+            _BIN,
+            "proba",
+            _HIGHER,
+            _partial_roc_auc,
+            "sklearn.metrics.roc_auc_score(max_fpr=max_fpr)",
+            "area under the ROC curve up to the false positive rate max_fpr, standardised by McClish (1989): "
+            "0.5 * (1 + (A - A_min) / (A_max - A_min)), A the partial area, A_min = max_fpr^2 / 2 (the diagonal) and "
+            "A_max = max_fpr (a perfect ranking)",
+            params={
+                "max_fpr": "the false positive rate the area is taken up to, in (0, 1); required: the low-rate region "
+                "a detector operates in"
+            },
+            check_params=_check_max_fpr,
+            reference="McClish 1989, Medical Decision Making 9(3):190-195, doi 10.1177/0272989X8900900307; "
+            "scikit-learn's roc_auc_score(max_fpr=...)",
             one_class_undefined=True,
             optimum=1.0,
         ),
@@ -1465,6 +1507,114 @@ def _mean_group_top_k_overlap(y_true, y_pred, *, group, params, **_):
     return float((np.bincount(codes, weights=overlap, minlength=n_groups)[keep] / k).mean())
 
 
+# mean_group_roc_auc
+
+
+def _mean_group_roc_auc(y_true, y_pred, *, labels=None, group, **_):
+    """Mean over groups of the ROC AUC within the group (rank-sum formula, ties at half, as scikit-learn's
+    ``roc_auc_score``). A group whose rows hold one class is left out of the mean: no prediction can rank it; NaN when
+    every group holds one class. A group whose predictions are all equal scores 0.5, as a constant does pooled.
+    """
+    positive = _binary_truth(np.asarray(y_true), labels).astype(float)
+    codes, n_groups = _group_codes(group)
+    auc = _rank_auc_per_group(positive, _positive_proba(y_pred), codes, n_groups)
+    auc = auc[np.isfinite(auc)]
+    return float(auc.mean()) if len(auc) else float("nan")
+
+
+# mean_group_popt (effort-aware ranking)
+
+
+#: The ranking keys ``mean_group_popt`` reads a submission by.
+POPT_RANK_BY = ("score", "score_per_effort")
+#: The effort a row of no effort is read as, so that ``score / effort`` orders it first and ties among such rows keep
+#: their order by the score.
+POPT_EFFORT_FLOOR = 1e-12
+
+
+def _check_group_popt(params: Mapping[str, Any]) -> None:
+    for name in ("min_group_rows", "min_group_positives"):
+        if name in params:
+            value = params[name]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name} is a positive integer, not {value!r}.")
+    if "rank_by" in params and params["rank_by"] not in POPT_RANK_BY:
+        raise ValueError(f"rank_by is one of {POPT_RANK_BY}, not {params['rank_by']!r}.")
+
+
+def _effort_curve_area(
+    key: np.ndarray, codes: np.ndarray, effort_share: np.ndarray, hit_share: np.ndarray, n_groups: int
+) -> np.ndarray:
+    """Per group, the area under the curve of the cumulative ``hit_share`` against the cumulative ``effort_share``,
+    rows read by ``key`` from the highest. Rows of one group with the same key form one segment: the mean area over
+    the orderings of a tied block (a row's expected share found before it is the block's start plus half the rest of
+    the block's), so the area does not depend on the row order.
+    """
+    order = np.lexsort((-key, codes))
+    c, k = codes[order], key[order]
+    new = np.ones(len(c), dtype=bool)
+    new[1:] = (c[1:] != c[:-1]) | (k[1:] != k[:-1])
+    block = np.cumsum(new) - 1
+    block_effort = np.bincount(block, weights=effort_share[order])
+    block_hits = np.bincount(block, weights=hit_share[order])
+    block_group = c[new]
+    before = np.cumsum(block_hits) - block_hits  # hits found before each block, over all groups
+    first = np.flatnonzero(np.r_[True, block_group[1:] != block_group[:-1]])  # each group's first block
+    before -= np.repeat(before[first], np.diff(np.r_[first, len(block_group)]))
+    area = block_effort * (before + block_hits / 2)
+    return np.bincount(block_group, weights=area, minlength=n_groups)
+
+
+def _mean_group_popt(y_true, y_pred, *, labels=None, params, group, effort, **_):
+    """Mean over groups of Popt (Mende and Koschke 2010; Kamei et al. 2013): the files of a group are read by the
+    predicted score from the highest, and the area under the curve of the share of the group's positives found against
+    the share of its effort spent is normalised between the worst and the optimal order,
+    ``(A_model - A_worst) / (A_optimal - A_worst)``. The optimal order reads the rows by positives per unit of effort
+    from the highest (the positives from the smallest effort), the worst from the lowest. ``rank_by`` says what the
+    model's order is: ``"score"`` reads the rows by the submitted score, ``"score_per_effort"`` by the score divided
+    by the row's effort, the order a budget in effort implies and the one the optimal curve is built on. Tied keys
+    count by the mean over their orderings. A group is left out when its rows hold one class, its effort sums to 0,
+    or it holds fewer than ``min_group_rows`` rows or ``min_group_positives`` positives (a scoring filter, such as
+    the source's release filter); NaN when no group is left. Effort must be finite and not negative.
+    """
+    positive = _binary_truth(np.asarray(y_true), labels).astype(float)
+    scores = _positive_proba(y_pred)
+    work = np.asarray(effort, dtype=float)
+    if not np.isfinite(work).all() or (work < 0).any():
+        raise ValueError("the effort input must be finite and not negative.")
+    codes, n_groups = _group_codes(group)
+    n_rows = np.bincount(codes, minlength=n_groups)
+    n_pos = np.bincount(codes, weights=positive, minlength=n_groups)
+    total = np.bincount(codes, weights=work, minlength=n_groups)
+    keep = (
+        (n_pos > 0)
+        & (n_pos < n_rows)
+        & (total > 0)
+        & (n_rows >= int(params.get("min_group_rows", 1)))
+        & (n_pos >= int(params.get("min_group_positives", 1)))
+    )
+    if not keep.any():
+        return float("nan")
+    with np.errstate(invalid="ignore", divide="ignore"):
+        effort_share = work / total[codes]
+        hit_share = positive / n_pos[codes]
+        density = np.where(positive > 0, np.divide(positive, work), 0.0)  # a positive of no effort: +inf, read first
+    effort_share = np.nan_to_num(effort_share)
+    hit_share = np.nan_to_num(hit_share)
+    rank_by = params.get("rank_by", "score")
+    if rank_by not in POPT_RANK_BY:
+        raise ValueError(f"rank_by is one of {POPT_RANK_BY}, not {rank_by!r}.")
+    key = scores if rank_by == "score" else scores / np.maximum(work, POPT_EFFORT_FLOOR)
+    model = _effort_curve_area(key, codes, effort_share, hit_share, n_groups)
+    best = _effort_curve_area(density, codes, effort_share, hit_share, n_groups)
+    worst = _effort_curve_area(-density, codes, effort_share, hit_share, n_groups)
+    span = best - worst
+    keep &= span > 0
+    if not keep.any():
+        return float("nan")
+    return float(((model[keep] - worst[keep]) / span[keep]).mean())
+
+
 # normalized_early_detection_utility (PhysioNet/CinC 2019)
 
 _UTILITY_DEFAULTS = {
@@ -1843,6 +1993,46 @@ _CUSTOM_METRICS = (
         inputs=("group",),
         params={"k": "how many rows per group are the top (Buza: the 10 posts of a day)"},
         check_params=_check_group_top_k,
+        optimum=1.0,
+    ),
+    _custom(
+        "mean_group_roc_auc",
+        _BIN,
+        "proba",
+        _HIGHER,
+        _mean_group_roc_auc,
+        "mean over groups of the ROC AUC within the group; groups whose rows hold one class are left out",
+        "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html (per group); "
+        "Herbold et al. 2022, doi:10.1007/s10664-021-10092-4, Sec. 5.9 (each test release scored on its own)",
+        inputs=("group",),
+        one_class_undefined=True,
+        optimum=1.0,
+    ),
+    _custom(
+        "mean_group_popt",
+        _BIN,
+        "proba",
+        _HIGHER,
+        _mean_group_popt,
+        "mean over groups of Popt = (A_model - A_worst) / (A_optimal - A_worst), A the area under the share of the "
+        "group's positives found against the share of its effort spent, rows read by the submitted score or by that "
+        "score per unit of effort (rank_by; ties by the mean over their orderings), by positives per effort "
+        "(optimal) or by its reverse (worst); groups with one class, "
+        "no effort, or fewer than min_group_rows rows or min_group_positives positives are left out",
+        "Mende and Koschke 2010, Effort-aware defect prediction models, doi:10.1109/CSMR.2010.18; Kamei et al. 2013, "
+        "A large-scale empirical study of just-in-time quality assurance, doi:10.1109/TSE.2012.70 (Popt = 1 - "
+        "Delta_opt); Herbold et al. 2022, doi:10.1007/s10664-021-10092-4, Sec. 5.2 (effort in logical lines) and "
+        "Sec. 5.9 (the release filter)",
+        inputs=("group", "effort"),
+        params={
+            "min_group_rows": "the fewest rows a group must hold to be scored (default 1)",
+            "min_group_positives": "the fewest positives a group must hold to be scored (default 1)",
+            "rank_by": "the model's reading order: the submitted score, or score_per_effort, the score divided by "
+            "the row's effort (default score)",
+        },
+        check_params=_check_group_popt,
+        rank_only=True,
+        one_class_undefined=True,
         optimum=1.0,
     ),
     _custom(
