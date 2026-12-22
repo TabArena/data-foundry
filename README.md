@@ -2,7 +2,7 @@
 
 Who is working on which dataset right now. A claim covers the dataset's curation record and its dataset folder. One file per claim under `claims/`, written by `data-foundry-curation claims` (claim, release, renew); do not edit by hand. An expired claim can be taken over.
 
-As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
+As of 2026-12-22 10:44 UTC: 285 claim(s) (Andrej 253, Lennart 13, Myunghwan 19).
 
 ## Andrej
 
@@ -24,6 +24,7 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `asp_potassco_classification` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `astrazeneca_chembl_logd74` | add | 2026-11-25 | 2026-12-02 (expired) | add-dataset (Andrej) |
 | `audiology_diagnosis` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `australian_tourism_quarterly` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `australian_vehicle_insurance_2004_2005` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `bad_customer_detection` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `bank_customer_churn` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -32,9 +33,11 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `biogeographical_ancestry_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `biomechanical_orthopaedic_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `bioresponse` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `bizitobs_l2c` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `blood_tests_drink_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `blood_transfusion` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `body_density_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `boom_boomlet_observability` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `boreal_postfire_lichen_biomass` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `brca1_variant_effect_evo2` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `california_house_prices_2020` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -63,29 +66,39 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `drug_induced_autoimmunity_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `early_learning_predictors` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `early_stage_diabetes_risk_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej): retirement reassessed |
+| `ecdc_ili_weekly` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `ecoli_proteins` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `electric_motor_temperature_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `ember2024_malware_detection` | review | 2026-12-01 | 2026-12-08 (expired) | Wide and many-class datasets from PR #67 (Andrej) |
 | `emscad` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `entsoe_load_opsd` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
+| `ercot_hourly_load` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `eryhemato_squamous_disease` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `ett_electricity_transformer_temperature` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `fiat_500` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `food_delivery_time` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `force_2020_well_well_log_and_lithofacies_dataset_for_machine_learning_competition` | review | 2026-11-12 | 2026-11-19 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `forensic_glass_identification` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `forest_fires` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `fpa_fod_wildfire_cause` | review | 2026-12-01 | 2026-12-08 (expired) | Wide and many-class datasets from PR #67 (Andrej) |
+| `fred_md_monthly_macro` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
+| `fred_qd_quarterly_macro` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `frempl_french_motor_personal_line` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `fusionai_gene_fusion_ntv2` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `ga_merchandise_store_sessions` | add | 2026-11-25 | 2026-12-02 (expired) | add-dataset (better-data replacements, 2026-11-25) |
 | `gallstone_disease` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `garments_worker_productivity` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `gcm_multiclass_cancer` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
+| `gefcom2012_load` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
+| `gefcom2014_load` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
+| `gefcom2017_load` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `genomic_prediction_maize_flowering_time` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `genomic_prediction_rice_flowering_time` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `genomic_prediction_soy_yield` | add | 2026-11-25 | 2026-12-02 (expired) | add-dataset (Andrej) |
 | `genomic_prediction_switchgrass_height` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `ghtorrent_pull_request_merged` | triage | 2026-12-17 | 2026-12-24 | relational round 2 screening |
 | `give_me_some_credit` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `global_life_expectancy_1950_2023` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `gossis_icu_hospital_mortality` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej): replaces wids_diabetes_mellitus |
 | `gse10893_breast_cancer_subtype` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `gse147221_schizophrenia_methylation` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
@@ -95,10 +108,13 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `gtr_ukri_project_outcome_spinout` | triage | 2026-12-17 | 2026-12-24 | relational round 2 screening |
 | `gusto_i_mi_mortality` | add | 2026-11-25 | 2026-12-02 (expired) | add-dataset (better-data replacements, 2026-11-25) |
 | `gut_cirrhosis_metaml` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
+| `gvar_global_var_dataset` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `heart_failure_followup_survival` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `heloc` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `hepatitis_c_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej): retirement reassessed |
 | `hepatitis_survival_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej): retirement reversed |
+| `hermes_fashion_trends` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
+| `hierarchical_sales_italian_pasta` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `home_credit_default_risk` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `homesite_quote_conversion` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `horse_colic_survival` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -110,6 +126,7 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `immport_vaccine_response` | triage | 2026-12-17 | 2026-12-24 | relational round 2 screening |
 | `in_vehicle_coupon_recommendation` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `indian_liver_patient_dataset` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `jena_weather` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `jm1` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `kdd_cup_09_appetency` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `kick` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -121,9 +138,11 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `ljubljana_breast_cancer` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `ljubljana_primary_tumor` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `loan_default_prediction_imperial_college` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
+| `loop_seattle_traffic_speed` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `lung_adenocarcinoma_metastasis` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej); PR #75 |
 | `lung_cancer` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `lung_cancer_epithelial_genexp` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `m_dense_mobility` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `mercari_price_suggestion` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `mercedes_benz_greener_manufacturing` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `meta_kaggle_competition_medal_team` | triage | 2026-12-17 | 2026-12-24 | relational round 2 screening |
@@ -138,6 +157,7 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `miami_housing` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `micro_mass` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `milk_nir_composition` | review | 2026-12-01 | 2026-12-08 (expired) | Wide and many-class datasets from PR #67 (Andrej) |
+| `monash_hospital_monthly` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `mtp2` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `musk` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `naticusdroid_android_permissions_dataset` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -146,6 +166,7 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `nhanes_dxa_body_fat` | add | 2026-11-25 | 2026-12-02 (expired) | add-dataset (better-data replacements, 2026-11-25) |
 | `noaa_afsc_bottom_trawl_survey_cpue` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
 | `noaa_storm_events_damage` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
+| `nrel_solar_power_alabama` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `obesity_estimation` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `open_soil_spectral_library` | review | 2026-11-12 | 2026-11-19 (expired) | Catalogue split keys (PR #81): collection facts and open split issues |
 | `opentargets_target_indication_trial_success` | triage | 2026-12-17 | 2026-12-24 | relational round 2 screening |
@@ -175,8 +196,14 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `raman_rruff_mineral_raw` | add | 2026-12-01 | 2026-12-08 (expired) | add-dataset |
 | `raman_serum_prostate_cancer` | add | 2026-12-01 | 2026-12-08 (expired) | add-dataset |
 | `ready_biodegradability_huang_zhang` | add | 2026-11-25 | 2026-12-02 (expired) | add-dataset (better-data replacements, 2026-11-25) |
+| `recruit_restaurant_visitor_forecasting` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
+| `redset_amazon_redshift_workload` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `regensburg_pediatric_appendicitis` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `renewable_energy_and_weather_conditions` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `riboflavin` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
+| `riyadh_hospital_admissions_2020_2024` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
+| `rohlik_orders_forecasting` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
+| `rohlik_sales_forecasting_v2` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `rossmann_store_sales` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `rsctc2010_burkitt_lymphoma` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `santander_customer_satisfaction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -200,6 +227,7 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `splice` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `student_portuguese_performance` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `superconductivity` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `sz_taxi_shenzhen_traffic_speed` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `taiwanese_bankruptcy_prediction` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `tcga_brca_tumor_vs_normal_rnaseq` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `tcga_hnsc_tumor_vs_normal_rnaseq` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
@@ -213,13 +241,17 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `thyroid_discordant` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `thyroid_discordant_archive` | review | 2026-11-12 | 2026-11-19 (expired) | BeyondArena v0.2 review page (Andrej): rebuild of thyroid_discordant from the archive (its issue 4, option C) |
 | `tour_travels_churn` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
+| `tourism_and_economic_impact` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `tox21_nr_ahr` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `tox21_sr_mmp` | triage | 2026-11-25 | 2026-12-02 (expired) | TabBench-Bio re-screening on the current rules (Andrej) |
 | `transfermarkt_player_transfer_next_window` | triage | 2026-12-17 | 2026-12-24 | relational round 2 screening |
 | `treehouse_pediatric_tumor_type` | review | 2026-12-01 | 2026-12-08 (expired) | Wide and many-class datasets from PR #67 (Andrej) |
+| `uk_covid19_dashboard` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `uniform_soybean_tests_yield` | review | 2026-11-25 | 2026-12-08 (expired) | Wide and many-class datasets from PR #67 (Andrej) |
+| `us_consumption_wilms_croux` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `video_transcoding_time_prediction` | review | 2026-11-11 | 2026-11-18 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `wadden_sea_sibes_macoma_abundance` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
+| `walmart_recruiting_store_sales` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 | `walmart_sales_in_stormy_weather` | add | 2026-10-30 | 2026-11-17 (expired) | add-dataset, zero-inflated batch |
 | `web_page_phishing_detection` | add | 2026-11-25 | 2026-12-02 (expired) | add-dataset (better-data replacements, 2026-11-25) |
 | `website_phishing` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
@@ -228,6 +260,7 @@ As of 2026-12-17 13:37 UTC: 252 claim(s) (Andrej 220, Lennart 13, Myunghwan 19).
 | `wine_world_cost` | review | 2026-11-10 | 2026-11-17 (expired) | BeyondArena v0.2 review page (Andrej) |
 | `wioa_employment_after_exit` | review | 2026-12-01 | 2026-12-08 (expired) | Wide and many-class datasets from PR #67 (Andrej) |
 | `wisconsin_local_government_property_insurance_fund` | review | 2026-11-09 | 2026-11-16 (expired) | re-review of PR #47 after the Train/Predict/Score audit (taken over from Lennart, 2026-11-09) |
+| `world_co2_emissions_by_country` | triage | 2026-12-22 | 2026-12-29 | screening fev-bench |
 
 ## Lennart
 
