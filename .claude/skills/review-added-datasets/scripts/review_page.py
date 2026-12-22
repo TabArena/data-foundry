@@ -65,7 +65,7 @@ except ImportError:  # pragma: no cover - depends on the environment
 
 from data_foundry.curation import review as rv
 from data_foundry.curation.consistency import COLLECTION_TYPES, collection_type_problems, time_basis_problems
-from data_foundry.definition.dataset import TaskSummary, clean_text
+from data_foundry.definition.dataset import TaskSummary, clean_text, definition_files
 from data_foundry.definition.registry import load_definition
 from data_foundry.definition.report import read_report
 from data_foundry.metrics import Metric
@@ -792,6 +792,10 @@ def _live_definition(where: _Repo, name: str, folder: str) -> dict[str, Any]:
     regime = "grouped" if cls.grouping is not None else "temporal" if cls.temporal is not None else "iid"
     front = read_report(where.root / folder / "README.md")
     code = definition.read_text()
+    for parent in definition_files(cls)[1:]:  # the parents it derives from, whose code it runs too
+        code += (
+            f"\n\n# --- the parent it derives from: ../{parent.parent.name}/{parent.name} ---\n\n{parent.read_text()}"
+        )
     readme = where.root / folder / "README.md"
     return {
         "code": code,

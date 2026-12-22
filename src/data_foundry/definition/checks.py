@@ -5,8 +5,9 @@
 the definition accepts in ``accepted_check_warnings`` as the registry allows
 (:meth:`data_foundry.checks.registry.Check.accepts`):
 
-* the definition file (:func:`definition_findings`, :func:`summary_findings`): scaffold markers (joined with the
-  bundle's placeholders in the metadata into one ``meta_placeholder_left``), nondeterministic code, the task summary;
+* the definition file and those of its parents in a family (:func:`definition_findings`, :func:`summary_findings`):
+  scaffold markers (joined with the bundle's placeholders in the metadata into one ``meta_placeholder_left``),
+  nondeterministic code, the task summary (a parent's data summary);
 * the raw files (:func:`raw_file_findings`): a pattern that matches nothing, files changed since the README;
 * a temporal split (:func:`floor_findings`, :func:`window_size_findings`): SPLIT-14's training floor and least test
   window (SPLIT-15's number of windows is a split-protocol check,
@@ -31,11 +32,12 @@ from data_foundry.checks.protocol import scored_units_of
 from data_foundry.checks.registry import CHECKS
 from data_foundry.checks.results import SEVERITY_ORDER, BundleCheckReport, CheckResult, merge_same_slug, run_guarded
 from data_foundry.definition.dataset import (
-    DEFINITION_FILENAME,
     REPORT_FILENAME,
     SUMMARY_MAX_WORDS,
     clean_text,
     definition_file,
+    definition_file_label,
+    definition_files,
     nondeterministic_calls,
 )
 from data_foundry.definition.report import read_report
@@ -218,6 +220,27 @@ def newest_period_findings(ds: AbstractCuratedDataset) -> list[CheckResult]:
     ]
 
 
+def data_summary_findings(ds: AbstractCuratedDataset) -> list[CheckResult]:
+    """Findings about a parent's :attr:`data_summary`: a field too long to read at a glance."""
+    if ds.data_summary is None:
+        return []
+    long = {
+        name: len(text.split())
+        for name, text in ds.data_summary.fields().items()
+        if len(text.split()) > SUMMARY_MAX_WORDS
+    }
+    if not long:
+        return []
+    return [
+        CheckResult(
+            "definition_summary_long",
+            "warning",
+            f"`data_summary` field(s) over {SUMMARY_MAX_WORDS} words: {long}.",
+            hint="Keep each field to one or two plain sentences; the evidence belongs in `curation_comments`.",
+        ),
+    ]
+
+
 def summary_findings(ds: AbstractCuratedDataset) -> list[CheckResult]:
     """Findings about :attr:`task_summary`: missing, no use case, or too long to read at a glance."""
     summary = ds.task_summary
@@ -256,12 +279,14 @@ def summary_findings(ds: AbstractCuratedDataset) -> list[CheckResult]:
 
 
 def definition_findings(ds: AbstractCuratedDataset) -> list[CheckResult]:
-    """Findings about the definition file: scaffold markers, nondeterministic code, and the summary. A placeholder
-    license is in the container's metadata, which the bundle's ``meta_placeholder_left`` reads.
+    """Findings about the definition files (the class's and its parents'): scaffold markers, nondeterministic code, and
+    the summary. A placeholder license is in the container's metadata, which the bundle's ``meta_placeholder_left``
+    reads.
     """
     findings = []
-    file = definition_file(type(ds))
-    if file is not None:
+    own = definition_file(type(ds))
+    for file in definition_files(type(ds)):
+        label = definition_file_label(file, own)
         text = file.read_text()
         todo = [i for i, line in enumerate(text.splitlines(), start=1) if "TODO(verify)" in line]
         if todo:
@@ -269,7 +294,7 @@ def definition_findings(ds: AbstractCuratedDataset) -> list[CheckResult]:
                 CheckResult(
                     "meta_placeholder_left",
                     "error",
-                    f"{DEFINITION_FILENAME} still has {len(todo)} `TODO(verify)` marker(s), on line(s) {todo[:20]}.",
+                    f"{label} still has {len(todo)} `TODO(verify)` marker(s), on line(s) {todo[:20]}.",
                     hint="Resolve each `TODO(verify)` marker (check the data, then write the step or delete the stub).",
                 ),
             )
@@ -280,14 +305,13 @@ def definition_findings(ds: AbstractCuratedDataset) -> list[CheckResult]:
                 CheckResult(
                     "definition_nondeterministic",
                     "error",
-                    f"{DEFINITION_FILENAME} has {len(unstable)} call(s) whose result can change between runs or "
-                    f"machines: {listed}.",
+                    f"{label} has {len(unstable)} call(s) whose result can change between runs or machines: {listed}.",
                     hint="Seed every random step (`random_state=`, a seeded `default_rng`, `anonymize_ids` for "
                     'ids), sort with `kind="stable"`, wrap file listings in `sorted(...)`, and use '
                     "`maintain_order=True` in a polars `group_by`.",
                 ),
             )
-    findings += summary_findings(ds)
+    findings += summary_findings(ds) if ds.is_task else data_summary_findings(ds)
     changed = getattr(ds, "_time_changed_in_split", 0)
     if changed:
         time_on = ds.task_metadata.time_on

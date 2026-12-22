@@ -12,13 +12,14 @@ network unless it says so.
 | [`task_and_release.py`](task_and_release.py) | Releases: write the two toys as a release into a folder store, mirror it as a run does before its workers start, and fit and score every outer split from the mirror through `open_split`. | scikit-learn |
 | [`load_curated_container.py`](load_curated_container.py) | The files behind a task: load a container and print its identity, data, metadata (both container formats) and extra files. | nothing |
 | [`read_metric_without_data_foundry.py`](read_metric_without_data_foundry.py) | Read a container's metric spec, scoring columns and features with plain `json` and pandas, and score a dummy prediction with scikit-learn; imports nothing from `data_foundry`. | scikit-learn |
+| [`dataset_family/`](dataset_family/) | A family of dataset definitions: a parent (`exam_scores`, no target) with the shared data and cleaning, and two tasks derived from it (`exam_scores_math` grouped by school, `exam_scores_reading` IID), which drop the columns the parent declares as never features (the other score, the provenance of each row); the raw files listed with their hashes. Its README explains the idea; `run_family.py` checks the parent and both tasks on generated raw files and tries a third task from a class written in the script, as in a notebook. Builds nothing. | nothing |
 | [`curation_records.py`](curation_records.py) | Read, filter, edit and snapshot the curation log (`curation/records/`) from code. | a repository checkout |
 
 A task with a training weight hands it out as `train.sample_weight`: every model is fitted with it as each row's
 weight, never as a feature. The long form of all of this is the
 [benchmark guide](../docs/benchmark_integration.md).
 
-To curate a dataset there is no example script: a dataset is a `dataset.py` folder made from
+To curate a dataset there is no example script beyond the family above: a dataset is a `dataset.py` folder made from
 [`datasets/_template/`](../datasets/_template/) (`dataset new`), and the definitions under
 [`datasets/`](../datasets) are the worked examples. See [CONTRIBUTING_DATASETS.md](../CONTRIBUTING_DATASETS.md).
 

@@ -18,9 +18,10 @@ Errors a definition may accept:
 | `accepted_check_warnings_unused` | info | yes | An accepted slug no longer fires, or is misspelled. |
 | `definition_no_use_case` | error | no | `TaskSummary(fit='none')`: the dataset simulates no decision. |
 | `definition_nondeterministic` | error | no | `dataset.py` calls code whose result can change between runs or machines (an unseeded random step, an unstable sort, an unsorted file listing). |
-| `definition_summary_long` | warning | yes | A `task_summary` field is longer than the word limit. |
+| `definition_summary_long` | warning | yes | A `task_summary` (a parent's `data_summary`) field is longer than the word limit. |
 | `definition_summary_missing` | error | no | The definition has no `task_summary`. |
 | `definition_time_changed_in_split` | warning | yes | `_make_splits` changes the time column after the rows were ordered by it. |
+| `parent_without_children` | warning | yes | A parent definition (no `target`) from which no definition next to it derives. |
 | `raw_files_changed` | warning | yes | The raw files differ from those the README was written from. |
 | `raw_files_missing` | error | no | A `Source(files=...)` pattern matches no file in the raw folder. |
 | `splits_test_too_small` | error | yes, the error too | A temporal test window holds fewer than 33 scored units. |
@@ -211,4 +212,4 @@ Errors a definition may accept:
 |---|---|---|---|
 | `check_crashed` | error | no | A check raised an exception: a bug in the check or an unexpected bundle. |
 
-165 slugs; 96 can be errors, 61 warnings, 19 infos.
+166 slugs; 96 can be errors, 62 warnings, 19 infos.

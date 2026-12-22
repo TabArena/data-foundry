@@ -20,6 +20,21 @@ order of their content, then a stable sort by the time column for temporal tasks
 then it builds the splits with the benchmark seed, the container, the bundle checks and the report. The pattern
 follows TabArena's model interface: declarative class attributes plus a small set of hooks.
 
+Several tasks on the same data form a family: a parent definition (no ``target``; a :class:`DataSummary` instead of a
+:class:`TaskSummary`) holds the shared metadata and code, and each task subclasses it in its own folder::
+
+    ExamScores = import_definition("exam_scores")      # the sibling folder's class
+
+
+    class ExamScoresMath(ExamScores):
+        unique_name = "exam_scores_math"               # <parent>_<variant>
+        derivation = "The math score as the target."   # how it differs from its parent
+        target = "math_score"
+        ...
+
+A child may override any hook and call ``super()``; it reads its family's raw files and records its parent in the
+container (``derived_from``). A parent is checked as data (:meth:`AbstractCuratedDataset.check_parent`), never built.
+
 From a notebook next to ``dataset.py``::
 
     from data_foundry.definition import workbench
@@ -60,6 +75,7 @@ from data_foundry.checks import (
 )
 from data_foundry.checks.bundle import verify_saved_container
 from data_foundry.checks.protocol import counted_units, recommended_dimensions, scored_unit_column
+from data_foundry.checks.results import SEVERITY_ORDER, CheckResult
 from data_foundry.checks.tables import run_all_checks
 from data_foundry.collections import collection_file_budget
 from data_foundry.curation_container import CuratedContainer
@@ -70,6 +86,7 @@ from data_foundry.definition.preprocessing import (
     canonical_dtypes,
     canonical_nans,
     cast_dtypes,
+    content_order,
     order_positions,
     order_rows,
 )
@@ -84,6 +101,7 @@ from data_foundry.definition.splits import (
 from data_foundry.definition.windows import Window, candidate_windows, window_stats
 from data_foundry.metrics import Metric
 from data_foundry.schema import (
+    FORCED_TIME_TAGS,
     GROUP_BASIS_TAGS,
     RETIRED_DATA_TAGS,
     TRAINING_ONLY,
@@ -105,6 +123,7 @@ from data_foundry.schema import (
     resolve_warehouse_dir,
     rows_text,
 )
+from data_foundry.utils.checksum import encode_dataset_v2
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -191,7 +210,7 @@ class RawLineage:
     note: str
 
 
-_TEXT_FIELDS = ("download_description", "curation_comments", "splits_comment")
+_TEXT_FIELDS = ("download_description", "curation_comments", "splits_comment", "derivation")
 _SPLIT_LEAF = re.compile(r"L-[A-Z]+\.[a-z0-9-]+")
 """The form of a leaf ID of the split tree (``data_foundry.curation.split_tree``)."""
 
@@ -312,6 +331,30 @@ class TaskSummary:
         return {name: clean_text(getattr(self, name)) or "" for name in names}
 
 
+@dataclass(frozen=True)
+class DataSummary:
+    """What the data is, in plain words and independent of one task: the summary of a parent definition.
+
+    A parent (a definition without a ``target``) declares it; its children inherit it, and their ``README.md`` shows
+    it above their own :class:`TaskSummary`. Not stored in the container.
+
+    Attributes:
+        data: What was measured or recorded, by whom, where and when.
+        row: What one row is.
+        goals: The use cases the data serves, independent of one task: who would predict what from it, and why.
+        limits: Known gaps and biases a task built on it inherits ("" when there are none).
+    """
+
+    data: str
+    row: str
+    goals: str
+    limits: str = ""
+
+    def fields(self) -> dict[str, str]:
+        """The text fields, dedented, in display order."""
+        return {name: clean_text(getattr(self, name)) or "" for name in ("data", "row", "goals", "limits")}
+
+
 NON_FEATURE_REASONS = ("outcome", "provenance", "identifier", "other")
 """Why a column is kept but never a feature (:class:`NonFeature`)."""
 
@@ -320,8 +363,9 @@ NON_FEATURE_REASONS = ("outcome", "provenance", "identifier", "other")
 class NonFeature:
     """A column a definition keeps in its frame but no task may use as a feature, with the reason.
 
-    A definition declares them in ``non_features``, and drops the declared columns after ``_clean`` unless it gives
-    one a role (its target, its group key, a scoring or weight column).
+    A definition (or the parent of a family) declares them in ``non_features``; children inherit the declarations,
+    and every task drops the declared columns after ``_clean`` unless it gives one a role (its target, its group key,
+    a scoring or weight column). A child may extend the declarations, never remove one.
 
     Attributes:
         column: The column of the frame.
@@ -372,6 +416,34 @@ class CurationResult:
         return self.saved_path is not None
 
 
+@dataclass
+class ParentCheckResult:
+    """The outcome of :meth:`AbstractCuratedDataset.check_parent`: a parent checked as data.
+
+    Attributes:
+        dataset: The parent definition.
+        frame: Its frame, in content order.
+        data_checksum: :func:`data_checksum` of the frame.
+        findings: The definition findings (markers, nondeterminism, summary, a parent without children).
+        children: The ``unique_name`` of each definition that derives from it directly, found next to it.
+        raw_files: The raw-file manifest of its sources (:meth:`AbstractCuratedDataset.raw_manifest`).
+        created_at: When the result was produced (UTC).
+    """
+
+    dataset: AbstractCuratedDataset
+    frame: pd.DataFrame
+    data_checksum: str
+    findings: list[CheckResult] = field(default_factory=list)
+    children: list[str] = field(default_factory=list)
+    raw_files: list[RawFile] = field(default_factory=list)
+    created_at: dt.datetime = field(default_factory=lambda: dt.datetime.now(dt.timezone.utc))
+
+    @property
+    def ok(self) -> bool:
+        """Whether no finding is an error."""
+        return not any(f.severity == "error" for f in self.findings)
+
+
 class AbstractCuratedDataset(ABC):
     """Base class of a curated dataset definition. Subclass it once per dataset, in ``dataset.py``.
 
@@ -384,12 +456,19 @@ class AbstractCuratedDataset(ABC):
     # --- in brief ---------------------------------------------------------------------------------
     task_summary: ClassVar[TaskSummary | None] = None
     """What the dataset simulates, in plain words, and how closely (:class:`TaskSummary`); first in the README."""
+    data_summary: ClassVar[DataSummary | None] = None
+    """What the data is, independent of one task (:class:`DataSummary`): required on a parent (a definition without
+    a ``target``), inherited by its children."""
 
-    # --- never features -----------------------------------------------------------------------------
+    # --- family and never features -------------------------------------------------------------------
     non_features: ClassVar[tuple[NonFeature, ...]] = ()
-    """Columns ``_clean`` returns that are no feature (:class:`NonFeature`): the outcomes the task does not predict,
-    provenance, identifiers. Dropped after ``_clean`` unless the task gives one a role (its target, group key, scoring
-    or weight column)."""
+    """Columns ``_clean`` returns that are no feature (:class:`NonFeature`): the outcomes a task does not predict,
+    provenance, identifiers. Inherited; every task drops them after ``_clean`` unless it gives one a role (its target,
+    group key, scoring or weight column)."""
+    derivation: ClassVar[str | None] = None
+    """For a child (a class derived from another definition, ``class Math(import_definition("exam_scores"))``): how it
+    differs from its parent, in one or two sentences (another target, split or preprocessing). Required on a child,
+    refused on a definition without a parent."""
 
     # --- dataset ------------------------------------------------------------------------------------
     unique_name: ClassVar[str]
@@ -588,7 +667,7 @@ class AbstractCuratedDataset(ABC):
 
     def _reset_process_state(self) -> None:
         """Forget what the last :meth:`process` recorded, before a run records it again; a run that does not set a
-        value (no ``source_file`` column) then reads the default, never a value from an earlier run.
+        value (no ``source_file`` column, a parent) then reads the default, never a value from an earlier run.
         """
         self._rows_per_file: dict[str, int] | None = None
         self._dropped_non_features: list[NonFeature] = []
@@ -604,9 +683,15 @@ class AbstractCuratedDataset(ABC):
         return f"<{type(self).__name__} {self.unique_name!r} from {self.folder}>"
 
     @property
+    def is_task(self) -> bool:
+        """Whether this definition is a task (it declares a ``target``), not a parent of tasks."""
+        return is_task(type(self))
+
+    @property
     def folder(self) -> Path | None:
         """The folder holding this dataset's ``dataset.py`` (and any sibling files it reads); None for a class defined
-        elsewhere (a notebook, a script).
+        elsewhere (a notebook, a script). A parent's hooks that read a file next to the parent's own ``dataset.py``
+        use ``Path(__file__).parent``, since ``folder`` is the folder of the class that runs them.
         """
         file = definition_file(type(self))
         return None if file is None else file.parent
@@ -623,10 +708,9 @@ class AbstractCuratedDataset(ABC):
 
     # --- reloading ----------------------------------------------------------------------------------
     def _definition_mtime(self) -> tuple[float, ...] | None:
-        """The modification time of the class's ``dataset.py`` (None for a class defined elsewhere)."""
-        file = definition_file(type(self))
+        """The modification times of the definition files of the class and its parents (:func:`definition_files`)."""
         try:
-            return None if file is None else (file.stat().st_mtime,)
+            return tuple(file.stat().st_mtime for file in definition_files(type(self)))
         except OSError:
             return None
 
@@ -643,7 +727,7 @@ class AbstractCuratedDataset(ABC):
         file = definition_file(old)
         if file is None:  # a class defined in a notebook: re-run its cell instead
             return self
-        new = load_definition(file)
+        new = load_definition(file)  # imports the parents again too (`import_definition`)
         loaded = getattr(old, "_loaded_code", {})
         keep_raw = all(loaded.get(name) == new._loaded_code[name] for name in new._loaded_code)
         self.__class__ = new
@@ -773,15 +857,19 @@ class AbstractCuratedDataset(ABC):
     def _drop_non_features(
         self, df: pd.DataFrame, test: pd.DataFrame | None
     ) -> tuple[pd.DataFrame, pd.DataFrame | None]:
-        """Check the columns declared as non-features, count the rows per raw file, and drop every declared
-        non-feature the task gives no role (:attr:`non_features`).
+        """Check the columns this class declares as non-features, count the rows per raw file, and for a task drop
+        every declared non-feature it gives no role (:attr:`non_features`).
         """
-        missing = [nf.column for nf in self.non_features if nf.column not in df.columns]
+        own = vars(type(self)).get("non_features", ())
+        inherited = {nf.column for k in type(self).__mro__[1:] for nf in vars(k).get("non_features", ())}
+        missing = [nf.column for nf in own if nf.column not in inherited and nf.column not in df.columns]
         if missing:
             msg = f"{type(self).__name__}: `non_features` names {missing}, which `_clean` does not return."
             raise DatasetDefinitionError(msg)
         if "source_file" in df.columns:  # the rows each raw file gave, for the manifest
             self._rows_per_file = {str(k): int(v) for k, v in df["source_file"].value_counts(sort=False).items()}
+        if not self.is_task:
+            return df, test
         roles = self._column_roles()
         dropped = [nf for nf in self.non_features if nf.column in df.columns and nf.column not in roles]
         self._dropped_non_features = dropped
@@ -792,7 +880,7 @@ class AbstractCuratedDataset(ABC):
 
     @property
     def dropped_non_features(self) -> list[NonFeature]:
-        """The declared non-features the last run of :meth:`process` dropped."""
+        """The declared non-features the last run of :meth:`process` dropped (a task's; a parent drops none)."""
         return list(getattr(self, "_dropped_non_features", ()))
 
     def _column_roles(self) -> set[str]:
@@ -810,6 +898,9 @@ class AbstractCuratedDataset(ABC):
 
     def _check_declared_columns(self, df: pd.DataFrame) -> None:
         """Fail with the attribute's name when a declared column is missing, or a split key has missing values."""
+        if not self.is_task:  # a parent declares no task columns
+            self.special_feature_records(df)
+            return
         task = self.task_metadata
         declared = {"target": [task.target_column_name], "stratify_on": as_column_list(task.stratify_on)}
         if self.temporal is not None:
@@ -865,6 +956,9 @@ class AbstractCuratedDataset(ABC):
         df = canonical_nans(canonical_dtypes(df))
         if not order:
             return df.reset_index(drop=True)
+        if not self.is_task:  # a parent's frame: in the order of its content, which no task order depends on
+            at = content_order(df)
+            return (df.iloc[at].reset_index(drop=True), at) if positions else df.iloc[at].reset_index(drop=True)
         if positions:
             at = order_positions(df, time_on=self.task_metadata.time_on, shuffle=True)
             return df.iloc[at].reset_index(drop=True), at
@@ -895,7 +989,12 @@ class AbstractCuratedDataset(ABC):
                 "(`special_features`), which types it; leave it out of `_feature_types`."
             )
             raise DatasetDefinitionError(msg)
-        if self.problem_type != "regression" and self.target not in listed and self.target in df.columns:
+        if (
+            self.is_task
+            and self.problem_type != "regression"
+            and self.target not in listed
+            and self.target in df.columns
+        ):
             types = FeatureTypes(
                 categorical=(*types.categorical, self.target),
                 string=types.string,
@@ -1373,13 +1472,16 @@ class AbstractCuratedDataset(ABC):
                 test_dataset=test,
             )
 
-    def check(self, *, write_report: bool = True, verbose: bool = True) -> CurationResult:
+    def check(self, *, write_report: bool = True, verbose: bool = True) -> CurationResult | ParentCheckResult:
         """Run the full pipeline and the bundle checks without saving (no UUID is kept).
 
         Writes ``README.md`` unless ``write_report`` is False (or the class is defined in a notebook). The build record
-        of an earlier :meth:`build` in the report is kept, and marked stale when the checksum no longer matches.
+        of an earlier :meth:`build` in the report is kept, and marked stale when the checksum no longer matches. A
+        parent (no ``target``) is checked as data only: :meth:`check_parent`.
         """
         self._refresh()
+        if not self.is_task:
+            return self.check_parent(write_report=write_report, verbose=verbose)
         with _copy_on_write():  # a hook that writes in place must not reach the cached raw data
             container = self.to_container()
             stats = group_checks.group_stats(container)
@@ -1395,6 +1497,68 @@ class AbstractCuratedDataset(ABC):
             self._write_report(result)
         return result
 
+    def check_parent(self, *, write_report: bool = True, verbose: bool = True) -> ParentCheckResult:
+        """Check a parent (a definition without a ``target``) as data: its frame, its checksum and its definition.
+
+        A parent is never built. Its ``README.md`` describes the data its children start from: the data summary, the
+        sources, the columns, a checksum of the frame (in content order) and the children found next to it.
+
+        Raises:
+            DatasetDefinitionError: The parent is partial (no ``_load_raw`` or a missing declaration), or a task.
+        """
+        from data_foundry.definition.checks import (  # noqa: PLC0415 - checks imports this module
+            definition_findings,
+            raw_file_findings,
+        )
+
+        name = type(self).__name__
+        if self.is_task:
+            raise DatasetDefinitionError(f"{name} declares a `target`: a task, checked with `check()`.")
+        missing = [a for a in _REQUIRED_DATA if not hasattr(self, a)]
+        if inspect.isabstract(type(self)):
+            missing.append("_load_raw")
+        if missing:
+            msg = (
+                f"{name} is a partial parent, which shares code only; its data cannot be checked without "
+                f"{', '.join(missing)}."
+            )
+            raise DatasetDefinitionError(msg)
+        self._reset_container_state()
+        with _copy_on_write():
+            frame, _ = self.process()
+        children = family_children(type(self))
+        manifest = self.raw_manifest(getattr(self, "_rows_per_file", None))
+        findings = definition_findings(self) + raw_file_findings(self, manifest)
+        if not children:
+            findings.append(
+                CheckResult(
+                    "parent_without_children",
+                    "warning",
+                    f"`{self.unique_name}` declares no `target`, so it is a parent, but no definition derives from it.",
+                    hint="Declare the task (`target`, `problem_type`, `metric`), or add a child: `class "
+                    f'X(import_definition("{self.unique_name}"))` in `{self.unique_name}_<variant>/dataset.py`.',
+                ),
+            )
+        result = ParentCheckResult(
+            dataset=self,
+            frame=frame,
+            data_checksum=data_checksum(frame),
+            findings=sorted(findings, key=lambda r: SEVERITY_ORDER[r.severity]),
+            children=children,
+            raw_files=manifest,
+        )
+        if verbose:
+            print(
+                f"{self.unique_name}: a parent of {len(children)} definition(s); data checksum {result.data_checksum}"
+            )
+            for finding in result.findings:
+                print(f"  {finding.severity}: {finding.slug}: {finding.message}")
+        if write_report and self.report_path is not None:
+            from data_foundry.definition.report import write_parent_report  # noqa: PLC0415 - report imports this
+
+            write_parent_report(result, self.report_path)
+        return result
+
     def build(self, *, verbose: bool = True) -> CurationResult:
         """Run :meth:`check`, fail on bundle-check errors, save the container and verify the export.
 
@@ -1402,8 +1566,12 @@ class AbstractCuratedDataset(ABC):
         """
         from data_foundry.definition.report import read_report  # noqa: PLC0415 - report imports this module
 
+        name = type(self).__name__
+        if not self.is_task:
+            msg = f"{name} is a parent (no `target`): it is never built; build its children (`dataset list`)."
+            raise DatasetDefinitionError(msg)
         if self.folder is None:
-            msg = f"{type(self).__name__} is defined outside a `{DEFINITION_FILENAME}`: write it into one to build it."
+            msg = f"{name} is defined outside a `{DEFINITION_FILENAME}`: write it into one to build it."
             raise DatasetDefinitionError(msg)
         result = self.check(write_report=False, verbose=verbose)
         result.bundle_report.raise_if_errors()
@@ -1598,7 +1766,7 @@ def _code_hash(cls: type, hook: str) -> str:  # noqa: C901 - one walk over the c
     A module-level function or class not yet defined when this runs (one written below the class, hashed while the
     module is still being imported) is read from the module's source instead.
     """
-    owner = next((k for k in cls.__mro__ if hook in vars(k)), cls)  # a helper base class, if inherited
+    owner = next((k for k in cls.__mro__ if hook in vars(k)), cls)  # the family root or a helper base class
     cls = owner
     module = inspect.getmodule(cls)
     assignments = _module_assignments(module)
@@ -1810,6 +1978,8 @@ def _validate_time_basis(cls: type[AbstractCuratedDataset], fail: Callable[[str]
 
 def _regime_tags(cls: type[AbstractCuratedDataset]) -> list[str]:
     tags = list(dict.fromkeys([*cls.data_tags, *basis_rules.tags_of(cls.time_basis, cls.group_basis)]))
+    if not is_task(cls):  # a parent has no split, so no regime
+        return tags
     if cls.temporal is not None:
         regime = ["Non-IID", "Temporal"]
     elif cls.grouping is not None:
@@ -1817,6 +1987,27 @@ def _regime_tags(cls: type[AbstractCuratedDataset]) -> list[str]:
     else:
         regime = ["IID"]
     return regime + tags
+
+
+def is_task(cls: type) -> bool:
+    """Whether a definition class is a task (it declares a ``target``, itself or through a parent), not a parent."""
+    return hasattr(cls, "target")
+
+
+def lineage(cls: type) -> list[type[AbstractCuratedDataset]]:
+    """``cls`` and the definitions it derives from, nearest first: the classes of its MRO that declare their own
+    ``unique_name`` (a helper base class without one is no definition).
+    """
+    return [
+        k
+        for k in cls.__mro__
+        if k is not AbstractCuratedDataset and issubclass(k, AbstractCuratedDataset) and "unique_name" in vars(k)
+    ]
+
+
+def parent_definition(cls: type) -> type[AbstractCuratedDataset] | None:
+    """The definition ``cls`` derives from directly (its parent in a family), or None."""
+    return next((k for k in lineage(cls) if k is not cls), None)
 
 
 def definition_file(cls: type) -> Path | None:
@@ -1829,6 +2020,53 @@ def definition_file(cls: type) -> Path | None:
     except (TypeError, OSError):
         return None
     return file if file.name == DEFINITION_FILENAME else None
+
+
+def definition_files(cls: type) -> list[Path]:
+    """The files of ``cls`` and of the definitions it derives from, nearest first (each once)."""
+    files = (definition_file(k) for k in [cls, *lineage(cls)])
+    return list(dict.fromkeys(f for f in files if f is not None))
+
+
+def definition_file_label(file: Path, own: Path | None) -> str:
+    """How a finding names a definition file: ``dataset.py`` for the class's own, ``../<parent>/dataset.py`` else."""
+    return DEFINITION_FILENAME if file == own else f"../{file.parent.name}/{file.name}"
+
+
+def family_children(cls: type[AbstractCuratedDataset]) -> list[str]:
+    """The definitions next to ``cls`` that derive from it directly: ``<unique_name>_<variant>/dataset.py`` folders
+    whose class's parent is ``cls`` (by name). Folders that do not import are skipped.
+    """
+    from data_foundry.definition.registry import load_definition  # noqa: PLC0415 - the registry imports this module
+
+    file = definition_file(cls)
+    if file is None:
+        return []
+    children = []
+    for definition in sorted(file.parent.parent.glob(f"{cls.unique_name}_*/{DEFINITION_FILENAME}")):
+        try:
+            child = load_definition(definition)
+        except Exception:  # noqa: BLE001, S112 - a broken sibling is reported by its own check
+            continue
+        parent = parent_definition(child)
+        if parent is not None and parent.unique_name == cls.unique_name:
+            children.append(child.unique_name)
+    return children
+
+
+def data_checksum(frame: pd.DataFrame) -> str:
+    """A checksum of a frame alone (shape, columns, dtypes, categories, values), as the container checksum hashes it:
+    the identity of a parent's data.
+    """
+    return "v2:" + hashlib.blake2b(encode_dataset_v2(frame), digest_size=32).hexdigest()
+
+
+def raw_owner(cls: type[AbstractCuratedDataset]) -> type[AbstractCuratedDataset]:
+    """The definition whose raw files ``cls`` reads: the topmost one in its family that says how to download them
+    (``download_description``); the family root when it does, a child of a code-only parent when that child does.
+    """
+    chain = lineage(cls) or [cls]
+    return next((k for k in reversed(chain) if "download_description" in vars(k)), chain[-1])
 
 
 def collection_row_budget(cls: type) -> RowBudget | None:
@@ -1857,14 +2095,17 @@ def effective_row_budget(cls: type[AbstractCuratedDataset]) -> RowBudget | None:
 
 
 def raw_name(cls: type[AbstractCuratedDataset]) -> str:
-    """The warehouse folder of a definition's raw files: its ``unique_name`` without the suffix of its row budget
-    (:func:`effective_row_budget`; ``cooking_time_1m`` reads ``cooking_time``).
+    """The warehouse folder of a definition's raw files.
+
+    The ``unique_name`` of its :func:`raw_owner` (the family root, or itself), without the suffix of that
+    definition's row budget (:func:`effective_row_budget`; ``cooking_time_1m`` reads ``cooking_time``).
     """
-    budget = effective_row_budget(cls)
+    root = raw_owner(cls)
+    budget = effective_row_budget(root)
     suffix = f"_{budget.suffix}" if budget is not None else ""
-    if suffix and cls.unique_name.endswith(suffix):
-        return cls.unique_name[: -len(suffix)]
-    return cls.unique_name
+    if suffix and root.unique_name.endswith(suffix):
+        return root.unique_name[: -len(suffix)]
+    return root.unique_name
 
 
 def _clean_source(source: Source) -> Source:
@@ -1873,6 +2114,7 @@ def _clean_source(source: Source) -> Source:
 
 
 def _build_dataset_metadata(cls: type[AbstractCuratedDataset]) -> DatasetMetadataV2:
+    parent = parent_definition(cls)
     return DatasetMetadataV2(
         unique_name=cls.unique_name,
         domain=cls.domain,
@@ -1882,6 +2124,8 @@ def _build_dataset_metadata(cls: type[AbstractCuratedDataset]) -> DatasetMetadat
         curation_comments=clean_text(cls.curation_comments),
         time_basis=_clean_basis(cls.time_basis),
         group_basis=_clean_basis(cls.group_basis),
+        derived_from=None if parent is None else parent.unique_name,
+        derivation=None if parent is None else clean_text(cls.derivation),
     )
 
 
@@ -2026,6 +2270,9 @@ _REQUIRED = (
 )
 """The attributes a definition must declare."""
 
+_REQUIRED_DATA = ("unique_name", "domain", "sources", "download_description", "data_summary")
+"""What a parent needs before its data can be checked (a partial parent may lack all but its name and summary)."""
+
 
 def _validate_definition(cls: type[AbstractCuratedDataset]) -> None:  # noqa: C901, PLR0912 - a flat list of rules
     """Build the metadata of a concrete dataset class and raise :class:`DatasetDefinitionError` on a problem."""
@@ -2034,9 +2281,17 @@ def _validate_definition(cls: type[AbstractCuratedDataset]) -> None:  # noqa: C9
     def fail(problem: str) -> None:
         raise DatasetDefinitionError(f"{name}: {problem}")
 
-    missing = [attr for attr in _REQUIRED if not hasattr(cls, attr)]
+    parent = parent_definition(cls)
+    if "unique_name" not in vars(cls) and parent is not None:
+        fail(
+            f"a child declares its own `unique_name` (`{parent.unique_name}_<variant>`); it inherits "
+            f"`{parent.unique_name}`."
+        )
+    task = is_task(cls)
+    missing = [attr for attr in (_REQUIRED if task else ("unique_name", "data_summary")) if not hasattr(cls, attr)]
     if missing:
-        fail(f"missing required attribute(s): {', '.join(missing)}.")
+        what = "" if task else " (a parent: no `target`)"
+        fail(f"missing required attribute(s){what}: {', '.join(missing)}.")
     for seed in ("SHUFFLE_RANDOM_STATE", "SPLIT_RANDOM_STATE"):
         if getattr(cls, seed) != getattr(AbstractCuratedDataset, seed):
             fail(f"`{seed}` is fixed for the whole benchmark; do not override it.")
@@ -2049,6 +2304,9 @@ def _validate_definition(cls: type[AbstractCuratedDataset]) -> None:  # noqa: C9
         fail("`sources` must be a tuple of `Source(...)`, the publication first.")
     if isinstance(cls.data_tags, str):
         fail("`data_tags` must be a tuple of tags, not one string.")
+    declared = basis_rules.tags_of(cls.time_basis, cls.group_basis)
+    if not task and (set(cls.data_tags) & {*REGIME_TAGS, *FORCED_TIME_TAGS, *GROUP_BASIS_TAGS} or declared):
+        fail("a parent (no `target`) has no split, so no regime tag; its children get theirs from their task.")
     regime = [tag for tag in cls.data_tags if tag in REGIME_TAGS]
     if regime:
         fail(f"`data_tags` {regime}: the build derives the regime tags from the task; list context tags only.")
@@ -2060,7 +2318,8 @@ def _validate_definition(cls: type[AbstractCuratedDataset]) -> None:  # noqa: C9
         )
     if cls.split_leaf is not None and not (isinstance(cls.split_leaf, str) and _SPLIT_LEAF.fullmatch(cls.split_leaf)):
         fail('`split_leaf` names a leaf of the split tree by its ID, such as "L-FILL.unit" (SPLIT-36).')
-    _validate_time_basis(cls, fail)
+    if task:
+        _validate_time_basis(cls, fail)
     if cls.grouping is not None and not isinstance(cls.grouping, Grouping):
         fail("`grouping` must be a `Grouping(...)`.")
     metric = getattr(cls, "metric", None)
@@ -2088,7 +2347,9 @@ def _validate_definition(cls: type[AbstractCuratedDataset]) -> None:  # noqa: C9
             "`Grouping(definition=...)` is required: what one group is, why groups are held out, and the use case "
             "with its source."
         )
+    _validate_summary(cls, fail)
     _validate_non_features(cls, fail)
+    _validate_family(cls, parent, fail)
     file = definition_file(cls)
     if file is not None and file.name == DEFINITION_FILENAME and file.parent.name != cls.unique_name:
         fail(f"`unique_name={cls.unique_name!r}` must match its folder name {file.parent.name!r}.")
@@ -2099,6 +2360,9 @@ def _validate_definition(cls: type[AbstractCuratedDataset]) -> None:  # noqa: C9
         if check is not None and not check.acceptable:
             fail(f"{slug!r} cannot be accepted: the rules allow no exception to it; fix the definition instead.")
 
+    if not task:
+        _validate_parent(cls, fail)
+        return
     try:
         cls.dataset_metadata, cls.task_metadata = _build_metadata(cls)
     except (ValueError, TypeError) as error:
@@ -2162,8 +2426,20 @@ def _validate_year(cls: type[AbstractCuratedDataset], fail: Any) -> None:
         )
 
 
+def _validate_summary(cls: type[AbstractCuratedDataset], fail: Any) -> None:
+    """A :class:`DataSummary` with text in its required fields, when one is declared."""
+    summary = cls.data_summary
+    if summary is None:
+        return
+    if not isinstance(summary, DataSummary):
+        fail("`data_summary` must be a `DataSummary(data=..., row=..., goals=..., limits=...)`.")
+    empty = [name for name, text in summary.fields().items() if name != "limits" and not text]
+    if empty:
+        fail(f"`DataSummary` needs text in: {', '.join(empty)}.")
+
+
 def _validate_non_features(cls: type[AbstractCuratedDataset], fail: Any) -> None:
-    """Valid :class:`NonFeature` declarations, each column once."""
+    """Valid :class:`NonFeature` declarations, each column once, and a child that keeps every inherited one."""
     declared = cls.non_features
     if not isinstance(declared, tuple) or not all(isinstance(nf, NonFeature) for nf in declared):
         fail("`non_features` must be a tuple of `NonFeature(column, reason, description)`.")
@@ -2177,6 +2453,84 @@ def _validate_non_features(cls: type[AbstractCuratedDataset], fail: Any) -> None
     undescribed = [nf.column for nf in declared if nf.reason == "other" and not nf.description.strip()]
     if undescribed:
         fail(f"a `NonFeature(reason='other')` says why in its `description`: {undescribed}.")
+    if "non_features" in vars(cls):
+        base = next((k for k in cls.__mro__[1:] if "non_features" in vars(k)), None)
+        left_out = [nf.column for nf in getattr(base, "non_features", ()) if nf.column not in set(columns)]
+        if left_out:
+            fail(
+                f"a child keeps every non-feature it inherits and may add more (`non_features = "
+                f"(*{base.__name__}.non_features, NonFeature(...))`); it leaves out {left_out}."
+            )
+
+
+def _validate_family(cls: type[AbstractCuratedDataset], parent: type | None, fail: Any) -> None:  # noqa: C901
+    """The rules of a child (a class derived from another definition), and no `derivation` without a parent."""
+    if parent is None:
+        if cls.derivation is not None:
+            fail("`derivation` says how a definition differs from its parent; this one derives from no definition.")
+        return
+    if not cls.unique_name.startswith(f"{parent.unique_name}_"):
+        fail(
+            f"a child of `{parent.unique_name}` is named `{parent.unique_name}_<variant>` after what differs "
+            f"(`_cop`, `_grouped`, `_clf`; a row budget's suffix last), not {cls.unique_name!r}."
+        )
+    if "derivation" not in vars(cls) or not clean_text(cls.derivation or ""):
+        fail(f"a child declares `derivation`: how it differs from `{parent.unique_name}`, in a sentence or two.")
+    ancestors = lineage(cls)[1:]
+    owned = [
+        a
+        for a in ("download_description", "_prepare_raw_files", "prepared_raw_files")
+        if a in vars(cls) and any(a in vars(k) for k in ancestors)
+    ]
+    if owned:
+        root = raw_owner(parent).unique_name
+        fail(
+            f"{', '.join(f'`{a}`' for a in owned)}: the raw files belong to `{root}`, which says how to download "
+            "them and whose files every member of the family reads; change them there."
+        )
+    if not is_task(cls):
+        return
+    for attr in ("task_summary", "splits_comment"):
+        if attr in vars(cls):
+            continue
+        owner = next((k for k in cls.__mro__ if attr in vars(k)), AbstractCuratedDataset)
+        if owner is AbstractCuratedDataset or getattr(owner, attr) is None:
+            continue
+        differs = [
+            a
+            for a in ("target", "problem_type", "grouping", "temporal")
+            if _task_value(owner, a) != _task_value(cls, a)
+        ]
+        if differs:
+            fail(
+                f"`{attr}` is inherited from `{owner.unique_name}`, whose task differs ({', '.join(differs)}); declare "
+                f"this task's own (`dataclasses.replace({owner.__name__}.{attr}, ...)` changes single fields)."
+            )
+
+
+def _task_value(cls: type, attr: str) -> Any:
+    return getattr(cls, attr, None)
+
+
+def _validate_parent(cls: type[AbstractCuratedDataset], fail: Any) -> None:
+    """A parent declares no task of its own; when its data is described in full, its metadata is built."""
+    declared = [a for a in ("task_summary", "splits_comment") if getattr(cls, a, None) is not None]
+    if declared:
+        fail(
+            f"{', '.join(f'`{a}`' for a in declared)}: a parent (no `target`) has no task; declare them on its "
+            "children."
+        )
+    if cls.data_summary is None:
+        fail(
+            "declares no `target`, so it is a parent of tasks, and a parent declares `data_summary = DataSummary(...)`"
+            " (what the data is, independent of one task). For a task, declare `target`, `problem_type` and `metric`."
+        )
+    if all(hasattr(cls, a) for a in _REQUIRED_DATA):
+        try:
+            cls.dataset_metadata = _build_dataset_metadata(cls)
+        except (ValueError, TypeError) as error:
+            fail(f"invalid metadata: {error}")
+        _validate_year(cls, fail)
 
 
 def window_ranges_text(df: pd.DataFrame, splits: Splits, time_on: str) -> str:
