@@ -23,6 +23,8 @@ source_links:
 - https://doi.org/10.25832/time_series/2020-10-06
 - https://data.open-power-system-data.org/time_series/2020-10-06
 - https://data.open-power-system-data.org/weather_data/
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

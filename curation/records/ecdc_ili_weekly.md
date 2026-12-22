@@ -22,6 +22,8 @@ original_data_state: One Table
 source_links:
 - https://github.com/EU-ECDC/Respiratory_viruses_weekly_data
 - https://erviss.org/
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

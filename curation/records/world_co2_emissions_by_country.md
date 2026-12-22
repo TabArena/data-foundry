@@ -22,6 +22,8 @@ original_data_state: One Table
 source_links:
 - https://www.kaggle.com/datasets/ulrikthygepedersen/co2-emissions-by-country
 - https://data.worldbank.org/indicator/EN.ATM.CO2E.KT
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

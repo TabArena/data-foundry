@@ -22,6 +22,8 @@ original_data_state: One Table
 source_links:
 - https://www.kaggle.com/datasets/nafayunnoor/global-life-expectancy-data-1950-2023
 - https://ourworldindata.org/life-expectancy
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

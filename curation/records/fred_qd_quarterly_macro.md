@@ -23,6 +23,8 @@ original_data_state: One Table
 source_links:
 - https://www.stlouisfed.org/research/economists/mccracken/fred-databases
 - https://doi.org/10.20955/wp.2020.005
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

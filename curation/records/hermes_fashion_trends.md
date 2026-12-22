@@ -24,6 +24,8 @@ source_links:
 - https://github.com/etidav/f1fashiondataset
 - '# the authors'' download link (http://files.heuritech.com/raw_files/f1_fashion_dataset.tar.xz) returns 404 on 2026-12-22; fev-bench mirrors the data'
 - https://huggingface.co/datasets/autogluon/fev_datasets
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

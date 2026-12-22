@@ -23,6 +23,8 @@ source_links:
 - https://zenodo.org/records/4656144
 - https://github.com/laiguokun/multivariate-time-series-data
 - https://arxiv.org/abs/1703.07015
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

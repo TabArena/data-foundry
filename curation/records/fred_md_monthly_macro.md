@@ -24,6 +24,8 @@ source_links:
 - https://www.stlouisfed.org/research/economists/mccracken/fred-databases
 - https://doi.org/10.20955/wp.2015.012
 - https://doi.org/10.1080/07350015.2015.1086655
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

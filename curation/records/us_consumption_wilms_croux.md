@@ -24,6 +24,8 @@ source_links:
 - https://apps.bea.gov/iTable/?reqid=19&step=3&isuri=1&nipa_table_list=2017&categories=underlying
 - https://doi.org/10.1016/j.ijforecast.2016.04.005
 - https://arxiv.org/abs/1501.01250
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

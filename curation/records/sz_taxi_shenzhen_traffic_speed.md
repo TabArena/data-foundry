@@ -22,6 +22,8 @@ source_links:
 - https://github.com/lehaifeng/T-GCN
 - https://arxiv.org/abs/1811.05320
 - https://huggingface.co/datasets/Salesforce/GiftEval
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

@@ -23,6 +23,8 @@ source_links:
 - https://archive.ics.uci.edu/dataset/611/hierarchical+sales+data
 - https://arxiv.org/abs/2006.00630
 - https://huggingface.co/datasets/Salesforce/GiftEval
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

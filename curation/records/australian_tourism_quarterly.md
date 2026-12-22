@@ -22,6 +22,8 @@ source_links:
 - https://doi.org/10.1016/j.ijforecast.2008.07.004
 - https://robjhyndman.com/publications/hierarchical-tourism/
 - https://robjhyndman.com/data/hier1_with_names.csv
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

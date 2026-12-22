@@ -21,6 +21,8 @@ original_data_state: One Table
 source_links:
 - https://github.com/zhouhaoyi/ETDataset
 - https://arxiv.org/abs/2012.07436
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

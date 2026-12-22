@@ -21,6 +21,8 @@ source_links:
 - https://www.bgc-jena.mpg.de/wetter/
 - https://www.bgc-jena.mpg.de/wetter/weather_data.html
 - https://arxiv.org/abs/2106.13008
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

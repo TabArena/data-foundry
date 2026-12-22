@@ -24,6 +24,8 @@ source_links:
 - https://arxiv.org/abs/2310.20280
 - https://doi.org/10.1609/aaai.v38i21.30336
 - https://huggingface.co/datasets/Salesforce/GiftEval
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

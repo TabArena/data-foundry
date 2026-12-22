@@ -21,6 +21,8 @@ original_data_state: One Table
 source_links:
 - https://zenodo.org/records/4656014
 - https://forecastingdata.org/
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

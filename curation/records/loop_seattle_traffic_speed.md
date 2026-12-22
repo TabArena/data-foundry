@@ -22,6 +22,8 @@ source_links:
 - https://github.com/zhiyongc/Seattle-Loop-Data
 - https://arxiv.org/abs/1801.02143
 - https://huggingface.co/datasets/Salesforce/GiftEval
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

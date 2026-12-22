@@ -22,6 +22,8 @@ source_links:
 - https://www.kaggle.com/competitions/global-energy-forecasting-competition-2012-load-forecasting
 - https://doi.org/10.1016/j.ijforecast.2013.07.001
 - https://github.com/Leo-VK/EnFoAV
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

@@ -24,6 +24,8 @@ source_links:
 - https://github.com/happyadam73/c19-notebooks
 - '# the original dashboard (coronavirus.data.gov.uk) is decommissioned; UKHSA keeps an archive download'
 - https://ukhsa-dashboard.data.gov.uk/covid-19-archive-data-download
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

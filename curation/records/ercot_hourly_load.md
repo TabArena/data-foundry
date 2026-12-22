@@ -21,6 +21,8 @@ original_data_state: One Table
 source_links:
 - https://www.ercot.com/gridinfo/load/load_hist
 - https://github.com/ourownstory/neuralprophet-data/blob/main/datasets_raw/energy/ERCOT_load_2004_2021Sept.csv
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

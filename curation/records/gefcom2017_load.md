@@ -21,6 +21,8 @@ original_data_state: Database (or multiple to-be-joined tables)
 source_links:
 - https://doi.org/10.1016/j.ijforecast.2019.02.006
 - https://github.com/Leo-VK/EnFoAV
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

@@ -23,6 +23,8 @@ source_links:
 - https://www.mohaddes.org/gvar
 - https://data.mendeley.com/datasets/kfp5fhgkvf/1
 - https://doi.org/10.17863/CAM.104755
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 

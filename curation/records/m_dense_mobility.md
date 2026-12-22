@@ -23,6 +23,8 @@ source_links:
 - https://arxiv.org/abs/2003.13977
 - https://bigscity-libcity-docs.readthedocs.io/en/latest/user_guide/data/raw_data.html
 - https://huggingface.co/datasets/Salesforce/GiftEval
+needs_review:
+- ai_unverified
 type_adapter_id: curation-record-v1
 ---
 
