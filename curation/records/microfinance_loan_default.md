@@ -3,6 +3,7 @@ unique_name: microfinance_loan_default
 name: MicroFinance (Kozodoi et al. 2025)
 checked_by:
 - AI (UNVERIFIED)
+- Andrej
 suggestion: TBD -> Yes
 priority: 2
 tags:
@@ -32,6 +33,8 @@ type_adapter_id: curation-record-v1
 - Priority: gap 0 (finance 18 accepted, binary not thin), use case + (application scoring on a real lender's micro-loans), source 0 (a peer-reviewed paper, but no traceable copy), shape + (158,700 rows, wide), risk - (no public copy found).
 
 Found as a public dataset of Baesens et al. 2026, "Tabular Foundation Models for Credit Risk Prediction: A Dedicated Review and Empirical Comparison" (arXiv 2605.18147, Table 2, PD8 MicroFinance): 158,700 rows, 2,986 variables, default rate 37.8%; cited as Kozodoi et al., 2025, no link given.
+
+CC (2026-12-12, Andrej): leave it TBD for now (Review issue 1, D): the record stays `TBD -> Yes`, not added; no request to the benchmark's authors yet.
 
 ## Review
 
@@ -83,3 +86,7 @@ Found as a public dataset of Baesens et al. 2026, "Tabular Foundation Models for
 
    [^mr1]: The marker `Not Available (from Paper))`: a paper's data that is not public and cannot be obtained. **PROV-1** (Must): only the end of a search counts.
    [^mr2]: **EV-4** (Must): access alone decides no verdict. The `Available on Request` marker (Andrej, 2026-10-30): "Data on request shall be a TBD".
+
+   **Andrej (2026-12-12, ok):** leave it TBD for now.
+
+   **Resolved (2026-12-12, Andrej):** D, as implemented: the record stays `TBD -> Yes`, not added, with no request sent; the "don't" verdict is withdrawn. Reopen when the source is asked or found.

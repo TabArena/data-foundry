@@ -30,6 +30,11 @@ EXAMPLE_PARAMS = {
     ("mean_poisson_deviance", "regression"): {"min_prediction": 1e-6},
     ("rescaled_mean_tweedie_deviance", "regression"): {"power": 1.5, "min_prediction": 1.0},
     ("net_revenue_at_cost", "regression"): {"cost": 0.68},
+    ("budgeted_selection_score", "binary_classification"): {
+        "budget_per_row": 2.0,
+        "costs": [[5, 10], [10, 10]],
+        "points": [[100, 0], [-50, 100]],
+    },
 }
 """Params for metrics that cannot be declared without them."""
 
@@ -208,7 +213,7 @@ def test_a_fold_that_leaves_the_metric_undefined_gives_nan_or_a_value_error(name
             assert abs(value) < 1e6, (name, label, value)  # scale-free metrics: a huge value is rounding noise
 
 
-NO_FIXED_OPTIMUM = {"net_revenue_at_cost", "ordered_lorenz_gini"}
+NO_FIXED_OPTIMUM = {"budgeted_selection_score", "net_revenue_at_cost", "ordered_lorenz_gini"}
 """The metrics whose best value changes with the scored rows (BENCHMARK_CHANGES_TODO.md, decision B)."""
 
 
