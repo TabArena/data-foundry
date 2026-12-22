@@ -56,7 +56,9 @@ depends on the windows, since the newest train side holds almost the whole frame
 **At fit time.** When the container records a budget, `subsample_train(container, repeat, fold)` draws the 1M training
 rows: stratified rows (IID), whole groups (grouped), or the newest year before the window, extended back in time until
 it holds 1M rows, then a random 1M of those (temporal). Without a budget the model trains on the whole train side.
-The score is taken on the test side as stored.
+The score is taken on the test side as stored. The probes (`data-foundry probe ...`) run on the same rows: each train
+side is this draw and each test side the stored one; only the exact-copy check (against the whole train side) and the
+checks of the frame itself read past them ([checks_and_probes.md](checks_and_probes.md), the row budget section).
 
 ## The units counted (SPLIT-33)
 

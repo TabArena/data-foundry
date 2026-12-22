@@ -41,6 +41,9 @@ Flags, each with the share of test rows that have a later row of their unit (``a
 A flag is a hazard of the frame, not a leak of the split: a model fit on a split's sides and given each test row
 alone cannot read it. Under LEAK-9 the definition's notes say so (the protocol line). The reading is in
 ``.claude/skills/knowledge-curation/references/leak_checks.md`` (LEAK-9) and ``checks_and_probes.md``.
+
+A version with a row budget (``_1m``) is read whole, every row and the full train sides: a unit's later rows are a
+property of the frame, not of the benchmark's draw (``inputs.within_row_budget`` with ``row_budget=False``).
 """
 
 from __future__ import annotations
@@ -589,10 +592,12 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
     temporal, or has one test window, is skipped.
     """
     started = time.time()
-    data = inputs.load(name, root, built=args.built).sample_features(inputs.feature_cap(args))
+    # a check of the frame itself (a unit's rows after a window): every row, also of a version with a row budget
+    data = inputs.load(name, root, built=args.built, row_budget=False).sample_features(inputs.feature_cap(args))
     result: dict = {"name": name, "origin": data.origin, "regime": data.regime}
     if data.feature_sample is not None:
         result["feature_sample"] = data.feature_sample.as_dict()
+    result |= inputs.row_sample_fields(data)
     if data.regime != "temporal_non_iid" or not data.time_on:
         return result | {"skipped": "not a temporal split", "flags": []}
     windows = test_windows(data.splits)

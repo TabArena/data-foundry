@@ -39,6 +39,9 @@ Flags, strongest first (``FLAG_ORDER``); "mostly numbers" is a ``numeric_share``
 ``codebook_from_uci`` and ``codebook_from_openml`` read a codebook from the two APIs' JSON (``fetch_codebook`` gets
 it from a source link). An ordinal scale (a grade, binned ranges, survey answers) is no count: it is decided case by
 case, categorical by default (CLEAN-14).
+
+A version with a row budget (``_1m``) is read whole: a column's type is a property of the frame, not of the
+benchmark's draw.
 """
 
 from __future__ import annotations
@@ -328,7 +331,8 @@ def probe(name: str, root: Path, args: argparse.Namespace) -> dict:
         except Exception as error:  # noqa: BLE001 - the probe runs without a codebook
             result["codebook_error"] = f"{type(error).__name__}: {error}"[:200]
     if args.built:
-        data = inputs.load(name, root, built=True, encode_special=False)
+        # the column types are a check of the frame itself: every row, also of a version with a row budget
+        data = inputs.load(name, root, built=True, encode_special=False, row_budget=False)
         features = set(data.features)
         frame, exclude = data.df, [c for c in data.df.columns if c not in features]
         result["origin"] = data.origin

@@ -20,6 +20,14 @@ The options every probe shares:
   probed on that many drawn at random with a fixed seed, never by the target; the target, group, time and scoring
   columns are kept, and the output's ``feature sample`` line and the JSON's ``feature_sample`` say a sample was drawn
   (``data_foundry.probes.inputs``: ``MAX_FEATURES``, ``ProbeInput.sample_features``).
+* A dataset whose container records a row budget (a ``_1m`` version) is probed on the rows the benchmark scores: each
+  train side is the benchmark's default draw (``data_foundry.sampling.subsample_train``) and each test side the stored
+  one, and the frame is cut to those rows before it is encoded; each probe's ``--max-rows`` then draws from them. The
+  exceptions read the whole container and say so: the leak probe's exact copies (against the whole train sides) and
+  target by period (the full frame's time and target), the raw state, and the frame probes (``time``,
+  ``later-rows``, ``dtypes``). Each result says which rows it used (``train_sampling``: ``row_budget`` or
+  ``full_train_side``; ``rows_probed``), and the printed line follows it (``data_foundry.probes.inputs``:
+  ``within_row_budget``). A dataset without a budget is probed as before.
 
 Each probe's own options follow its name (``data-foundry probe task --help``). The probe modules say what each number
 measures; the reading of the flags is in ``.claude/skills/knowledge-data-foundry/references/checks_and_probes.md``. A
@@ -201,7 +209,9 @@ def _safe(module: ModuleType, name: str, root: Path, args: argparse.Namespace) -
 def _render(module: ModuleType, result: dict) -> str:
     if "error" in result:
         return f"{result['name']}: error {result['error']}"
-    return module.render(result)
+    text = module.render(result)
+    line = (result.get("row_sample") or {}).get("line")  # which rows a dataset with a row budget was probed on
+    return f"{text}\n  {line}" if line else text
 
 
 def run(probe: str, args: argparse.Namespace) -> list[dict]:
