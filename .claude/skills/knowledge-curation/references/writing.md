@@ -89,10 +89,12 @@ by a bold lead, never a paragraph of prose:
 | `**Unknown:**` | when a fact could not be checked | What would settle it. |
 | `**Options:**` | required | A table, one row per option, see below. |
 | `**Recommendation:**` | required | The option and the reason, then `**Decision:**` and the question. |
+| `**Why:**` | required | The reasoning behind the recommendation, in plain words, a few sentences: the evidence that decides (the numbers), the principle it rests on, and for every other option why it loses, answering the strongest argument for it (the panel's side, the option's Pro). No rule IDs in the text; they go in footnotes. |
 
 The page shows the problem, then a closed Details box with every bullet other than the problem, the options and the
-recommendation, then the options and the recommendation (Andrej, 2026-11-03). So the problem, the options table and
-the recommendation must read alone: a curator who never opens Details knows what is decided, what each option does
+recommendation, then the options and the recommendation (Andrej, 2026-11-03), then a closed box "Why is <letter>
+recommended?" with the `**Why:**` bullet (Nadine, 2026-12-08). So the problem, the options table and the
+recommendation must read alone: a curator who never opens Details knows what is decided, what each option does
 and what is recommended. Another bullet with a bold lead is fine when it helps (`**Sources:**`, `**Cost:**`). The
 options table has the columns `| | Option | What it does | Pro | Con |`: a letter (A, B, ...), the option in a few words
 with `(implemented)` on the one the definition has now, what it changes in the dataset (rows, columns, split, score),
