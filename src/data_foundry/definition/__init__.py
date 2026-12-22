@@ -15,9 +15,11 @@ from data_foundry.definition.dataset import (
     AbstractCuratedDataset,
     CurationResult,
     DatasetDefinitionError,
+    DataSummary,
     Decision,
     FeatureTypes,
     NonFeature,
+    ParentCheckResult,
     ScoringColumn,
     TaskSummary,
     clean_text,
@@ -32,7 +34,13 @@ from data_foundry.definition.preprocessing import (
     read_files,
     set_missing,
 )
-from data_foundry.definition.registry import discover_datasets, get_dataset, load_definition
+from data_foundry.definition.registry import (
+    discover_datasets,
+    discover_definitions,
+    get_dataset,
+    import_definition,
+    load_definition,
+)
 from data_foundry.definition.report import read_report
 from data_foundry.definition.splits import (
     GroupedSplits,
@@ -76,6 +84,7 @@ __all__ = [
     "DEFAULT_SMILES_ENCODING",
     "AbstractCuratedDataset",
     "CurationResult",
+    "DataSummary",
     "DatasetDefinitionError",
     "Decision",
     "Encoding",
@@ -85,6 +94,7 @@ __all__ = [
     "Grouping",
     "Metric",
     "NonFeature",
+    "ParentCheckResult",
     "RawFile",
     "RowBudget",
     "ScoringColumn",
@@ -110,9 +120,11 @@ __all__ = [
     "clean_text",
     "decode",
     "discover_datasets",
+    "discover_definitions",
     "drop_columns",
     "encode_smiles",
     "get_dataset",
+    "import_definition",
     "invalid_smiles",
     "load_definition",
     "murcko_scaffolds",

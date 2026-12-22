@@ -19,8 +19,9 @@ copy, [working_copy.md](working_copy.md)):
 The dataset's review (the issues for the curator, open and settled, and the review panel) is not in the folder: it is
 the `## Review` section of its curation record ([records.md](records.md), "The review section").
 
-Discovery is `data_foundry.definition.discover_datasets(root)`, and `tests/test_v2_datasets.py` tests every discovered
-folder (each import in its own test), so there is no per-dataset test file and no registry to edit.
+Discovery is `data_foundry.definition.discover_datasets(root)` (the tasks; `discover_definitions` adds the parents of a
+family, "Families" below), and `tests/test_v2_datasets.py` tests every discovered folder (each import in its own test),
+so there is no per-dataset test file and no registry to edit.
 
 ## The definition file
 
@@ -589,6 +590,75 @@ dataset fully. The rows a version's sampled test sides leave out are never teste
 (`splits_rows_never_tested`) does not flag them when the container records a budget. A dataset that sets
 `splits_comment` itself states the test sampling and the train budget there.
 
+## Families: one parent, several tasks
+
+Several tasks on the same data (another target, an IID, grouped or temporal split, other preprocessing, a budget
+version of a task) share their metadata and cleaning through a parent definition instead of copying it. Each member
+is still its own folder, `<root>/<unique_name>/dataset.py`, and ships its own container: one task per container.
+
+```python
+# exam_scores/dataset.py: the parent (no `target`)
+class ExamScores(AbstractCuratedDataset):
+    data_summary = DataSummary(data=..., row=..., goals=..., limits=...)   # required on a parent
+    unique_name = "exam_scores"
+    domain = ...
+    sources = (Source(..., files=("*.csv",)),)   # one file per school, listed in `raw_files`
+    download_description = ...   # the family's raw files, read by every member
+    non_features = (             # kept in the frame, never a feature: every task drops them
+        NonFeature("math_score", "outcome", "The math score of the exam."),
+        NonFeature("reading_score", "outcome", "The reading score of the same exam."),
+        *provenance_columns(),   # source_file, source_row, source_id
+    )
+    def _load_raw(self, raw_dir):
+        return read_files(raw_dir, "*.csv")   # stacks the files and records where each row comes from
+    def _clean(self, raw): ...   # the shared cleaning
+
+# exam_scores_math/dataset.py: a child (a task)
+ExamScores = import_definition("exam_scores")
+
+class ExamScoresMath(ExamScores):
+    unique_name = "exam_scores_math"
+    derivation = "The math score as the target; the reading score, written at the same exam, is dropped."
+    task_summary = TaskSummary(...)
+    target = "math_score"        # a declared outcome given a role: kept
+    problem_type = "regression"
+    metric = Metric.fallback(reason=...)
+    # the reading score and the provenance columns are dropped by the standard steps
+```
+
+* **Kinds.** A definition without a `target` is a parent: it is never built and never discovered as a dataset
+  (`discover_datasets` returns tasks; `discover_definitions` returns both). A parent declares `data_summary` (what the
+  data is, independent of one task) and may declare the task defaults its children share (`problem_type`, `metric`,
+  `grouping`, `temporal`, `stratify_on`, `scoring_columns`, `special_features`, the weights), but no `task_summary`,
+  `splits_comment`, regime tag or time basis. A parent without `_load_raw` or full metadata is partial: it shares code
+  only, and its children complete it.
+* **A child** subclasses its parent, imported with `import_definition("<parent>")` (the sibling folder). It declares
+  its own `unique_name`, named `<parent>_<variant>` after what differs (`_cop`, `_grouped`, `_clf`; a row budget's
+  suffix last, `<parent>_<variant>_1m`), and `derivation`: how it differs from its parent. It may override any hook
+  and call `super()` (`_clean`, `_feature_types`, `_make_splits`, `_decisions`); it inherits everything else.
+* **Raw files** belong to the definition that says how to download them (`download_description`): the family root
+  when it does, and every member reads that folder. A child does not redeclare `download_description`,
+  `_prepare_raw_files` or `prepared_raw_files` that a parent declares.
+* **Summaries.** A child inherits the parent's `data_summary`, shown above its own `task_summary` in its README. An
+  inherited `task_summary` or `splits_comment` is refused when the child's task differs (target, problem type,
+  grouping, temporal); `dataclasses.replace(Parent.task_summary, split=...)` changes single fields.
+* **Never features.** The parent keeps every outcome (both scores) and declares it in `non_features`, with the
+  provenance columns; each task drops every declared column after `_clean` unless it gives one a role (its target,
+  `grouping.on`, a scoring or weight column), since an outcome measured with the target is not known at the
+  prediction point (LEAK rules). Section "Columns that are never features" below.
+* **The container** records the parent: `dataset_metadata.derived_from` (its `unique_name`) and `derivation`. A
+  benchmark groups the tasks of one family by it.
+* **Checking.** `dataset check <parent>` checks the parent as data: its frame (in content order), a data checksum, its
+  sources and columns, the children found next to it, and the definition findings (`parent_without_children` when
+  none derives from it). `dataset build` refuses a parent. A child's check scans the definition files of its parents
+  too (`TODO(verify)` markers, nondeterministic calls), and the workbench reloads a child when a parent file changes.
+* **Trying a task.** In a notebook next to the parent, `class Try(import_definition("<parent>")): ...` with a target
+  and a split runs `check()` without a folder: it writes no README and cannot be built. A notebook elsewhere (Colab,
+  a clone of the repository) names the folder of dataset folders: `import_definition("<parent>", root=...)`.
+* **Scaffold.** `dataset new <parent>_<variant> --parent <parent>` writes a child with the TODOs to fill in.
+* **Example.** [`examples/dataset_family/`](../../../../examples/dataset_family/) holds a family (exam scores: a parent
+  and two tasks), a README on the idea and `run_family.py`, which runs it on generated raw files.
+
 ## Traps to flag at scaffold time
 
 Turn each one that plausibly applies into a `# TODO(verify):` marker in `dataset.py` and a bullet in
@@ -638,12 +708,14 @@ score of the same exam), `provenance` (where a row comes from: its file, row num
 meaning as an input; a running id often encodes the order of collection or the origin) and `other` (with a
 `description` saying why).
 
+* A standalone task declares them, or the parent of a family does; its children inherit them and may add more
+  (`non_features = (*Parent.non_features, NonFeature(...))`), never remove one.
 * The standard steps drop every declared column after `_clean`, unless the task gives it a role: its target, a group
-  or time key, a scoring or weight column. So a `source_file` declared as provenance may be the group key of a task
-  that holds files out.
-* The README names the ones the task dropped. Nothing about them enters the container: it holds only the features,
-  the target and the columns the task uses.
-* A declared column that `_clean` does not return stops the run (a misspelling).
+  or time key, a scoring or weight column. So `revenue` declared as an outcome is the target of one child and dropped
+  by another, and a `source_file` declared as provenance may be the group key of a task that holds files out.
+* A parent's README lists them ("Never features"); a task's README names the ones it dropped. Nothing about them
+  enters the container: it holds only the features, the target and the columns the task uses.
+* A declared column that the declaring definition's `_clean` does not return stops the run (a misspelling).
 
 ## Assembled from several files: `read_files`
 
